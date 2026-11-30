@@ -20,12 +20,17 @@
 
 package io.github.doriangrelu.keycloak.config.domain.definition.diff;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-/** The value of a key in a view: what is compared, and how it is written in the output. */
+/**
+ * The value of a key in a view: what is compared, and how it is written in the output.
+ *
+ * <p>Contract: both views must give the same shape for a key, derived from the key name only. A {@link Scalar} never
+ * equals a {@link Values}, even with the same text.
+ */
 public sealed interface ComparableValue {
 
     /** The value on one line, written as YAML would; a block and a secret show no content. */
@@ -42,7 +47,8 @@ public sealed interface ComparableValue {
     /**
      * A list of simple values.
      *
-     * @param ordered whether the order counts; when not, lists are compared as sets
+     * @param ordered whether the order counts; when not, the lists are compared as sets (order and duplicates are
+     *     ignored, as Keycloak stores them as sets); two ordered lists are compared in order
      */
     record Values(List<String> values, boolean ordered) implements ComparableValue {
 
@@ -63,18 +69,16 @@ public sealed interface ComparableValue {
             if (this.ordered && that.ordered) {
                 return this.values.equals(that.values);
             }
-            return sorted(this.values).equals(sorted(that.values));
+            return distinct(this.values).equals(distinct(that.values));
         }
 
         @Override
         public int hashCode() {
-            return sorted(this.values).hashCode();
+            return distinct(this.values).hashCode();
         }
 
-        private static List<String> sorted(final List<String> values) {
-            List<String> copy = new ArrayList<>(values);
-            Collections.sort(copy);
-            return copy;
+        private static Set<String> distinct(final List<String> values) {
+            return new TreeSet<>(values);
         }
     }
 
@@ -112,13 +116,19 @@ public sealed interface ComparableValue {
 
     private static String yaml(final String value, final boolean inList) {
         if (needsQuotes(value, inList)) {
-            return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
+            return "\""
+                    + value.replace("\\", "\\\\")
+                            .replace("\"", "\\\"")
+                            .replace("\n", "\\n")
+                            .replace("\r", "\\r")
+                            .replace("\t", "\\t")
+                    + "\"";
         }
         return value;
     }
 
     private static boolean needsQuotes(final String value, final boolean inList) {
-        if (value.isEmpty() || !value.equals(value.strip())) {
+        if (value.isEmpty() || !value.equals(value.strip()) || value.contains("\t") || value.contains("\r")) {
             return true;
         }
         if (value.contains(": ") || value.contains(" #") || value.endsWith(":") || value.contains("\n")) {

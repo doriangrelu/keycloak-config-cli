@@ -267,4 +267,21 @@ class ElementDiffTest {
         assertThat(ElementRef.group("/a/b").label()).isEqualTo("Group '/a/b'");
         assertThat(ElementRef.realm("demo").label()).isEqualTo("Realm 'demo'");
     }
+
+    @Test
+    void aKeycloakUnresolvedValueIsPrintedAsASecret() {
+        ComparableKeys raw = keys("secret", new ComparableValue.Unresolved("topSecretName"));
+
+        String output = String.join("\n", ElementDiff.compare(NONE, raw, raw).lines(ElementRef.client("c"), "t", "f"));
+
+        assertThat(output).contains("  secret: (a secret)").doesNotContain("topSecretName");
+    }
+
+    @Test
+    void aScalarNeverEqualsAList() {
+        ComparableKeys files = keys("x", s("a"));
+        ComparableKeys raw = keys("x", set("a"));
+
+        assertThat(ElementDiff.compare(files, raw, raw).different()).hasSize(1);
+    }
 }

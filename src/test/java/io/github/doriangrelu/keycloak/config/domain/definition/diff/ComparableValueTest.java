@@ -62,6 +62,18 @@ class ComparableValueTest {
     }
 
     @Test
+    void unorderedListsIgnoreDuplicates() {
+        assertThat(new ComparableValue.Values(List.of("a", "a", "b"), false))
+                .isEqualTo(new ComparableValue.Values(List.of("a", "b"), false));
+    }
+
+    @Test
+    void tabsAndCarriageReturnsAreQuoted() {
+        assertThat(new ComparableValue.Scalar("a\tb").display()).isEqualTo("\"a\\tb\"");
+        assertThat(new ComparableValue.Scalar("a\rb").display()).isEqualTo("\"a\\rb\"");
+    }
+
+    @Test
     void blocksAreEqualByCanonicalForm() {
         assertThat(new ComparableValue.Block("x")).isEqualTo(new ComparableValue.Block("x"));
         assertThat(new ComparableValue.Block("x")).isNotEqualTo(new ComparableValue.Block("y"));

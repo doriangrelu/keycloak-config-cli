@@ -66,6 +66,10 @@ public record ElementDiff(
     /**
      * Compares the files' view with Keycloak's two views. A key of the files is looked up in the raw view (a default
      * written in the files is not missing from Keycloak); the keys only Keycloak has are those of the normalized view.
+     *
+     * <p>The normalized keys must be a subset of the raw keys. If not, a normalized key absent from the files is still
+     * listed as only in Keycloak, and a key of the files is only ever looked up in the raw view. A Keycloak-side
+     * {@code Unresolved} value is treated as a secret everywhere: never printed, its variable name included.
      */
     public static ElementDiff compare(
             final ComparableKeys files, final ComparableKeys keycloakRaw, final ComparableKeys keycloakNormalized) {
@@ -91,7 +95,10 @@ public record ElementDiff(
         for (Map.Entry<KeyPath, ComparableValue> entry :
                 keycloakNormalized.values().entrySet()) {
             if (!files.values().containsKey(entry.getKey())) {
-                onlyInKeycloak.add(new Entry(entry.getKey(), entry.getValue()));
+                ComparableValue value = entry.getValue() instanceof ComparableValue.Unresolved
+                        ? new ComparableValue.Secret()
+                        : entry.getValue();
+                onlyInKeycloak.add(new Entry(entry.getKey(), value));
             }
         }
 
