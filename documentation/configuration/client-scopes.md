@@ -11,6 +11,8 @@ clientScopes:
     protocol: openid-connect
 ```
 
+`protocol` is optional: a client scope created without it is `openid-connect`, as Keycloak creates it, and a protocol mapper written without it takes the protocol of its client scope. An existing client scope or mapper keeps its protocol when the files do not write it.
+
 ## Client Scope with Protocol Mappers
 
 ```yaml

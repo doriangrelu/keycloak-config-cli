@@ -50,6 +50,8 @@ clients:
 
 ### OpenID Connect (Default)
 
+A client created without `protocol` is `openid-connect`.
+
 ```yaml
 clients:
   - clientId: oidc-client
@@ -83,6 +85,8 @@ clients:
 ```
 
 ### Direct Access Grants (Resource Owner Password)
+
+Off unless the file turns it on: Keycloak creates a client without `directAccessGrantsEnabled` with the password grant disabled.
 
 ```yaml
 clients:
@@ -133,7 +137,7 @@ clients:
 
 ## Protocol Mappers
 
-Add custom claims to tokens:
+Add custom claims to tokens. A mapper written without `protocol` takes the protocol of its client (`openid-connect` when the client does not write one); an existing mapper keeps its protocol.
 
 ```yaml
 clients:

@@ -144,14 +144,14 @@ A rule names the values by the keys of the export format of Keycloak, the ones o
 
 A rule can use any key of the file, even one the shell does not edit. What each element exposes:
 
-- **client**: the keys of the client in the files, and the effective value of the five flow keys (`publicClient`, `standardFlowEnabled`, `implicitFlowEnabled`, `directAccessGrantsEnabled`, `serviceAccountsEnabled`), with Keycloak's default when the file does not write one.
+- **client**: the keys of the client in the files, and the effective value of the five flow keys (`publicClient`, `standardFlowEnabled`, `implicitFlowEnabled`, `directAccessGrantsEnabled`, `serviceAccountsEnabled`), with Keycloak's default when the file does not write one: `standardFlowEnabled` on, the four others off.
 - **role**: the keys of the role (`name`, `description`, `composite`...) and a synthetic key `client`, the id of the client owning the role, absent for a realm role.
 - **group**: `path`, `name`, `realmRoles` (a list) and `clientRoles."<client>"` (a list per client).
 - **realm**: the top-level keys of all the files of the realm folder, without the lists of elements (`clients`, `roles`, `groups`...).
 
 ### Application type
 
-`application-type` is the one exception to keys. It is the type of the client as the shell understands it, deduced from the five flow keys: `spa`, `web-application`, `service`, `api` or `custom` (flows that match no type). Writing the flows as keys would be tedious and error prone. It is only valid in the `when` of a rule on clients, and a rule with `application-type: spa` never applies to a `custom` client.
+`application-type` is the one exception to keys. It is the type of the client as the shell understands it, deduced from the five flow keys: `spa`, `web-application`, `service`, `api` or `custom` (flows that match no type). A client that writes no flow key has Keycloak's default flows, those of a `web-application`. Writing the flows as keys would be tedious and error prone. It is only valid in the `when` of a rule on clients, and a rule with `application-type: spa` never applies to a `custom` client.
 
 ### Operators
 

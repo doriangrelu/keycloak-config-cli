@@ -55,6 +55,8 @@ Version 7.0.0 makes the import files the only source of truth, like `kubectl app
 - A file declaring neither client profiles nor client policies no longer resets those of the realm.
 - The `admin-permissions` client is skipped during import and clean phase when the fine-grained admin permissions of version 2 are active; only the `*-realm` clients of the `master` realm are spared among the realm administration clients.
 - Normalizing an export of the master realm no longer fails on its clients without protocol.
+- A client scope written without `protocol` is created as `openid-connect`, as Keycloak creates it, instead of failing the import with HTTP 400 ("Unexpected protocol"). A protocol mapper written without `protocol`, in a client scope or a client, takes the protocol of its owner, instead of failing the import (HTTP 500, then 409 "Duplicate resource" on the next runs for a client). An existing client scope or mapper keeps its protocol.
+- Shell: a client that does not write `directAccessGrantsEnabled` is no longer considered to allow the password grant, as Keycloak's default is `false`. A client that writes no flow key is now a `web-application` for the rules and `client list` (it was `custom`), and `client create` or `client edit` with `--type web-application` no longer adds `directAccessGrantsEnabled: false` to a client that does not write it.
 - Normalization keeps every scope mapping held by a client (`scopeMappings` entries with `client` instead of `clientScope`): only one of them was kept.
 
 ## [6.4.1] - 2026-01-28
