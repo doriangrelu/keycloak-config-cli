@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.application.definition;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportReport;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns;
 import java.util.List;
 
 /** An open connection to the Keycloak of a target, checked by a first call. Closing it releases every resource. */
@@ -90,6 +91,17 @@ public interface Connection extends AutoCloseable {
      * @throws KeycloakAuthenticationException when Keycloak refuses the account of the target
      */
     ClientSecrets clientSecrets(String realm);
+
+    /**
+     * The roles and clients Keycloak itself created in a realm of the target: the clients, the realm roles and the
+     * roles of the clients that the import treats as Keycloak's own (never deleted). What was created by hand in the
+     * console is never in it.
+     *
+     * @throws RealmNotFoundOnTargetException when the target has no such realm
+     * @throws KeycloakUnreachableException when Keycloak cannot be reached or does not answer in time
+     * @throws KeycloakAuthenticationException when Keycloak refuses the account of the target
+     */
+    BuiltIns builtIns(String realm);
 
     /** Closes the connection; closing it again does nothing. */
     @Override

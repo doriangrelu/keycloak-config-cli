@@ -35,9 +35,11 @@ import io.github.doriangrelu.keycloak.config.application.importation.port.RealmD
 import io.github.doriangrelu.keycloak.config.application.realm.port.RealmGateway;
 import io.github.doriangrelu.keycloak.config.application.reconcile.ReconciliationEngine;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.client.ClientKeycloakMapper;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.normalization.BaselineProvider;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.normalization.RealmExportNormalizer;
+import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.role.RoleKeycloakMapper;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.sdk.KeycloakProvider;
 import java.util.ArrayList;
 import java.util.List;
@@ -146,6 +148,21 @@ final class TargetConnection implements Connection {
         Objects.requireNonNull(realm, "realm");
         try {
             return extraction().clientSecrets(realm);
+        } catch (RuntimeException failure) {
+            throw KeycloakFailures.duringExtraction(this.target, failure);
+        }
+    }
+
+    @Override
+    public BuiltIns builtIns(final String realm) {
+        Objects.requireNonNull(realm, "realm");
+        try {
+            return new BuiltInsReading(
+                            this.target,
+                            this.context.getBean(KeycloakProvider.class).getInstance(),
+                            this.context.getBean(ClientKeycloakMapper.class),
+                            this.context.getBean(RoleKeycloakMapper.class))
+                    .read(realm);
         } catch (RuntimeException failure) {
             throw KeycloakFailures.duringExtraction(this.target, failure);
         }

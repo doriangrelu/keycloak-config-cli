@@ -634,6 +634,11 @@ class RealmImportCommandsIT {
         }
 
         @Override
+        public io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns builtIns(final String realm) {
+            throw new UnsupportedOperationException("no built-ins in this test");
+        }
+
+        @Override
         public void close() {}
     }
 }
