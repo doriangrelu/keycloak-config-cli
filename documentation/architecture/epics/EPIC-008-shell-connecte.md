@@ -54,7 +54,7 @@ Connecté, la confirmation de première déclaration d'un type liste ce que le p
 ### US-008-06 — Complétion depuis Keycloak
 
 **Statut :** À faire
-Connecté, les choix proposent aussi les éléments de la cible absents des fichiers, marqués `(Keycloak)` ; les rôles et clients créés par Keycloak sont lus sur la cible.
+Connecté, les rôles et clients créés par Keycloak lui-même (ceux que l'import ne supprime jamais) sont lus sur la cible plutôt que dans le realm de référence, pour les choix du shell et la règle `group.defined-roles`. Recentrée le 30/11/2026 avec l'utilisateur : les éléments faits à la main dans la console ne sont pas proposés (les fichiers sont la seule vérité).
 
 ### US-008-07 — Documentation et sample
 
