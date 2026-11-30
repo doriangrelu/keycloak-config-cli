@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.doriangrelu.keycloak.config.AbstractImportIT;
 import io.github.doriangrelu.keycloak.config.application.definition.Connection;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmNotFoundOnTargetException;
@@ -33,6 +34,8 @@ import io.github.doriangrelu.keycloak.config.domain.definition.GrantType;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ExitCodeResolver;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
+import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.normalization.BaselineProvider;
+import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.normalization.NormalizationOptions;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -184,13 +187,34 @@ class TargetSnapshotIT {
         }
     }
 
+    /**
+     * The normalized document is the extracted one, without the realm attributes equal to the reference realm and
+     * without the default protocol of the clients, which {@code realm extract} writes but a diff would list for every
+     * realm the extraction did not write.
+     */
     @Test
-    void theNormalizedDocumentIsTheExtractedOne() {
+    void theNormalizedDocumentIsTheExtractedOneWithoutTheReferenceDefaults() throws Exception {
         try (Connection connection = connect()) {
-            String extracted = connection.extract(REALM, false).document();
+            String version = connection.keycloakVersion();
+            ObjectNode extracted =
+                    (ObjectNode) JSON.readTree(connection.extract(REALM, false).document());
+            JsonNode normalized = JSON.readTree(connection.snapshot(REALM).normalized());
+            Map<String, String> reference = baselines()
+                    .getRealm(RealmExtraction.referenceVersion(version, baselines()), REALM)
+                    .getAttributes();
 
-            assertThat(connection.snapshot(REALM).normalized()).isEqualTo(extracted);
+            assertThat(extracted.path("attributes").path("cibaInterval").isMissingNode())
+                    .as("the extraction writes the default attributes")
+                    .isFalse();
+            assertThat(normalized.path("attributes").path("cibaInterval").isMissingNode())
+                    .isTrue();
+            RealmExtraction.withoutReferenceDefaults(extracted, reference);
+            assertThat(normalized).isEqualTo(extracted);
         }
+    }
+
+    private static BaselineProvider baselines() {
+        return new BaselineProvider(JSON, new NormalizationOptions(null, null));
     }
 
     @Test

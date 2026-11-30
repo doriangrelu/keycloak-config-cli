@@ -252,4 +252,28 @@ class RealmExtractionTest {
                 .isEqualTo("{\"browser\":\"custom browser\",\"direct_grant\":\"unknown\"}");
         assertThat(document.at("/clients/1").toString()).isEqualTo("{\"clientId\":\"web\"}");
     }
+
+    @Test
+    void theDiffViewLeavesOutTheDefaultAttributesOfTheRealmAndTheDefaultProtocol() throws Exception {
+        ObjectNode document = (ObjectNode) JSON.readTree("{\"realm\":\"demo\","
+                + "\"attributes\":{\"cibaInterval\":\"5\",\"frontendUrl\":\"https://sso.example.org\"},"
+                + "\"clients\":[{\"clientId\":\"shop\",\"protocol\":\"openid-connect\"},"
+                + "{\"clientId\":\"saml\",\"protocol\":\"saml\"}]}");
+
+        RealmExtraction.withoutReferenceDefaults(document, Map.of("cibaInterval", "5", "frontendUrl", ""));
+
+        assertThat(document.toString())
+                .isEqualTo("{\"realm\":\"demo\",\"attributes\":{\"frontendUrl\":\"https://sso.example.org\"},"
+                        + "\"clients\":[{\"clientId\":\"shop\"},{\"clientId\":\"saml\",\"protocol\":\"saml\"}]}");
+    }
+
+    @Test
+    void theDiffViewDropsAttributesLeftEmpty() throws Exception {
+        ObjectNode document =
+                (ObjectNode) JSON.readTree("{\"realm\":\"demo\",\"attributes\":{\"cibaInterval\":\"5\"}}");
+
+        RealmExtraction.withoutReferenceDefaults(document, Map.of("cibaInterval", "5"));
+
+        assertThat(document.toString()).isEqualTo("{\"realm\":\"demo\"}");
+    }
 }

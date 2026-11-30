@@ -260,7 +260,7 @@ final class ComparableViews {
         }
         List<ComparableValue.Block.Item> items = new ArrayList<>();
         for (Object item : list) {
-            Optional<String> identifier = identifier(item);
+            Optional<String> identifier = identifier(item, side);
             if (identifier.isEmpty()) {
                 return Optional.empty();
             }
@@ -299,7 +299,7 @@ final class ComparableViews {
         if (value instanceof List<?> list) {
             List<Item> items = new ArrayList<>();
             for (Object item : list) {
-                items.add(new Item(identifier(item), canonical(key, item, side, missing)));
+                items.add(new Item(identifier(item, side), canonical(key, item, side, missing)));
             }
             if (items.stream().allMatch(item -> item.identifier().isPresent())) {
                 items.sort(Comparator.comparing((Item item) -> item.identifier().orElseThrow())
@@ -315,16 +315,21 @@ final class ComparableViews {
 
     private record Item(Optional<String> identifier, String canonical) {}
 
-    private static Optional<String> identifier(final Object item) {
+    /**
+     * The identifier of an object of a list: its protocol, then its name, alias or client id; on the files side, as
+     * rendered with the values, then the default values (a placeholder without either leaves the whole list out of
+     * the comparison, through its leaves).
+     */
+    private static Optional<String> identifier(final Object item, final Side side) {
         if (!(item instanceof Map<?, ?> map)) {
             return Optional.empty();
         }
-        String protocol = map.get("protocol") == null ? "" : String.valueOf(map.get("protocol"));
+        String protocol = map.get("protocol") == null ? "" : rendered(String.valueOf(map.get("protocol")), side);
         return IDENTIFIERS.stream()
                 .map(map::get)
                 .filter(Objects::nonNull)
                 .findFirst()
-                .map(identifier -> protocol + "\u0000" + identifier);
+                .map(identifier -> protocol + "\u0000" + rendered(String.valueOf(identifier), side));
     }
 
     /**

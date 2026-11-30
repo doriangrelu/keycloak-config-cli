@@ -253,16 +253,15 @@ class DiffKeycloakIT {
                     publicClient: true
                     redirectUris:
                       - https://shop.example.org/*
+                    webOrigins:
+                      - https://shop.example.org
                 """);
         String header = "Client 'shop' on local, compared with the files of '" + CONSOLE_REALM + "':";
         shellContexts().run(context -> {
             Outcome outcome = script(context, "connect local", "realm open " + CONSOLE_REALM, "client diff shop");
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
-            // what Keycloak sets on its own (the protocol, the web origins of the redirect URIs) may be listed
-            assertThat(diffOf(outcome.output(), header))
-                    .doesNotContain(
-                            "frontchannelLogout", "redirectUris", "In the files, not in Keycloak:", "Different:");
+            assertThat(diffOf(outcome.output(), header)).isEqualTo(header + "\nNo difference");
         });
 
         try (Keycloak admin = admin()) {
@@ -301,6 +300,8 @@ class DiffKeycloakIT {
                     secret: "{{shopSecret}}"
                     redirectUris:
                       - https://shop.example.org/*
+                    webOrigins:
+                      - https://shop.example.org
                 """);
         String clientHeader = "Client 'shop' on local, compared with the files of '" + DEFAULTS_REALM + "':";
         String realmHeader =
@@ -310,13 +311,9 @@ class DiffKeycloakIT {
                     script(context, "connect local", "realm open " + DEFAULTS_REALM, "client diff shop", "realm diff");
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
-            // what Keycloak sets on its own (the protocol, the web origins of the redirect URIs) may be listed
             assertThat(diffOf(outcome.output(), clientHeader))
-                    .doesNotContain("In the files, not in Keycloak:", "Different:")
-                    .endsWith("Not compared:\n  secret (a secret)");
-            // the attributes Keycloak gives a new realm are in Keycloak only: realm extract writes them all
-            assertThat(diffOf(outcome.output(), realmHeader))
-                    .doesNotContain("In the files, not in Keycloak:", "Different:", "enabled");
+                    .isEqualTo(clientHeader + "\nNot compared:\n  secret (a secret)");
+            assertThat(diffOf(outcome.output(), realmHeader)).isEqualTo(realmHeader + "\nNo difference");
             assertThat(outcome.output()).doesNotContain(SHOP_SECRET);
         });
     }

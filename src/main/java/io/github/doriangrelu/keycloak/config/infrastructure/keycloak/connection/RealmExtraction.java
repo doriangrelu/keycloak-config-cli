@@ -163,7 +163,18 @@ final class RealmExtraction {
         Prepared prepared = prepare(realm);
         // the raw document is read first: it must not see what the normalization does to the export
         String raw = rawOf(prepared, realm);
-        return new RealmSnapshot(normalizedOf(prepared, realm, false).document(), raw);
+        String extracted = normalizedOf(prepared, realm, false).document();
+        ObjectNode normalized;
+        try {
+            normalized = (ObjectNode) this.json.readTree(extracted);
+        } catch (JsonProcessingException e) {
+            // the document was just written by this class
+            throw new IllegalStateException("The normalized document of '" + realm + "' cannot be read back");
+        }
+        Map<String, String> reference =
+                this.baselines.getRealm(this.keycloakVersion, realm).getAttributes();
+        withoutReferenceDefaults(normalized, reference == null ? Map.of() : reference);
+        return new RealmSnapshot(write(normalized), raw);
     }
 
     /** The partial export of the realm, its secrets replaced by placeholders. */
@@ -204,6 +215,42 @@ final class RealmExtraction {
         document.set("userProfile", prepared.profile().get());
         withoutMaskedValues(document, realm);
         return write(document);
+    }
+
+    /** The protocol a client has when none is written. */
+    private static final String DEFAULT_PROTOCOL = "openid-connect";
+
+    /**
+     * The normalized document as {@code diff} reads it: the attributes of the realm equal to the reference realm, and
+     * the protocol of a client when it is the default one, are left out. {@code realm extract} writes them, the
+     * attributes being replaced whole by the import; a diff would list them for every realm not written by it.
+     *
+     * @param reference the attributes of the reference realm of the version of the target
+     */
+    static void withoutReferenceDefaults(final ObjectNode document, final Map<String, String> reference) {
+        if (document.get("attributes") instanceof ObjectNode attributes) {
+            List<String> defaults = new ArrayList<>();
+            attributes.fields().forEachRemaining(field -> {
+                String value = reference.get(field.getKey());
+                if (value != null
+                        && field.getValue().isValueNode()
+                        && value.equals(field.getValue().asText())) {
+                    defaults.add(field.getKey());
+                }
+            });
+            attributes.remove(defaults);
+            if (attributes.isEmpty()) {
+                document.remove("attributes");
+            }
+        }
+        if (document.get("clients") instanceof ArrayNode clients) {
+            clients.forEach(client -> {
+                if (client instanceof ObjectNode object
+                        && DEFAULT_PROTOCOL.equals(object.path("protocol").asText(null))) {
+                    object.remove("protocol");
+                }
+            });
+        }
     }
 
     /**

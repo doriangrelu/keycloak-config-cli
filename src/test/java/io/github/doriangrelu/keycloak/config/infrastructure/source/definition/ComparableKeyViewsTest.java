@@ -234,6 +234,28 @@ class ComparableKeyViewsTest {
     }
 
     @Test
+    void aTemplatedNameOfAnObjectIsRenderedToCompareItemByItem() throws IOException {
+        write(
+                "00-realm.yaml",
+                REALM + "identityProviders:\n  - alias: \"{{env}}-google\"\n    providerId: google\n"
+                        + "  - alias: \"{{region:eu}}-github\"\n    providerId: github\n");
+        String document = "{\"realm\":\"demo\",\"identityProviders\":["
+                + "{\"alias\":\"eu-github\",\"providerId\":\"github\"},"
+                + "{\"alias\":\"dev-google\",\"providerId\":\"google\"}]}";
+
+        ComparableValue files =
+                inFiles(ElementRef.realm("demo"), Map.of("env", "dev")).get(key("identityProviders"));
+        ComparableValue keycloak =
+                inDocument(document, ElementRef.realm("demo")).get(key("identityProviders"));
+
+        assertThat(files).isEqualTo(keycloak);
+        assertThat(((ComparableValue.Block) files).items().orElseThrow())
+                .isEqualTo(((ComparableValue.Block) keycloak).items().orElseThrow());
+        assertThat(inFiles(ElementRef.realm("demo"), Map.of()).get(key("identityProviders")))
+                .isEqualTo(new ComparableValue.Unresolved("env"));
+    }
+
+    @Test
     void aListOfNamedObjectsIsComparedItemByItem() {
         String document = "{\"realm\":\"demo\",\"authenticationFlows\":["
                 + "{\"alias\":\"custom\",\"builtIn\":false},{\"alias\":\"browser\",\"builtIn\":true}],"
