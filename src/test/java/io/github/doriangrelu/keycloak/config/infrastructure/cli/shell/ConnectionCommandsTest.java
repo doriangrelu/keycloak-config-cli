@@ -29,6 +29,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.Connection;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.KeycloakUnreachableException;
 import io.github.doriangrelu.keycloak.config.application.definition.MissingAnswerException;
+import io.github.doriangrelu.keycloak.config.application.definition.RealmSnapshot;
 import io.github.doriangrelu.keycloak.config.application.definition.UnknownTargetException;
 import io.github.doriangrelu.keycloak.config.application.definition.port.KeycloakConnector;
 import io.github.doriangrelu.keycloak.config.application.definition.port.Questions;
@@ -331,6 +332,11 @@ class ConnectionCommandsTest {
         @Override
         public ExtractedRealm extract(final String realm, final boolean withUsers) {
             throw new UnsupportedOperationException("no extraction in this test");
+        }
+
+        @Override
+        public RealmSnapshot snapshot(final String realm) {
+            throw new UnsupportedOperationException("no snapshot in this test");
         }
 
         @Override

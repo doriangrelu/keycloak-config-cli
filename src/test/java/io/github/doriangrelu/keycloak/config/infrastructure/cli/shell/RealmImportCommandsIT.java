@@ -28,6 +28,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.ClientSecret
 import io.github.doriangrelu.keycloak.config.application.definition.Connection;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
+import io.github.doriangrelu.keycloak.config.application.definition.RealmSnapshot;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.application.definition.port.KeycloakConnector;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
@@ -620,6 +621,11 @@ class RealmImportCommandsIT {
         @Override
         public ExtractedRealm extract(final String realm, final boolean withUsers) {
             throw new UnsupportedOperationException("no extraction in this test");
+        }
+
+        @Override
+        public RealmSnapshot snapshot(final String realm) {
+            throw new UnsupportedOperationException("no snapshot in this test");
         }
 
         @Override

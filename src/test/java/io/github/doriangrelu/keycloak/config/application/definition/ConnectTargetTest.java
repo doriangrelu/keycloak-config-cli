@@ -69,6 +69,11 @@ class ConnectTargetTest {
         }
 
         @Override
+        public RealmSnapshot snapshot(final String realm) {
+            throw new UnsupportedOperationException("no snapshot in this test");
+        }
+
+        @Override
         public ClientSecrets clientSecrets(final String realm) {
             throw new UnsupportedOperationException("no extraction in this test");
         }

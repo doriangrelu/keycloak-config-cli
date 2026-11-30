@@ -30,6 +30,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.doriangrelu.keycloak.config.application.definition.ClientSecrets;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmNotFoundOnTargetException;
+import io.github.doriangrelu.keycloak.config.application.definition.RealmSnapshot;
 import io.github.doriangrelu.keycloak.config.domain.definition.SecretKeyNames;
 import io.github.doriangrelu.keycloak.config.domain.definition.SecretVariableNames;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
@@ -148,6 +149,23 @@ final class RealmExtraction {
     }
 
     ExtractedRealm extract(final String realm, final boolean withUsers) {
+        Prepared prepared = prepare(realm);
+        return normalizedOf(prepared, realm, withUsers);
+    }
+
+    /**
+     * The realm as two documents from one partial export, its secrets replaced by the same placeholders as
+     * {@link #extract}: the normalized document, identical to the one of {@code extract(realm, false)}, and the raw
+     * one, not normalized (Keycloak's defaults stay), without users.
+     */
+    RealmSnapshot snapshot(final String realm) {
+        Prepared prepared = prepare(realm);
+        String raw = rawOf(prepared, realm);
+        return new RealmSnapshot(normalizedOf(prepared, realm, false).document(), raw);
+    }
+
+    /** The partial export of the realm, its secrets replaced by placeholders. */
+    private Prepared prepare(final String realm) {
         RealmResource resource = existing(realm);
         RealmRepresentation exported = resource.partialExport(true, true);
         Set<String> variables = new HashSet<>();
@@ -163,11 +181,27 @@ final class RealmExtraction {
         smtpSecrets(exported, variables);
         bindCredentials(exported.getComponents(), variables);
         authenticatorConfigSecrets(authenticatorConfigsOf(exported), variables);
+        return new Prepared(resource, exported, variables, secretWarnings);
+    }
 
+    /** The export as it is, defaults included, in the serialization of the extracted document. */
+    private String rawOf(final Prepared prepared, final String realm) {
+        ObjectNode document = this.json.valueToTree(prepared.exported());
+        document.remove("id");
+        userProfile(prepared.resource(), document, true);
+        withoutMaskedValues(document, realm);
+        return write(document);
+    }
+
+    private ExtractedRealm normalizedOf(final Prepared prepared, final String realm, final boolean withUsers) {
+        RealmResource resource = prepared.resource();
+        RealmRepresentation exported = prepared.exported();
+        Set<String> variables = prepared.variables();
+        List<String> secretWarnings = prepared.secretWarnings();
         RealmExportNormalizer.Normalized normalized = this.normalizer.normalize(exported, this.keycloakVersion);
         ObjectNode document = this.json.valueToTree(normalized.realm());
         document.remove("id");
-        boolean customProfile = userProfile(resource, document);
+        boolean customProfile = userProfile(resource, document, false);
         ObjectNode attributes = attributesOf(exported.getAttributes(), customProfile);
         document.remove("attributes");
         if (attributes != null) {
@@ -211,14 +245,14 @@ final class RealmExtraction {
      *
      * @return whether the profile was written
      */
-    private boolean userProfile(final RealmResource resource, final ObjectNode document) {
+    private boolean userProfile(final RealmResource resource, final ObjectNode document, final boolean always) {
         UPConfig profile = resource.users().userProfile().getConfiguration();
         JsonNode written = this.json.valueToTree(profile);
         boolean byDefault = this.baselines
                 .getUserProfile(this.keycloakVersion)
                 .map(reference -> this.json.valueToTree(reference).equals(written))
                 .orElse(false);
-        if (!byDefault) {
+        if (always || !byDefault) {
             document.set("userProfile", written);
         }
         return !byDefault;
@@ -682,6 +716,9 @@ final class RealmExtraction {
             throw new IllegalStateException("The extracted realm cannot be written as JSON");
         }
     }
+
+    private record Prepared(
+            RealmResource resource, RealmRepresentation exported, Set<String> variables, List<String> secretWarnings) {}
 
     private record Users(ArrayNode extracted, int skipped) {}
 }

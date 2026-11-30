@@ -24,6 +24,7 @@ import io.github.doriangrelu.keycloak.config.application.component.port.Componen
 import io.github.doriangrelu.keycloak.config.application.definition.ClientSecrets;
 import io.github.doriangrelu.keycloak.config.application.definition.Connection;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractedRealm;
+import io.github.doriangrelu.keycloak.config.application.definition.RealmSnapshot;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportOptions;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportRealms;
@@ -125,6 +126,16 @@ final class TargetConnection implements Connection {
         Objects.requireNonNull(realm, "realm");
         try {
             return extraction().extract(realm, withUsers);
+        } catch (RuntimeException failure) {
+            throw KeycloakFailures.duringExtraction(this.target, failure);
+        }
+    }
+
+    @Override
+    public RealmSnapshot snapshot(final String realm) {
+        Objects.requireNonNull(realm, "realm");
+        try {
+            return extraction().snapshot(realm);
         } catch (RuntimeException failure) {
             throw KeycloakFailures.duringExtraction(this.target, failure);
         }

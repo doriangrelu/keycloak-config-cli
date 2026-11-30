@@ -72,6 +72,16 @@ public interface Connection extends AutoCloseable {
     ExtractedRealm extract(String realm, boolean withUsers);
 
     /**
+     * Reads a realm of the target as two import documents from one export, both with their secrets replaced by
+     * placeholders: the normalized one (what {@link #extract} gives, without users) and the raw one (not normalized).
+     *
+     * @throws RealmNotFoundOnTargetException when the target has no such realm
+     * @throws KeycloakUnreachableException when Keycloak cannot be reached or does not answer in time
+     * @throws KeycloakAuthenticationException when Keycloak refuses the account of the target
+     */
+    RealmSnapshot snapshot(String realm);
+
+    /**
      * The current secrets of the confidential clients of a realm, by the name of the variable an extraction gives them
      * ({@code shopSecret}). The map never shows a value in its text.
      *

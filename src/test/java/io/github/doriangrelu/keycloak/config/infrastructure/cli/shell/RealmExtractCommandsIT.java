@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.Connection;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmNotFoundOnTargetException;
+import io.github.doriangrelu.keycloak.config.application.definition.RealmSnapshot;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.application.definition.port.KeycloakConnector;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
@@ -376,6 +377,11 @@ class RealmExtractCommandsIT {
                             realm, USERS.replace("\"realm\":\"shop\"", "\"realm\":\"users\""), List.of(), List.of(), 3);
                 default -> throw new RealmNotFoundOnTargetException(realm, this.target);
             };
+        }
+
+        @Override
+        public RealmSnapshot snapshot(final String realm) {
+            throw new UnsupportedOperationException("no snapshot in this test");
         }
 
         @Override
