@@ -26,27 +26,33 @@
 
 ## Tâche 1 — client scope sans protocole
 
-- [ ] IT `service/ImportMissingProtocolIT` (fichiers `import-files/missing-protocol/`) : création d'un client scope et de son mapper sans protocole, réimport sans changement planifié. Constater l'échec (HTTP 400).
-- [ ] Test unitaire `ClientScopeTest` : `forCreation()` complète le protocole (`openid-connect`) et celui des mappers (protocole du scope) ; `mergedWith` donne au mapper ajouté le protocole du scope.
-- [ ] `ClientScope.forCreation()`, appelé par `ClientScopeReconciler.create` ; `mergedWith` complète les nouveaux mappers.
-- [ ] Commit commun aux tâches 1 et 2 (le même IT les couvre) : `fix(import): give a protocol to client scopes and protocol mappers written without one`.
+- [x] IT `service/ImportMissingProtocolIT` (fichiers `import-files/missing-protocol/`) : création d'un client scope et de son mapper sans protocole, réimport sans changement planifié. Constater l'échec (HTTP 400).
+- [x] Test unitaire `ClientScopeTest` : `forCreation()` complète le protocole (`openid-connect`) et celui des mappers (protocole du scope) ; `mergedWith` donne au mapper ajouté le protocole du scope.
+- [x] `ClientScope.forCreation()`, appelé par `ClientScopeReconciler.create` ; `mergedWith` complète les nouveaux mappers.
+- [x] Commit commun aux tâches 1 et 2 (le même IT les couvre) : `fix(import): give a protocol to client scopes and protocol mappers written without one`.
 
 ## Tâche 2 — protocol mapper de client sans protocole
 
-- [ ] Même IT : client créé avec un mapper sans protocole, mapper ajouté à un client existant, réimport sans changement. Constater l'échec.
-- [ ] Test unitaire `ClientTest` : `forCreation()` et `mergedWith` complètent le protocole des mappers avec celui du client.
-- [ ] `Client.forCreation()`, appelé par `ClientReconciler.create` ; `mergedWith` complète les nouveaux mappers.
-- [ ] Constat : sans le correctif, la création du client répond HTTP 500, puis 409 « Duplicate resource » aux imports suivants (client resté à moitié créé).
+- [x] Même IT : client créé avec un mapper sans protocole, mapper ajouté à un client existant, réimport sans changement. Constater l'échec.
+- [x] Test unitaire `ClientTest` : `forCreation()` et `mergedWith` complètent le protocole des mappers avec celui du client.
+- [x] `Client.forCreation()`, appelé par `ClientReconciler.create` ; `mergedWith` complète les nouveaux mappers.
+- [x] Constat : sans le correctif, la création du client répond HTTP 500, puis 409 « Duplicate resource » aux imports suivants (client resté à moitié créé).
 
 ## Tâche 3 — `directAccessGrantsEnabled` par défaut
 
-- [ ] Tests : `ApplicationTypeTest` (les défauts de Keycloak sont ceux d'une `web-application`), `ClientFlowsTest`/`KeyViewsTest`/`SaveTest` selon ce qui fixe la valeur par défaut. Constater l'échec.
-- [ ] `ClientFlows.KEYCLOAK_DEFAULTS = (false, true, false, false, false)`.
-- [ ] Vérifier `rules/base-rules.yaml` et `documentation/shell/` (valeur effective des flux).
-- [ ] Commit `fix(shell): a client that does not write directAccessGrantsEnabled does not allow the password grant`.
+- [x] Tests : `ApplicationTypeTest` (les défauts de Keycloak sont ceux d'une `web-application`), `ClientFlowsTest`/`KeyViewsTest`/`SaveTest` selon ce qui fixe la valeur par défaut. Constater l'échec.
+- [x] `ClientFlows.KEYCLOAK_DEFAULTS = (false, true, false, false, false)`.
+- [x] Vérifier `rules/base-rules.yaml` et `documentation/shell/` (valeur effective des flux).
+- [x] Commit `fix(shell): a client that does not write directAccessGrantsEnabled does not allow the password grant`.
 
 ## Tâche 4 — documentation et vérification
 
-- [ ] `documentation/configuration/client-scopes.md`, `clients.md` (protocole par défaut), `documentation/shell/rules.md` (défauts des flux), `CHANGELOG.md`.
-- [ ] `./mvnw -B verify`, `./sample/scripts/run-all.sh`.
-- [ ] Commit `docs: default protocol of client scopes and mappers, default flows of the rules`.
+- [x] `documentation/configuration/client-scopes.md`, `clients.md` (protocole par défaut), `documentation/shell/rules.md` (défauts des flux), `CHANGELOG.md`.
+- [x] `./mvnw -B verify`, `./sample/scripts/run-all.sh`.
+- [x] Commit `docs: default protocol of client scopes and mappers, default flows of the rules`.
+
+## Réalisé
+
+- `ImportMissingProtocolIT` (5 tests) : en échec avant correctif (HTTP 400 pour le scope ; HTTP 500 puis 409 pour le client), vert après.
+- `ApplicationTypeTest`, `KeyViewsTest`, `SaveTest` : en échec avec l'ancien défaut, verts avec `directAccessGrants=false`.
+- `./mvnw -B verify` : 1049 tests unitaires verts ; 612 IT, seules les 20 erreurs MockServer connues sous Windows (`ImportFileReaderIT`, `CookieMockIT`). `./sample/scripts/run-all.sh` : 106 vérifications passées.
