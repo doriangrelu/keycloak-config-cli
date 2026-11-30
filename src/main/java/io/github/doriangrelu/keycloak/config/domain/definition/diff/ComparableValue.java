@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.domain.definition.diff;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -91,30 +92,53 @@ public sealed interface ComparableValue {
      * @param items the objects of a list each named (by a name, an alias or a client id), sorted, which the comparison
      *     can take one by one; empty for an object, or a list with an object without a name
      */
-    record Block(String canonical, Optional<List<Item>> items) implements ComparableValue {
+    record Block(String canonical, Optional<List<Item>> items, Optional<Map<String, String>> leaves)
+            implements ComparableValue {
 
-        /** An object of a list, by its identifier, in its canonical form. */
-        public record Item(String identifier, String canonical) {
+        /**
+         * An object of a list, by its identifier, in its canonical form.
+         *
+         * @param leaves the value of each leaf of the object, by its path in the object: what a comparison takes leaf by
+         *     leaf
+         */
+        public record Item(String identifier, String canonical, Map<String, String> leaves) {
             public Item {
                 Objects.requireNonNull(identifier, "identifier");
                 Objects.requireNonNull(canonical, "canonical");
+                leaves = Map.copyOf(leaves);
+            }
+
+            /** An object compared as a whole: its one leaf is its canonical form. */
+            public Item(final String identifier, final String canonical) {
+                this(identifier, canonical, Map.of("", canonical));
             }
         }
 
+        /**
+         * @param items see the record
+         * @param leaves the value of each leaf of an object, by its path: what a comparison takes leaf by leaf; empty for
+         *     a list
+         */
         public Block {
             Objects.requireNonNull(canonical, "canonical");
             items = items.map(List::copyOf);
+            leaves = leaves.map(Map::copyOf);
         }
 
         /** A block that is compared as a whole. */
         public Block(final String canonical) {
-            this(canonical, Optional.empty());
+            this(canonical, Optional.empty(), Optional.empty());
         }
 
         /** A list of named objects, sorted as given: its canonical form is the list of theirs. */
         public static Block of(final List<Item> items) {
             String canonical = items.stream().map(Item::canonical).collect(Collectors.joining(",", "[", "]"));
-            return new Block(canonical, Optional.of(items));
+            return new Block(canonical, Optional.of(items), Optional.empty());
+        }
+
+        /** An object, with the value of each of its leaves. */
+        public static Block object(final String canonical, final Map<String, String> leaves) {
+            return new Block(canonical, Optional.empty(), Optional.of(leaves));
         }
 
         @Override

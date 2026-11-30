@@ -74,7 +74,9 @@ class DiffKeycloakIT {
     private static final String CONSOLE_REALM = "shell-diff-console-it";
     private static final String DEFAULTS_REALM = "shell-diff-defaults-it";
     private static final String EXTRACT_REALM = "shell-diff-extract-it";
-    private static final Set<String> REALMS = Set.of(CONSOLE_REALM, DEFAULTS_REALM, EXTRACT_REALM);
+    private static final String HAND_REALM = "shell-diff-hand-it";
+    private static final Set<String> REALMS = Set.of(CONSOLE_REALM, DEFAULTS_REALM, EXTRACT_REALM, HAND_REALM);
+    private static final String GOOGLE_SECRET = "google-secret-value-diff-3e8b1c";
     private static final String SHOP_SECRET = "shop-secret-value-diff-4c1a9e";
     private static final String API_SECRET = "api-secret-value-diff-7b2d0f";
 
@@ -361,6 +363,108 @@ class DiffKeycloakIT {
             }
             assertThat(withDifferences).as(outcome.output()).isEmpty();
             assertThat(outcome.output()).doesNotContain(SHOP_SECRET, API_SECRET, "**********");
+        });
+    }
+
+    /**
+     * A realm written by hand, with what Keycloak serializes on its own left out (the defaults of a protocol mapper,
+     * of an identity provider, of a client scope, the derived keys of a role): every diff finds no difference once it
+     * is imported.
+     */
+    @Test
+    void aHandWrittenRealmHasNoDifferenceOnceImported() throws Exception {
+        Path folder = Files.createDirectories(this.root.resolve(HAND_REALM));
+        Files.writeString(folder.resolve("00-realm.yaml"), """
+                realm: %s
+                enabled: true
+                identityProviders:
+                  - alias: google
+                    providerId: google
+                    config:
+                      clientId: google-client
+                      clientSecret: "{{googleClientSecret}}"
+                clientScopes:
+                  - name: shop-scope
+                    protocol: openid-connect
+                    attributes:
+                      include.in.token.scope: "true"
+                """.formatted(HAND_REALM), StandardCharsets.UTF_8);
+        Files.writeString(folder.resolve("20-clients.yaml"), """
+                realm: %s
+                clients:
+                  - clientId: shop
+                    publicClient: true
+                    redirectUris:
+                      - https://shop.example.org/*
+                    webOrigins:
+                      - https://shop.example.org
+                    protocolMappers:
+                      - name: audience
+                        protocol: openid-connect
+                        protocolMapper: oidc-audience-mapper
+                        config:
+                          included.client.audience: shop
+                          access.token.claim: "true"
+                """.formatted(HAND_REALM), StandardCharsets.UTF_8);
+        Files.writeString(folder.resolve("30-roles.yaml"), """
+                realm: %s
+                roles:
+                  realm:
+                    - name: manager
+                    - name: boss
+                      composites:
+                        realm:
+                          - manager
+                  client:
+                    shop:
+                      - name: viewer
+                        description: Viewers
+                """.formatted(HAND_REALM), StandardCharsets.UTF_8);
+        Files.writeString(folder.resolve("40-groups.yaml"), """
+                realm: %s
+                groups:
+                  - name: staff
+                    attributes:
+                      team:
+                        - blue
+                    realmRoles:
+                      - manager
+                """.formatted(HAND_REALM), StandardCharsets.UTF_8);
+        String[] commands = {
+            "client diff shop",
+            "role diff manager",
+            "role diff boss",
+            "role diff viewer --client shop",
+            "group diff /staff",
+            "realm diff"
+        };
+        String[] headers = {
+            "Client 'shop'",
+            "Role 'manager'",
+            "Role 'boss'",
+            "Role 'viewer' of client 'shop'",
+            "Group '/staff'",
+            "Realm '" + HAND_REALM + "'"
+        };
+        shellContexts().run(context -> {
+            List<String> lines = new ArrayList<>(List.of(
+                    "connect local",
+                    "realm open " + HAND_REALM,
+                    "realm import --apply --var googleClientSecret=" + GOOGLE_SECRET));
+            lines.addAll(List.of(commands));
+            Outcome outcome = script(context, lines.toArray(String[]::new));
+
+            assertThat(outcome.exitCode()).as(outcome.output()).isZero();
+            List<String> withDifferences = new ArrayList<>();
+            for (String header : headers) {
+                String full = header + " on local, compared with the files of '" + HAND_REALM + "':";
+                String diff = diffOf(outcome.output(), full);
+                if (!diff.equals(full + "\nNo difference")) {
+                    withDifferences.add(diff);
+                }
+            }
+            assertThat(withDifferences).as(outcome.output()).isEmpty();
+            assertThat(outcome.output()).doesNotContain(GOOGLE_SECRET);
         });
     }
 

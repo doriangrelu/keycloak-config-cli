@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.domain.definition.diff;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -122,10 +123,13 @@ public record ElementDiff(
         if (inFiles.equals(raw)) {
             return true;
         }
-        if (!(inFiles instanceof ComparableValue.Block files)
-                || !(raw instanceof ComparableValue.Block keycloak)
-                || files.items().isEmpty()
-                || keycloak.items().isEmpty()) {
+        if (!(inFiles instanceof ComparableValue.Block files) || !(raw instanceof ComparableValue.Block keycloak)) {
+            return false;
+        }
+        if (files.leaves().isPresent() && keycloak.leaves().isPresent()) {
+            return covers(files.leaves().get(), keycloak.leaves().get());
+        }
+        if (files.items().isEmpty() || keycloak.items().isEmpty()) {
             return false;
         }
         Set<String> compared = new HashSet<>();
@@ -133,10 +137,24 @@ public record ElementDiff(
         if (normalized instanceof ComparableValue.Block block) {
             block.items().ifPresent(items -> items.forEach(item -> compared.add(item.identifier())));
         }
-        List<ComparableValue.Block.Item> kept = keycloak.items().get().stream()
+        Map<String, ComparableValue.Block.Item> kept = new HashMap<>();
+        keycloak.items().get().stream()
                 .filter(item -> compared.contains(item.identifier()))
-                .toList();
-        return files.items().get().equals(kept);
+                .forEach(item -> kept.put(item.identifier(), item));
+        if (kept.size() != files.items().get().size()) {
+            return false;
+        }
+        return files.items().get().stream()
+                .allMatch(item -> kept.containsKey(item.identifier())
+                        && covers(item.leaves(), kept.get(item.identifier()).leaves()));
+    }
+
+    /**
+     * Whether every leaf the files write has the same value in Keycloak: a leaf only Keycloak has (a default it
+     * serializes, such as {@code consentRequired}) is not compared.
+     */
+    private static boolean covers(final Map<String, String> files, final Map<String, String> keycloak) {
+        return files.entrySet().stream().allMatch(leaf -> leaf.getValue().equals(keycloak.get(leaf.getKey())));
     }
 
     private static boolean isHidden(final ComparableValue value) {

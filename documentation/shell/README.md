@@ -144,7 +144,7 @@ The files hold no secret: each one is a placeholder (`{{shopSecret}}`, `{{google
 
 ### Comparing with the target
 
-A setting changed by hand in the admin console is found, and written in the files, with the `diff` commands: [`client diff`, `role diff`, `group diff` and `realm diff`](commands.md#comparing-with-the-target). Say someone enabled the front-channel logout of `shop` in the console, and added a redirect URI to try something:
+A setting changed by hand in the admin console is found, and written in the files, with the `diff` commands: [`client diff`, `role diff`, `group diff` and `realm diff`](commands.md#comparing-with-the-target). Say the files of `shop` write its redirect URI and its web origin, and someone enabled the front-channel logout of `shop` in the console, and added a redirect URI to try something:
 
 ```text
 kcc:shop@dev> client diff shop
@@ -164,6 +164,8 @@ The key is written as in the files. Keep the setting by writing it in `20-client
     frontchannelLogout: true
     redirectUris:
       - https://shop.example.org/*
+    webOrigins:
+      - https://shop.example.org
 ```
 
 Then compare again:

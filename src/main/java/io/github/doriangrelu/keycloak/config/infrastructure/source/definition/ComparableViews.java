@@ -81,6 +81,9 @@ final class ComparableViews {
     /** What a block holds in place of a secret: never the value, never the name of its variable. */
     private static final String HIDDEN = "(secret)";
 
+    /** The protocol of an object that writes none. */
+    private static final String DEFAULT_PROTOCOL = "openid-connect";
+
     /** The keys that identify an object of a list, in the order they are looked for. */
     private static final List<String> IDENTIFIERS = List.of("name", "alias", "clientId");
 
@@ -119,7 +122,7 @@ final class ComparableViews {
                         .flatMap(roles -> roles.objects("realm").stream())
                         .filter(role -> named(role, ref.id(), side))
                         .findFirst()
-                        .map(role -> KeyViews.roleView(role, Optional.empty()));
+                        .map(role -> KeyViews.writtenRoleView(role, Optional.empty()));
             case CLIENT_ROLE -> clientRole(document, ref, side);
             case GROUP -> group(document.objects(ElementType.GROUP.key()), "", "", ref.id(), side);
         };
@@ -147,7 +150,7 @@ final class ComparableViews {
                 .filter(entry -> is(entry.getKey(), clientId, side))
                 .flatMap(entry -> entry.getValue().stream()
                         .filter(role -> named(role, ref.id(), side))
-                        .map(role -> KeyViews.roleView(role, Optional.of(entry.getKey()))))
+                        .map(role -> KeyViews.writtenRoleView(role, Optional.of(entry.getKey()))))
                 .findFirst();
     }
 
@@ -244,9 +247,60 @@ final class ComparableViews {
         if (!missing.isEmpty()) {
             return new ComparableValue.Unresolved(missing.getFirst());
         }
+        if (plain instanceof Map<?, ?>) {
+            return ComparableValue.Block.object(canonical, leaves(key, plain, side));
+        }
         return items(key, plain, side)
                 .map(ComparableValue.Block::of)
                 .orElseGet(() -> new ComparableValue.Block(canonical));
+    }
+
+    /**
+     * The leaves of a value, by their path: what a comparison takes leaf by leaf, so that a leaf only one side writes
+     * can be left out. A list of scalars is one leaf; a list of objects gives its size ({@code <path>.#}) and the
+     * leaves of each object, under its identifier when each has a distinct one, else under its place.
+     */
+    private static Map<String, String> leaves(final String key, final Object value, final Side side) {
+        Map<String, String> leaves = new TreeMap<>();
+        leaves(key, value, side, "", leaves);
+        return leaves;
+    }
+
+    private static void leaves(
+            final String key,
+            final Object value,
+            final Side side,
+            final String path,
+            final Map<String, String> leaves) {
+        if (value instanceof Map<?, ?> map) {
+            map.forEach((name, entry) -> {
+                if (entry != null) {
+                    leaves(String.valueOf(name), entry, side, path + "." + quoted(String.valueOf(name)), leaves);
+                }
+            });
+            return;
+        }
+        if (value instanceof List<?> list && list.stream().anyMatch(item -> item instanceof Map<?, ?>)) {
+            leaves.put(path + ".#", String.valueOf(list.size()));
+            List<Optional<String>> identifiers =
+                    list.stream().map(item -> identifier(item, side)).toList();
+            boolean named = identifiers.stream().allMatch(Optional::isPresent)
+                    && identifiers.stream().distinct().count() == identifiers.size();
+            List<Object> ordered = new ArrayList<>(list);
+            if (!named && identifiers.stream().allMatch(Optional::isPresent)) {
+                // as the canonical form orders them
+                ordered.sort(Comparator.comparing(
+                                (Object item) -> identifier(item, side).orElseThrow())
+                        .thenComparing(item -> canonical(key, item, side, new ArrayList<>())));
+            }
+            for (int i = 0; i < ordered.size(); i++) {
+                Object item = ordered.get(i);
+                String place = named ? identifier(item, side).orElseThrow() : String.valueOf(i);
+                leaves(key, item, side, path + "[" + quoted(place) + "]", leaves);
+            }
+            return;
+        }
+        leaves.put(path, canonical(key, value, side, new ArrayList<>()));
     }
 
     /**
@@ -264,7 +318,8 @@ final class ComparableViews {
             if (identifier.isEmpty()) {
                 return Optional.empty();
             }
-            items.add(new ComparableValue.Block.Item(identifier.get(), canonical(key, item, side, new ArrayList<>())));
+            items.add(new ComparableValue.Block.Item(
+                    identifier.get(), canonical(key, item, side, new ArrayList<>()), leaves(key, item, side)));
         }
         if (items.stream()
                         .map(ComparableValue.Block.Item::identifier)
@@ -324,7 +379,9 @@ final class ComparableViews {
         if (!(item instanceof Map<?, ?> map)) {
             return Optional.empty();
         }
-        String protocol = map.get("protocol") == null ? "" : rendered(String.valueOf(map.get("protocol")), side);
+        // Keycloak gives an object without protocol the protocol of OpenID Connect
+        String protocol =
+                map.get("protocol") == null ? DEFAULT_PROTOCOL : rendered(String.valueOf(map.get("protocol")), side);
         return IDENTIFIERS.stream()
                 .map(map::get)
                 .filter(Objects::nonNull)

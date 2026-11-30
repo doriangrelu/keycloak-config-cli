@@ -135,6 +135,17 @@ final class KeyViews {
         return keys;
     }
 
+    /**
+     * The keys written in a role that {@code diff} compares: {@code clientRole} and {@code composite}, which Keycloak
+     * derives from where the role is and from its composites, are left out.
+     */
+    static Map<KeyPath, Flat> writtenRoleView(final TreeObject role, final Optional<String> clientId) {
+        Map<KeyPath, Flat> keys = roleView(role, clientId);
+        keys.remove(new KeyPath(List.of("clientRole")));
+        keys.remove(new KeyPath(List.of("composite")));
+        return keys;
+    }
+
     /** The flattened view of {@link #group}. */
     static Map<KeyPath, Flat> groupView(final TreeObject group, final String path) {
         Map<KeyPath, Flat> keys = flatten(group, Set.of("subGroups"));

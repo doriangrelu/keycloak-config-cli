@@ -335,4 +335,54 @@ class ElementDiffTest {
     void anItemizedBlockHasTheCanonicalFormOfItsItems() {
         assertThat(items("a", "b")).isEqualTo(new ComparableValue.Block("[{\"alias\":\"a\"},{\"alias\":\"b\"}]"));
     }
+
+    private static ComparableValue.Block.Item item(final String id, final Map<String, String> leaves) {
+        return new ComparableValue.Block.Item(id, id + leaves, leaves);
+    }
+
+    @Test
+    void anObjectOfTheFilesIsKeycloaksWhenEveryLeafItWritesIs() {
+        ComparableKeys files = keys("authorizationSettings", ComparableValue.Block.object("f", Map.of("a", "1")));
+        ComparableKeys raw =
+                keys("authorizationSettings", ComparableValue.Block.object("k", Map.of("a", "1", "b", "2")));
+
+        assertThat(ElementDiff.compare(files, raw, NONE).noDifference()).isTrue();
+    }
+
+    @Test
+    void aLeafOfAnObjectWithAnotherValueOrMissingFromKeycloakIsADifference() {
+        ComparableKeys files = keys("authorizationSettings", ComparableValue.Block.object("f", Map.of("a", "1")));
+        ComparableKeys changed =
+                keys("authorizationSettings", ComparableValue.Block.object("k", Map.of("a", "2", "b", "2")));
+        ComparableKeys missing = keys("authorizationSettings", ComparableValue.Block.object("k", Map.of("b", "2")));
+
+        assertThat(ElementDiff.compare(files, changed, NONE).different()).hasSize(1);
+        assertThat(ElementDiff.compare(files, missing, NONE).different()).hasSize(1);
+    }
+
+    @Test
+    void anItemIsKeycloaksWhenEveryLeafItWritesIs() {
+        ComparableKeys files = keys(
+                "protocolMappers",
+                ComparableValue.Block.of(List.of(item("audience", Map.of("protocolMapper", "aud")))));
+        ComparableKeys raw = keys(
+                "protocolMappers",
+                ComparableValue.Block.of(
+                        List.of(item("audience", Map.of("protocolMapper", "aud", "consentRequired", "false")))));
+
+        assertThat(ElementDiff.compare(files, raw, raw).noDifference()).isTrue();
+    }
+
+    @Test
+    void aLeafOfAnItemChangedInKeycloakIsADifference() {
+        ComparableKeys files = keys(
+                "protocolMappers",
+                ComparableValue.Block.of(List.of(item("audience", Map.of("protocolMapper", "aud")))));
+        ComparableKeys raw = keys(
+                "protocolMappers",
+                ComparableValue.Block.of(
+                        List.of(item("audience", Map.of("protocolMapper", "other", "consentRequired", "false")))));
+
+        assertThat(ElementDiff.compare(files, raw, raw).different()).hasSize(1);
+    }
 }

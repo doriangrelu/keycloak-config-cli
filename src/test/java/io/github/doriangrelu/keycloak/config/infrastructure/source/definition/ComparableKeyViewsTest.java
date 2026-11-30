@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientFlows;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementDiff;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
@@ -474,5 +475,117 @@ class ComparableKeyViewsTest {
                     .as(name)
                     .isFalse();
         }
+    }
+
+    private ElementDiff diffOf(final ElementRef ref, final String document) {
+        ComparableKeys keycloak = this.files.comparableKeys(document, ref).orElseThrow();
+        return ElementDiff.compare(
+                this.files.comparableKeys("demo", ref, Map.of()).orElseThrow(), keycloak, keycloak);
+    }
+
+    @Test
+    void aHandWrittenProtocolMapperIsKeycloaksWithItsDefaults() throws IOException {
+        write(
+                "20-clients.yaml",
+                REALM + "clients:\n  - clientId: shop\n    protocolMappers:\n      - name: audience\n"
+                        + "        protocolMapper: oidc-audience-mapper\n        config:\n"
+                        + "          included.client.audience: shop\n");
+        String same = "{\"realm\":\"demo\",\"clients\":[{\"clientId\":\"shop\",\"protocolMappers\":["
+                + "{\"name\":\"audience\",\"protocol\":\"openid-connect\",\"protocolMapper\":\"oidc-audience-mapper\","
+                + "\"consentRequired\":false,\"config\":{\"included.client.audience\":\"shop\","
+                + "\"access.token.claim\":\"true\"}}]}]}";
+        String changed = same.replace("\"included.client.audience\":\"shop\"", "\"included.client.audience\":\"x\"");
+        String added = same.replace(
+                "]}]}", ",{\"name\":\"groups\",\"protocol\":\"openid-connect\",\"protocolMapper\":\"g\"}]}]}");
+
+        assertThat(diffOf(ElementRef.client("shop"), same).noDifference()).isTrue();
+        assertThat(diffOf(ElementRef.client("shop"), changed).different())
+                .extracting(ElementDiff.Difference::key)
+                .containsExactly(key("protocolMappers"));
+        assertThat(diffOf(ElementRef.client("shop"), added).different()).hasSize(1);
+    }
+
+    @Test
+    void anIdentityProviderWithoutTheDefaultsOfKeycloakIsKeycloaks() throws IOException {
+        write(
+                "00-realm.yaml",
+                REALM + "identityProviders:\n  - alias: google\n    providerId: google\n    config:\n"
+                        + "      clientId: shop\n");
+        String same = "{\"realm\":\"demo\",\"identityProviders\":[{\"alias\":\"google\",\"providerId\":\"google\","
+                + "\"enabled\":true,\"trustEmail\":false,\"firstBrokerLoginFlowAlias\":\"first broker login\","
+                + "\"config\":{\"clientId\":\"shop\",\"syncMode\":\"LEGACY\"}}]}";
+
+        assertThat(diffOf(ElementRef.realm("demo"), same).noDifference()).isTrue();
+        assertThat(diffOf(ElementRef.realm("demo"), same.replace("\"providerId\":\"google\"", "\"providerId\":\"x\""))
+                        .different())
+                .hasSize(1);
+    }
+
+    @Test
+    void anObjectWithoutProtocolIsAnOpenIdConnectOne() throws IOException {
+        write("00-realm.yaml", REALM + "clientScopes:\n  - name: shop-scope\n");
+        String document = "{\"realm\":\"demo\",\"clientScopes\":["
+                + "{\"name\":\"profile\",\"protocol\":\"openid-connect\",\"attributes\":{\"a\":\"b\"}},"
+                + "{\"name\":\"shop-scope\",\"protocol\":\"openid-connect\"}]}";
+        ComparableKeys normalized = new ComparableKeys(Map.of(
+                key("clientScopes"),
+                inDocument(
+                                "{\"realm\":\"demo\",\"clientScopes\":[{\"name\":\"shop-scope\","
+                                        + "\"protocol\":\"openid-connect\"}]}",
+                                ElementRef.realm("demo"))
+                        .get(key("clientScopes"))));
+
+        ElementDiff diff = ElementDiff.compare(
+                this.files
+                        .comparableKeys("demo", ElementRef.realm("demo"), Map.of())
+                        .orElseThrow(),
+                this.files.comparableKeys(document, ElementRef.realm("demo")).orElseThrow(),
+                normalized);
+
+        assertThat(diff.different()).isEmpty();
+    }
+
+    @Test
+    void aListWithTwoObjectsOfTheSameNameIsComparedAsAWhole() {
+        String document = "{\"realm\":\"demo\",\"clientScopes\":[{\"name\":\"a\",\"x\":\"1\"},{\"name\":\"a\"}]}";
+
+        ComparableValue.Block scopes = (ComparableValue.Block)
+                inDocument(document, ElementRef.realm("demo")).get(key("clientScopes"));
+
+        assertThat(scopes.items()).isEmpty();
+    }
+
+    @Test
+    void aStepAddedToAFlowIsADifference() throws IOException {
+        write(
+                "00-realm.yaml",
+                REALM + "authenticationFlows:\n  - alias: custom\n    authenticationExecutions:\n"
+                        + "      - authenticator: auth-cookie\n        requirement: ALTERNATIVE\n");
+        String one = "{\"realm\":\"demo\",\"authenticationFlows\":[{\"alias\":\"custom\",\"builtIn\":false,"
+                + "\"authenticationExecutions\":[{\"authenticator\":\"auth-cookie\",\"requirement\":\"ALTERNATIVE\","
+                + "\"priority\":10,\"userSetupAllowed\":false}]}]}";
+        String two = one.replace(
+                "\"userSetupAllowed\":false}]",
+                "\"userSetupAllowed\":false},{\"authenticator\":\"auth-spnego\",\"requirement\":\"DISABLED\"}]");
+
+        assertThat(diffOf(ElementRef.realm("demo"), one).noDifference()).isTrue();
+        assertThat(diffOf(ElementRef.realm("demo"), two).different()).hasSize(1);
+    }
+
+    @Test
+    void theDerivedKeysOfARoleAreNotCompared() throws IOException {
+        write(
+                "30-roles.yaml",
+                REALM + "roles:\n  realm:\n    - name: manager\n    - name: boss\n      composites:\n"
+                        + "        realm:\n          - manager\n");
+        String document = "{\"realm\":\"demo\",\"roles\":{\"realm\":["
+                + "{\"name\":\"manager\",\"clientRole\":false,\"composite\":false},"
+                + "{\"name\":\"boss\",\"clientRole\":false,\"composite\":true,"
+                + "\"composites\":{\"realm\":[\"manager\"]}}]}}";
+
+        assertThat(diffOf(ElementRef.realmRole("manager"), document).noDifference())
+                .isTrue();
+        assertThat(diffOf(ElementRef.realmRole("boss"), document).noDifference())
+                .isTrue();
     }
 }
