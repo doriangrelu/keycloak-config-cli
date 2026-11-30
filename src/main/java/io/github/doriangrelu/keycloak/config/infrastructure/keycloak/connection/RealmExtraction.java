@@ -197,11 +197,42 @@ final class RealmExtraction {
     /** The export as it is, defaults included, in the serialization of the extracted document. */
     private String rawOf(final Prepared prepared, final String realm) {
         ObjectNode document = this.json.valueToTree(prepared.exported());
+        // before the identifiers go: the overrides of the clients name their flows by identifier
+        withFlowAliases(document);
         withoutGeneratedIdentifiers(document);
         removeObsoleteAttributes(document);
         document.set("userProfile", prepared.profile().get());
         withoutMaskedValues(document, realm);
         return write(document);
+    }
+
+    /**
+     * The flows a client uses instead of the flows of its realm ({@code authenticationFlowBindingOverrides}), named by
+     * their alias, as the normalized document and the files name them, in place of their generated identifier. An
+     * identifier of no flow of the realm is kept.
+     */
+    static void withFlowAliases(final ObjectNode document) {
+        Map<String, String> aliases = new HashMap<>();
+        if (document.get("authenticationFlows") instanceof ArrayNode flows) {
+            flows.forEach(flow -> {
+                if (flow.hasNonNull("id") && flow.hasNonNull("alias")) {
+                    aliases.put(flow.get("id").asText(), flow.get("alias").asText());
+                }
+            });
+        }
+        if (!(document.get("clients") instanceof ArrayNode clients)) {
+            return;
+        }
+        clients.forEach(client -> {
+            if (client.get("authenticationFlowBindingOverrides") instanceof ObjectNode overrides) {
+                List<String> bindings = new ArrayList<>();
+                overrides.fieldNames().forEachRemaining(bindings::add);
+                for (String binding : bindings) {
+                    String flow = overrides.get(binding).asText();
+                    overrides.put(binding, aliases.getOrDefault(flow, flow));
+                }
+            }
+        });
     }
 
     /** The identifiers Keycloak generates: the files never carry them, and the import never reads them. */

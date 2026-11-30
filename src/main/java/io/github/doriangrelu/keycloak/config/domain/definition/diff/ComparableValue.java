@@ -21,6 +21,8 @@
 package io.github.doriangrelu.keycloak.config.domain.definition.diff;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -86,11 +88,49 @@ public sealed interface ComparableValue {
      * An object or a list of objects, compared on its canonical form (keys sorted) and never written.
      *
      * @param canonical the canonical form
+     * @param items the objects of a list each named (by a name, an alias or a client id), sorted, which the comparison
+     *     can take one by one; empty for an object, or a list with an object without a name
      */
-    record Block(String canonical) implements ComparableValue {
+    record Block(String canonical, Optional<List<Item>> items) implements ComparableValue {
+
+        /** An object of a list, by its identifier, in its canonical form. */
+        public record Item(String identifier, String canonical) {
+            public Item {
+                Objects.requireNonNull(identifier, "identifier");
+                Objects.requireNonNull(canonical, "canonical");
+            }
+        }
+
+        public Block {
+            Objects.requireNonNull(canonical, "canonical");
+            items = items.map(List::copyOf);
+        }
+
+        /** A block that is compared as a whole. */
+        public Block(final String canonical) {
+            this(canonical, Optional.empty());
+        }
+
+        /** A list of named objects, sorted as given: its canonical form is the list of theirs. */
+        public static Block of(final List<Item> items) {
+            String canonical = items.stream().map(Item::canonical).collect(Collectors.joining(",", "[", "]"));
+            return new Block(canonical, Optional.of(items));
+        }
+
         @Override
         public String display() {
             return "(block)";
+        }
+
+        /** Two blocks are equal when their canonical forms are. */
+        @Override
+        public boolean equals(final Object other) {
+            return other instanceof Block that && this.canonical.equals(that.canonical);
+        }
+
+        @Override
+        public int hashCode() {
+            return this.canonical.hashCode();
         }
     }
 

@@ -23,8 +23,10 @@ package io.github.doriangrelu.keycloak.config.domain.definition.diff;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -69,7 +71,8 @@ public record ElementDiff(
      *
      * <p>The normalized keys must be a subset of the raw keys. If not, a normalized key absent from the files is still
      * listed as only in Keycloak, and a key of the files is only ever looked up in the raw view. A Keycloak-side
-     * {@code Unresolved} value is treated as a secret everywhere: never printed, its variable name included.
+     * {@code Unresolved} value is treated as a secret everywhere: never printed, its variable name included. A list of
+     * named objects follows the same rule object by object: an object only in the raw view is left out.
      */
     public static ElementDiff compare(
             final ComparableKeys files, final ComparableKeys keycloakRaw, final ComparableKeys keycloakNormalized) {
@@ -88,7 +91,7 @@ public record ElementDiff(
                 notCompared.add(new NotCompared(key, "a secret"));
             } else if (raw == null) {
                 onlyInFiles.add(new Entry(key, inFiles));
-            } else if (!inFiles.equals(raw)) {
+            } else if (!same(inFiles, raw, keycloakNormalized.values().get(key))) {
                 different.add(new Difference(key, inFiles, raw));
             }
         }
@@ -107,6 +110,33 @@ public record ElementDiff(
         different.sort(Comparator.comparing(Difference::key, BY_KEY));
         notCompared.sort(Comparator.comparing(NotCompared::key, BY_KEY));
         return new ElementDiff(onlyInKeycloak, onlyInFiles, different, notCompared);
+    }
+
+    /**
+     * Whether a value of the files is the one of Keycloak. A list of named objects is compared object by object, as
+     * the keys are: Keycloak's objects are those of the files and those of the normalized view; an object only in the
+     * raw view (a built-in flow, a default client scope) is set by Keycloak and left out, as a default is.
+     */
+    private static boolean same(
+            final ComparableValue inFiles, final ComparableValue raw, final ComparableValue normalized) {
+        if (inFiles.equals(raw)) {
+            return true;
+        }
+        if (!(inFiles instanceof ComparableValue.Block files)
+                || !(raw instanceof ComparableValue.Block keycloak)
+                || files.items().isEmpty()
+                || keycloak.items().isEmpty()) {
+            return false;
+        }
+        Set<String> compared = new HashSet<>();
+        files.items().get().forEach(item -> compared.add(item.identifier()));
+        if (normalized instanceof ComparableValue.Block block) {
+            block.items().ifPresent(items -> items.forEach(item -> compared.add(item.identifier())));
+        }
+        List<ComparableValue.Block.Item> kept = keycloak.items().get().stream()
+                .filter(item -> compared.contains(item.identifier()))
+                .toList();
+        return files.items().get().equals(kept);
     }
 
     private static boolean isHidden(final ComparableValue value) {

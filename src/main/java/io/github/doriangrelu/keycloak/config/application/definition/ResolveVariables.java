@@ -101,6 +101,28 @@ public final class ResolveVariables {
     }
 
     /**
+     * The value of each variable that has one, in the order of {@link #resolve}, without its question: a variable
+     * without value is left out, and its placeholders render their default value, if any. Nothing is asked, nothing
+     * is remembered, nothing fails for a missing value.
+     *
+     * @param given the values given with the command, first
+     * @param remembered the values of the session, read only
+     * @throws UnknownRealmFolderException when the folder is not a realm
+     */
+    public Map<String, String> resolveWithoutQuestion(
+            final String folder, final Map<String, String> given, final VariableValues remembered) {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (VariableUse use : this.variables.list(folder)) {
+            String name = use.name();
+            Optional.ofNullable(given.get(name))
+                    .or(() -> remembered.get(name))
+                    .or(() -> this.environment.apply(ENVIRONMENT_PREFIX + name))
+                    .ifPresent(value -> values.put(name, value));
+        }
+        return values;
+    }
+
+    /**
      * Like {@link #resolveKnown(String, VariableValues)}, for the files of the realm once the element is written in
      * its file: the variables the element brings are resolved too.
      *

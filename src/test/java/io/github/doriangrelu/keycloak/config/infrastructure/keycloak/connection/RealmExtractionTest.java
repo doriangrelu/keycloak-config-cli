@@ -238,4 +238,18 @@ class RealmExtractionTest {
         assertThat(RealmExtraction.referenceVersion(" ", baselines)).isEqualTo(baselines.latestVersion());
         assertThat(RealmExtraction.referenceVersion("26.4.0", baselines)).isEqualTo("26.4.0");
     }
+
+    @Test
+    void theFlowsOfTheOverridesOfAClientAreNamedByTheirAliasInTheRawDocument() throws Exception {
+        ObjectNode document = (ObjectNode) JSON.readTree("{\"authenticationFlows\":["
+                + "{\"id\":\"f1\",\"alias\":\"custom browser\"},{\"id\":\"f2\",\"alias\":\"browser\"}],"
+                + "\"clients\":[{\"clientId\":\"shop\",\"authenticationFlowBindingOverrides\":"
+                + "{\"browser\":\"f1\",\"direct_grant\":\"unknown\"}},{\"clientId\":\"web\"}]}");
+
+        RealmExtraction.withFlowAliases(document);
+
+        assertThat(document.at("/clients/0/authenticationFlowBindingOverrides").toString())
+                .isEqualTo("{\"browser\":\"custom browser\",\"direct_grant\":\"unknown\"}");
+        assertThat(document.at("/clients/1").toString()).isEqualTo("{\"clientId\":\"web\"}");
+    }
 }

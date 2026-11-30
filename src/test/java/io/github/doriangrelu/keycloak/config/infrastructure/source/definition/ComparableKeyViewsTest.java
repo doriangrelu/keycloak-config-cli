@@ -22,6 +22,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.doriangrelu.keycloak.config.domain.definition.ClientFlows;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
@@ -85,18 +86,20 @@ class ComparableKeyViewsTest {
 
         Map<KeyPath, ComparableValue> keys = inFiles(ElementRef.client("shop"), Map.of());
 
-        // The paths of the rules, without the objects themselves, which have no value to compare
+        // The paths of the rules, without the objects themselves, which have no value to compare, and without the
+        // flows the rules give their default value: a flow is compared only when it is written
         Set<KeyPath> rules = this.files.elementKeys("demo").values().iterator().next().values().entrySet().stream()
                 .filter(entry -> !(entry.getValue() instanceof KeyValue.Shapeless)
                         || entry.getKey().equals(key("protocolMappers")))
                 .map(Map.Entry::getKey)
+                .filter(path -> !ClientFlows.KEYS.contains(path.toString()))
                 .collect(Collectors.toSet());
         assertThat(keys.keySet()).isEqualTo(rules);
         assertThat(keys)
                 .containsEntry(key("clientId"), scalar("shop"))
                 .containsEntry(key("enabled"), scalar("true"))
                 .containsEntry(key("attributes.\"pkce.code.challenge.method\""), scalar("S256"))
-                .containsEntry(key("publicClient"), scalar("false"))
+                .doesNotContainKey(key("publicClient"))
                 .doesNotContainKey(key("attributes"));
         assertThat(keys.get(key("protocolMappers"))).isInstanceOf(ComparableValue.Block.class);
     }
@@ -206,6 +209,50 @@ class ComparableKeyViewsTest {
                 .isEqualTo(files);
         assertThat(inDocument(changed, ElementRef.client("shop")).get(key("protocolMappers")))
                 .isNotEqualTo(files);
+    }
+
+    /**
+     * The default value the rules give a flow is not Keycloak's for every client (a client created without
+     * {@code directAccessGrantsEnabled} has it off): a flow not written is not compared, on either side.
+     */
+    @Test
+    void theFlowsNotWrittenAreNotCompared() throws IOException {
+        write("20-clients.yaml", REALM + "clients:\n  - clientId: shop\n    publicClient: false\n");
+        String document = "{\"realm\":\"demo\",\"clients\":[{\"clientId\":\"shop\",\"publicClient\":true}]}";
+
+        Map<KeyPath, ComparableValue> files = inFiles(ElementRef.client("shop"), Map.of());
+        Map<KeyPath, ComparableValue> keycloak = inDocument(document, ElementRef.client("shop"));
+
+        assertThat(files)
+                .containsEntry(key("publicClient"), scalar("false"))
+                .doesNotContainKeys(
+                        key("standardFlowEnabled"),
+                        key("implicitFlowEnabled"),
+                        key("directAccessGrantsEnabled"),
+                        key("serviceAccountsEnabled"));
+        assertThat(keycloak.keySet()).containsExactlyInAnyOrder(key("clientId"), key("publicClient"));
+    }
+
+    @Test
+    void aListOfNamedObjectsIsComparedItemByItem() {
+        String document = "{\"realm\":\"demo\",\"authenticationFlows\":["
+                + "{\"alias\":\"custom\",\"builtIn\":false},{\"alias\":\"browser\",\"builtIn\":true}],"
+                + "\"requiredActions\":[{\"alias\":\"a\"},{\"priority\":2}]}";
+
+        Map<KeyPath, ComparableValue> keycloak = inDocument(document, ElementRef.realm("demo"));
+
+        ComparableValue.Block flows = (ComparableValue.Block) keycloak.get(key("authenticationFlows"));
+        assertThat(flows.items()).isPresent();
+        assertThat(flows.items().orElseThrow())
+                .extracting(ComparableValue.Block.Item::canonical)
+                .containsExactly(
+                        "{\"alias\":\"browser\",\"builtIn\":\"true\"}", "{\"alias\":\"custom\",\"builtIn\":\"false\"}");
+        assertThat(flows.canonical())
+                .isEqualTo(
+                        "[{\"alias\":\"browser\",\"builtIn\":\"true\"},{\"alias\":\"custom\",\"builtIn\":\"false\"}]");
+        // an object without a name, an alias or a client id: the list is compared as a whole
+        assertThat(((ComparableValue.Block) keycloak.get(key("requiredActions"))).items())
+                .isEmpty();
     }
 
     @Test

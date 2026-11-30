@@ -113,7 +113,7 @@ final class ComparableViews {
                                 .filter(id -> is(id, ref.id(), side))
                                 .isPresent())
                         .findFirst()
-                        .map(KeyViews::clientView);
+                        .map(KeyViews::writtenClientView);
             case REALM_ROLE ->
                 document.object(ElementType.ROLE.key()).stream()
                         .flatMap(roles -> roles.objects("realm").stream())
@@ -244,7 +244,38 @@ final class ComparableViews {
         if (!missing.isEmpty()) {
             return new ComparableValue.Unresolved(missing.getFirst());
         }
-        return new ComparableValue.Block(canonical);
+        return items(key, plain, side)
+                .map(ComparableValue.Block::of)
+                .orElseGet(() -> new ComparableValue.Block(canonical));
+    }
+
+    /**
+     * The objects of a list each named, in the order of the canonical form, which the comparison takes one by one;
+     * empty for an object, or for a list with an object without name or two objects of the same name.
+     */
+    private static Optional<List<ComparableValue.Block.Item>> items(
+            final String key, final Object plain, final Side side) {
+        if (!(plain instanceof List<?> list)) {
+            return Optional.empty();
+        }
+        List<ComparableValue.Block.Item> items = new ArrayList<>();
+        for (Object item : list) {
+            Optional<String> identifier = identifier(item);
+            if (identifier.isEmpty()) {
+                return Optional.empty();
+            }
+            items.add(new ComparableValue.Block.Item(identifier.get(), canonical(key, item, side, new ArrayList<>())));
+        }
+        if (items.stream()
+                        .map(ComparableValue.Block.Item::identifier)
+                        .distinct()
+                        .count()
+                != items.size()) {
+            return Optional.empty();
+        }
+        items.sort(Comparator.comparing(ComparableValue.Block.Item::identifier)
+                .thenComparing(ComparableValue.Block.Item::canonical));
+        return Optional.of(items);
     }
 
     /**

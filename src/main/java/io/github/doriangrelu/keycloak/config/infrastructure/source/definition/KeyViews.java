@@ -104,6 +104,14 @@ final class KeyViews {
         return keyValues(flatten(document, skipped));
     }
 
+    /**
+     * The keys written in a client, without the default value of the flows not written: what {@code diff} compares.
+     * The default of the rules is not Keycloak's for every client, so a flow not written is not compared.
+     */
+    static Map<KeyPath, Flat> writtenClientView(final TreeObject client) {
+        return flatten(client, Set.of());
+    }
+
     /** The flattened view of {@link #client}. */
     static Map<KeyPath, Flat> clientView(final TreeObject client) {
         Map<KeyPath, Flat> keys = flatten(client, Set.of());

@@ -146,7 +146,7 @@ public class RealmImportCommands {
     }
 
     /** Every {@code --var} of the command: Spring Shell gives only the first one to the parameter. */
-    private static List<String> varsOf(final CommandContext context) {
+    static List<String> varsOf(final CommandContext context) {
         return context.parsedInput().options().stream()
                 .filter(option -> VAR.equals(option.longName()))
                 .map(CommandOption::value)

@@ -26,6 +26,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.CreateGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRole;
 import io.github.doriangrelu.keycloak.config.application.definition.DeclarationDeletions;
+import io.github.doriangrelu.keycloak.config.application.definition.DiffElement;
 import io.github.doriangrelu.keycloak.config.application.definition.EditClient;
 import io.github.doriangrelu.keycloak.config.application.definition.EditGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.EditRole;
@@ -173,6 +174,24 @@ public class ShellCommandConfiguration {
             final ShellSession shellSession) {
         return new RealmImportCommands(
                 questions -> new ImportOpenedRealm(
+                        new ResolveVariables(
+                                listVariables, name -> Optional.ofNullable(environmentVariables.get(name)), questions),
+                        realmDefinitions),
+                shellSession);
+    }
+
+    /**
+     * The comparisons of the opened realm with the connected target: the use case never asks a question; it reads
+     * {@code KCC_VAR_<name>} from the environment.
+     */
+    @Bean
+    public DiffCommands diffCommands(
+            final ListVariables listVariables,
+            final RealmDefinitions realmDefinitions,
+            final EnvironmentVariables environmentVariables,
+            final ShellSession shellSession) {
+        return new DiffCommands(
+                questions -> new DiffElement(
                         new ResolveVariables(
                                 listVariables, name -> Optional.ofNullable(environmentVariables.get(name)), questions),
                         realmDefinitions),

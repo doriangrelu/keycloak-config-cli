@@ -284,4 +284,55 @@ class ElementDiffTest {
 
         assertThat(ElementDiff.compare(files, raw, raw).different()).hasSize(1);
     }
+
+    private static ComparableValue items(final String... identifiers) {
+        return ComparableValue.Block.of(List.of(identifiers).stream()
+                .map(id -> new ComparableValue.Block.Item(id, "{\"alias\":\"" + id + "\"}"))
+                .toList());
+    }
+
+    @Test
+    void anItemOfKeycloakNeitherInTheFilesNorInTheNormalizedViewIsLeftOut() {
+        ComparableKeys files = keys("authenticationFlows", items("custom"));
+        ComparableKeys raw = keys("authenticationFlows", items("browser", "custom", "direct grant"));
+        ComparableKeys normalized = keys("authenticationFlows", items("custom"));
+
+        assertThat(ElementDiff.compare(files, raw, normalized).noDifference()).isTrue();
+    }
+
+    @Test
+    void anItemOfTheNormalizedViewMissingFromTheFilesIsADifference() {
+        ComparableKeys files = keys("authenticationFlows", items("custom"));
+        ComparableKeys raw = keys("authenticationFlows", items("browser", "custom", "direct grant"));
+        ComparableKeys normalized = keys("authenticationFlows", items("browser", "custom"));
+
+        assertThat(ElementDiff.compare(files, raw, normalized).different())
+                .extracting(ElementDiff.Difference::key)
+                .containsExactly(k("authenticationFlows"));
+    }
+
+    @Test
+    void anItemOfTheFilesMissingFromKeycloakIsADifference() {
+        ComparableKeys files = keys("authenticationFlows", items("custom", "other"));
+        ComparableKeys raw = keys("authenticationFlows", items("browser", "custom"));
+
+        assertThat(ElementDiff.compare(files, raw, NONE).different()).hasSize(1);
+    }
+
+    @Test
+    void anItemChangedInKeycloakIsADifference() {
+        ComparableKeys files = keys("authenticationFlows", items("custom"));
+        ComparableKeys raw = keys(
+                "authenticationFlows",
+                ComparableValue.Block.of(List.of(
+                        new ComparableValue.Block.Item("browser", "{}"),
+                        new ComparableValue.Block.Item("custom", "{\"changed\":true}"))));
+
+        assertThat(ElementDiff.compare(files, raw, NONE).different()).hasSize(1);
+    }
+
+    @Test
+    void anItemizedBlockHasTheCanonicalFormOfItsItems() {
+        assertThat(items("a", "b")).isEqualTo(new ComparableValue.Block("[{\"alias\":\"a\"},{\"alias\":\"b\"}]"));
+    }
 }

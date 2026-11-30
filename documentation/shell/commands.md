@@ -463,3 +463,64 @@ Answering no prints `Nothing written`. In a script, where nothing answers, the q
 | No opened realm, no connection, an invalid `--var`, a variable without value in script mode, or a file that is not a valid import file | `2` |
 | Keycloak cannot be reached or does not answer in time | `3` |
 | Keycloak refuses the account of the target, or an operation of the import (missing rights) | `4` |
+
+## Comparing with the target
+
+These commands compare an element of the opened realm with the same element on the connected target, and print what differs. They write nothing, neither in the files nor in Keycloak, and they end with exit code `0` when the comparison is made, whatever it finds: they inform, they do not check. They need an opened realm (`No realm opened: use 'realm open <folder>'`) and a connection (`Not connected: use 'connect <target>'`), both with exit code `2`. Use them to find what was changed by hand in the admin console, and how to write it in the files.
+
+| Command | Compares |
+|---------|----------|
+| `client diff <clientId>` | A client, by its `clientId` |
+| `role diff <name> [--client <clientId>]` | A realm role, or with `--client` a role of that client |
+| `group diff <path>` | A group, by its path: `/staff`, or `/staff/admins` for a sub-group |
+| `realm diff` | The settings of the realm: the keys of its realm file (`00-realm`), without the clients, roles, groups and users, nor the keys of `50-links` |
+
+| Option | Meaning |
+|--------|---------|
+| `--var <name>=<value>` | The value of a variable of the realm; repeat the option for each variable. Written as for [`realm dry-run`](#importing-the-opened-realm) |
+
+The element is named as in the files. An identifier written with a placeholder (`{{env}}-shop`) can be given as written or as rendered (`dev-shop`): its rendered value is looked for in Keycloak. The realm read on the target is the `realm` key of the files, rendered the same way. An element the files do not hold fails with `Client 'x' is not in the files of '<folder>'`, one the target does not have with `Client 'x' is not on <target>` (`Role 'x'`, `Role 'x' of client 'y'`, `Group '/a/b'` for the others), both with exit code `2`.
+
+```text
+kcc:shop@dev> client diff shop
+Client 'shop' on dev, compared with the files of 'shop':
+In Keycloak, not in the files:
+  frontchannelLogout: true
+In the files, not in Keycloak:
+  attributes."pkce.code.challenge.method": S256
+Different:
+  protocolMappers: different
+  redirectUris: files [https://shop.example.org/*] | Keycloak [https://shop.example.org/*, http://localhost:3000/*]
+Not compared:
+  secret (a secret)
+```
+
+With nothing to list, the command prints the first line, then `No difference`.
+
+### The sections
+
+The keys are written as in the files, with the dotted paths of the [rules](rules.md) (`attributes."post.logout.redirect.uris"`), and sorted in each section; an empty section is not printed. The realm is read once from the target, as two documents: the raw one, Keycloak's defaults included, and the one [`realm extract`](#realm-extract-realm) would write, where they are left out.
+
+- **In Keycloak, not in the files**: a key Keycloak has, and that `realm extract` would write, missing from the files. Write it in the files to keep it under them: the import does not change a key the files do not declare. Keycloak sets some keys on its own, such as the `protocol` of a client, its `webOrigins` from its redirect URIs when it is created without any, or the attributes of a new realm: they are listed too.
+- **In the files, not in Keycloak**: a key of the files Keycloak does not have; the next import writes it.
+- **Different**: a key on both sides with another value, the files first. A key of the files equal to the value Keycloak has is not listed, even when it is a default (`publicClient: false`, `enabled: true`). A flow of a client (`publicClient`, `standardFlowEnabled`...) is compared only when the files write it.
+- **Not compared**: a key whose value cannot be compared, with the reason (see below).
+
+A value is written on one line, as in YAML. The lists Keycloak keeps without order (`redirectUris`, `webOrigins`, `defaultClientScopes`, `optionalClientScopes`, `realmRoles`, `clientRoles.<clientId>`, the composites of a role, the default client scopes, event listeners, event types and locales of the realm) are compared without order. A list of objects (`protocolMappers`, and in `realm diff` the flows, client scopes, identity providers, components...) or an object the rules do not flatten is compared as a whole, keys sorted, and printed `different` or `(block)`, never its content. When each object of the list has a name, an alias or a client id, the list is compared object by object, as the keys are: an object only Keycloak has, and that `realm extract` would not write (a built-in flow, a default client scope), is left out, as a default is, and a reordered list is no difference. In `realm diff`, `attributes` and `smtpServer` are compared key by key.
+
+### Secrets and variables
+
+No secret is compared or shown, on either side. `Not compared` lists, with the reason `a secret`:
+
+- the keys `realm extract` turns into variables: the secret of a client, the secrets of the SMTP server, of the configuration of an identity provider or of an authenticator, the private keys of a SAML client, and any key whose name ends with `secret`, `password`, `privateKey` or `apiKey`;
+- any value of Keycloak that is a placeholder: the target is read as `realm extract` writes it, secrets replaced by placeholders.
+
+A secret only Keycloak has is printed `<key>: (a secret)` under `In Keycloak, not in the files`. Inside a list of objects, a secret is left out of the comparison of the list.
+
+The placeholders of the files take their value from `--var`, the session, `KCC_VAR_<name>`, then the default value of the placeholder. Nothing is asked, even in an interactive session, and nothing is remembered: a value given with `--var` serves this command only. A key whose placeholder has no value is not compared, `baseUrl (variable 'shopBase' has no value)`, and a list of objects holding one is not compared either. A value is never printed.
+
+| Failure | Exit code |
+|---------|-----------|
+| No opened realm, no connection, an invalid `--var`, an element missing from the files or from the target, or a realm name or an identifier whose placeholder has no value | `2` |
+| Keycloak cannot be reached or does not answer in time | `3` |
+| The target has no such realm (`Realm '<realm>' not found on <target>`), or Keycloak refuses the account of the target | `4` |
