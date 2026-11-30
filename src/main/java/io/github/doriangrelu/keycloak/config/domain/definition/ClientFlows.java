@@ -41,7 +41,7 @@ public record ClientFlows(
         boolean serviceAccounts) {
 
     /** The value of each flow when a file does not write it. */
-    public static final ClientFlows KEYCLOAK_DEFAULTS = new ClientFlows(false, true, false, true, false);
+    public static final ClientFlows KEYCLOAK_DEFAULTS = new ClientFlows(false, true, false, false, false);
 
     /** The keys of the five flows in a client, in the order of this record. */
     public static final List<String> KEYS = List.of(

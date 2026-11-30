@@ -105,7 +105,7 @@ class KeyViewsTest {
         assertThat(keys.get(key("publicClient"))).contains(scalar("false"));
         assertThat(keys.get(key("standardFlowEnabled"))).contains(scalar("true"));
         assertThat(keys.get(key("implicitFlowEnabled"))).contains(scalar("false"));
-        assertThat(keys.get(key("directAccessGrantsEnabled"))).contains(scalar("true"));
+        assertThat(keys.get(key("directAccessGrantsEnabled"))).contains(scalar("false"));
         assertThat(keys.get(key("serviceAccountsEnabled"))).contains(scalar("false"));
     }
 

@@ -213,8 +213,8 @@ class ComparableKeyViewsTest {
     }
 
     /**
-     * The default value the rules give a flow is not Keycloak's for every client (a client created without
-     * {@code directAccessGrantsEnabled} has it off): a flow not written is not compared, on either side.
+     * A flow the files do not write says nothing about the client in Keycloak, which may have been created another
+     * way: a flow not written is not compared, on either side.
      */
     @Test
     void theFlowsNotWrittenAreNotCompared() throws IOException {

@@ -106,7 +106,8 @@ final class KeyViews {
 
     /**
      * The keys written in a client, without the default value of the flows not written: what {@code diff} compares.
-     * The default of the rules is not Keycloak's for every client, so a flow not written is not compared.
+     * A flow not written says nothing about the client in Keycloak, which may have been created another way: it is not
+     * compared.
      */
     static Map<KeyPath, Flat> writtenClientView(final TreeObject client) {
         return flatten(client, Set.of());

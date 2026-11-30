@@ -132,6 +132,20 @@ class SaveTest {
         assertThat(read("00-realm.yaml")).doesNotContain("batch");
     }
 
+    /** The flows of a web application are the defaults of Keycloak, direct access grants off included. */
+    @Test
+    void aNewWebApplicationWritesNoFlowAndReadsBackAsAWebApplication() throws IOException {
+        write("20-clients.yaml", REALM + "clients:\n  - clientId: frontend\n    publicClient: true\n");
+
+        this.files.save("demo", client("shop", ApplicationType.WEB_APPLICATION), Optional.empty(), ElementKeys.empty());
+
+        assertThat(read("20-clients.yaml"))
+                .doesNotContain("standardFlowEnabled", "implicitFlowEnabled", "directAccessGrantsEnabled")
+                .doesNotContain("serviceAccountsEnabled");
+        assertThat(realm().client("shop").orElseThrow().definition().applicationType())
+                .isEqualTo(ApplicationType.WEB_APPLICATION);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"yaml", "json"})
     void aFirstRoleCreatesTheNumberedFile(final String extension) throws IOException {

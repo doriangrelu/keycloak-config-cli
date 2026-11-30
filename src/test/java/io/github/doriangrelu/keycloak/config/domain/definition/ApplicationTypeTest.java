@@ -49,10 +49,17 @@ class ApplicationTypeTest {
 
     @Test
     void anyOtherCombinationIsCustom() {
-        // A web application with direct access grants: the defaults of Keycloak
+        // A web application with direct access grants
         assertThat(ApplicationType.of(new ClientFlows(false, true, false, true, false)))
                 .isEqualTo(ApplicationType.CUSTOM);
-        assertThat(ApplicationType.of(ClientFlows.KEYCLOAK_DEFAULTS)).isEqualTo(ApplicationType.CUSTOM);
+    }
+
+    @Test
+    void theDefaultsOfKeycloakAreAWebApplicationWithoutTheDirectAccessGrants() {
+        assertThat(ClientFlows.KEYCLOAK_DEFAULTS.directAccessGrants()).isFalse();
+        assertThat(ApplicationType.of(ClientFlows.KEYCLOAK_DEFAULTS)).isEqualTo(ApplicationType.WEB_APPLICATION);
+        assertThat(ApplicationType.deduce(key -> java.util.Optional.empty()))
+                .isEqualTo(ApplicationType.WEB_APPLICATION);
     }
 
     @Test
