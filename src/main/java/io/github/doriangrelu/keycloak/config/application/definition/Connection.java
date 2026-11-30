@@ -93,9 +93,10 @@ public interface Connection extends AutoCloseable {
     ClientSecrets clientSecrets(String realm);
 
     /**
-     * The roles and clients Keycloak itself created in a realm of the target: the clients, the realm roles and the
-     * roles of the clients that the import treats as Keycloak's own (never deleted). What was created by hand in the
-     * console is never in it.
+     * The roles and clients of a realm of the target that the import never deletes: Keycloak's own clients and all
+     * their roles, the default roles of the realm ({@code offline_access}, {@code uma_authorization},
+     * {@code default-roles-<realm>}), and the roles with a translated {@code ${role_...}} description. Any other
+     * element made by hand in the console is never in it.
      *
      * @throws RealmNotFoundOnTargetException when the target has no such realm
      * @throws KeycloakUnreachableException when Keycloak cannot be reached or does not answer in time

@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.shell.test.ShellInputProvider.providerFor;
 
 import io.github.doriangrelu.keycloak.config.application.definition.ClientSecrets;
@@ -48,6 +49,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -260,6 +262,32 @@ class BuiltInsCompletionIT {
         });
     }
 
+    /**
+     * The name of the realm has a placeholder: the default roles of the realm rendered for this target are neither
+     * offered nor accepted, as offline, so that the files do not get a name valid on one environment only.
+     */
+    @Test
+    void aTemplatedRealmNameDoesNotOfferTheRenderedDefaultRoles() {
+        this.environment.put("KCC_VAR_env", "dev");
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+            shell.sendCommand("realm create --folder shop --realm \"{{env}}-shop\" --format yaml");
+            shell.sendCommand("connect local");
+
+            String offered = offeredRoles(shell);
+
+            assertThat(offered).contains(TARGET_ROLE + " — realm (Keycloak)").doesNotContain("default-roles-");
+            assertThat(this.reads).containsExactly("dev-shop");
+            assertThatThrownBy(() -> shell.sendCommand(
+                            "group create --name others --realm-roles default-roles-dev-shop --client-roles none"
+                                    + " --declare-type"))
+                    .hasRootCauseMessage(
+                            "Role 'default-roles-dev-shop' is neither defined in the realm files nor created by"
+                                    + " Keycloak");
+        });
+    }
+
     @Test
     void offlineIsUnchanged() {
         contexts().run(context -> {
@@ -366,7 +394,7 @@ class BuiltInsCompletionIT {
             }
             return new BuiltIns(
                     Set.of("account", "realm-management", TARGET_CLIENT),
-                    Set.of("offline_access", "default-roles-demo", TARGET_ROLE),
+                    Set.of("offline_access", "default-roles-" + realm.toLowerCase(Locale.ROOT), TARGET_ROLE),
                     Map.of("realm-management", Set.of("view-users", "manage-workflows")));
         }
 

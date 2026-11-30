@@ -29,9 +29,12 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.slf4j.Logger;
@@ -42,6 +45,10 @@ import org.slf4j.LoggerFactory;
  * created in that realm on the target, read once and kept by the session until the target, the realm or its content
  * on the target changes. Otherwise, or while the target has no such realm, those of the reference realm. A reading
  * that fails falls back on the reference realm, which is told once, with a short reason and never a value.
+ *
+ * <p>When the name of the realm in the files has a placeholder, its default roles ({@code default-roles-<realm>}) are
+ * left out, as offline: their name is rendered for one environment only, and written in the files it would be wrong
+ * on the others.
  */
 public final class TargetBuiltIns implements KeycloakBuiltIns {
 
@@ -88,56 +95,92 @@ public final class TargetBuiltIns implements KeycloakBuiltIns {
         Optional<Connection> connection = this.session.connection();
         Optional<String> folder = this.session.openedRealm();
         if (connection.isEmpty() || folder.isEmpty()) {
-            return new CachedBuiltIns(null, this.reference.builtIns(), null);
+            return new CachedBuiltIns(null, null, this.reference.builtIns(), null);
         }
-        RealmName name = realmName(folder.get());
-        CachedBuiltIns.Key key =
-                new CachedBuiltIns.Key(connection.get().target().name(), folder.get(), name.rendered());
-        Optional<CachedBuiltIns> kept = this.session.cachedBuiltIns().filter(cached -> key.equals(cached.key()));
+        String target = connection.get().target().name();
+        // the name written in the files is read once for the kept elements; it is rendered again at each call, since
+        // the values of the variables may change
+        Optional<CachedBuiltIns> previous = this.session
+                .cachedBuiltIns()
+                .filter(cached -> cached.key() != null
+                        && cached.key().target().equals(target)
+                        && cached.key().folder().equals(folder.get()));
+        CachedBuiltIns.WrittenName written =
+                previous.map(CachedBuiltIns::written).orElseGet(() -> writtenName(folder.get()));
+        RealmName name = realmName(written);
+        CachedBuiltIns.Key key = new CachedBuiltIns.Key(target, folder.get(), name.rendered());
+        Optional<CachedBuiltIns> kept = previous.filter(cached -> key.equals(cached.key()));
         if (kept.isPresent()) {
             return kept.get();
         }
         CachedBuiltIns read = name.rendered()
-                .map(realm -> read(key, connection.get(), realm))
-                .orElseGet(() -> fallback(key, name.unresolved()));
+                .map(realm -> read(key, written, connection.get(), realm))
+                .orElseGet(() -> fallback(key, written, name.unresolved()));
         this.session.cacheBuiltIns(read);
         return read;
     }
 
-    private CachedBuiltIns read(final CachedBuiltIns.Key key, final Connection connection, final String realm) {
+    private CachedBuiltIns read(
+            final CachedBuiltIns.Key key,
+            final CachedBuiltIns.WrittenName written,
+            final Connection connection,
+            final String realm) {
         try {
-            return new CachedBuiltIns(key, connection.builtIns(realm), null);
+            return new CachedBuiltIns(
+                    key, written, withoutRenderedDefaultRoles(connection.builtIns(realm), written, realm), null);
         } catch (RealmNotFoundOnTargetException e) {
             // not imported yet: Keycloak will create in it what the reference realm has
-            return new CachedBuiltIns(key, this.reference.builtIns(), null);
+            return new CachedBuiltIns(key, written, this.reference.builtIns(), null);
         } catch (KeycloakUnreachableException e) {
-            return fallback(key, "Keycloak unreachable");
+            return fallback(key, written, "Keycloak unreachable");
         } catch (KeycloakAuthenticationException e) {
-            return fallback(key, "Keycloak refused the reading");
+            return fallback(key, written, "Keycloak refused the reading");
         } catch (RuntimeException e) {
             // the message of the failure may quote a value: only its type is logged
             logger.debug(
                     "Keycloak built-in roles and clients not read: {}",
                     e.getClass().getName());
-            return fallback(key, "the reading failed");
+            return fallback(key, written, "the reading failed");
         }
     }
 
-    private CachedBuiltIns fallback(final CachedBuiltIns.Key key, final String reason) {
-        return new CachedBuiltIns(key, this.reference.builtIns(), WARNING + reason);
+    private CachedBuiltIns fallback(
+            final CachedBuiltIns.Key key, final CachedBuiltIns.WrittenName written, final String reason) {
+        return new CachedBuiltIns(key, written, this.reference.builtIns(), WARNING + reason);
+    }
+
+    /**
+     * Without {@code default-roles-<realm>} when the name of the realm in the files has a placeholder, as the reference
+     * realm gives them offline (see {@code RoleCatalog} and the rule {@code group.defined-roles}).
+     */
+    private static BuiltIns withoutRenderedDefaultRoles(
+            final BuiltIns read, final CachedBuiltIns.WrittenName written, final String realm) {
+        if (written.name().filter(TemplatedValue::isTemplated).isEmpty()) {
+            return read;
+        }
+        Set<String> realmRoles = new LinkedHashSet<>(read.realmRoles());
+        realmRoles.remove("default-roles-" + realm.toLowerCase(Locale.ROOT));
+        return new BuiltIns(read.clientIds(), realmRoles, read.clientRoles());
+    }
+
+    /** The {@code realm} key of the files of the folder, or why it cannot be read. */
+    private CachedBuiltIns.WrittenName writtenName(final String folder) {
+        try {
+            return new CachedBuiltIns.WrittenName(this.realms.apply(folder).flatMap(RealmDefinition::realm), null);
+        } catch (RuntimeException e) {
+            return new CachedBuiltIns.WrittenName(Optional.empty(), "the realm files cannot be read");
+        }
     }
 
     /**
      * The name of the realm on the target: its {@code realm} key rendered with the values the session knows, then
      * {@code KCC_VAR_<name>}, then the default value of each placeholder; nothing is asked.
      */
-    private RealmName realmName(final String folder) {
-        Optional<TemplatedValue> name;
-        try {
-            name = this.realms.apply(folder).flatMap(RealmDefinition::realm);
-        } catch (RuntimeException e) {
-            return RealmName.unresolved("the realm files cannot be read");
+    private RealmName realmName(final CachedBuiltIns.WrittenName written) {
+        if (written.unreadable() != null) {
+            return RealmName.unresolved(written.unreadable());
         }
+        Optional<TemplatedValue> name = written.name();
         if (name.isEmpty()) {
             return RealmName.unresolved("the realm files give no realm name");
         }

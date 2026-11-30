@@ -22,12 +22,14 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.doriangrelu.keycloak.config.application.definition.AssignableRole;
 import io.github.doriangrelu.keycloak.config.application.definition.ClientSecrets;
 import io.github.doriangrelu.keycloak.config.application.definition.Connection;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.KeycloakUnreachableException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmNotFoundOnTargetException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmSnapshot;
+import io.github.doriangrelu.keycloak.config.application.definition.RoleCatalog;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportReport;
 import io.github.doriangrelu.keycloak.config.domain.definition.GrantType;
@@ -35,6 +37,12 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefinedRolesRule;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Outcome;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.RealmContext;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,11 +68,16 @@ class TargetBuiltInsTest {
     private final Map<String, String> environment = new HashMap<>();
     private final List<String> warnings = new ArrayList<>();
     private RealmDefinition realm = realmNamed("demo");
+    /** How many times the realm files were read. */
+    private int realmReads;
 
     private final TargetBuiltIns builtIns = new TargetBuiltIns(
             () -> REFERENCE,
             this.session,
-            folder -> Optional.of(this.realm).filter(found -> found.folder().equals(folder)),
+            folder -> {
+                this.realmReads++;
+                return Optional.of(this.realm).filter(found -> found.folder().equals(folder));
+            },
             name -> Optional.ofNullable(this.environment.get(name)));
 
     private static RealmDefinition realmNamed(final String name) {
@@ -74,6 +87,65 @@ class TargetBuiltInsTest {
 
     private BuiltIns read() {
         return this.builtIns.builtIns(this.warnings::add);
+    }
+
+    /**
+     * A templated realm name renders differently on each environment: the default roles of the realm rendered here are
+     * left out, as offline, so that they are neither offered nor written in the files.
+     */
+    @Test
+    void aTemplatedRealmNameLeavesOutItsDefaultRoles() {
+        this.realm = realmNamed("{{env}}-Demo");
+        this.environment.put("KCC_VAR_env", "dev");
+        FakeConnection connection = new FakeConnection(
+                "local",
+                () -> new BuiltIns(
+                        Set.of("account"),
+                        Set.of("offline_access", "default-roles-dev-demo"),
+                        Map.of("account", Set.of("view-profile"))));
+        this.session.connect(connection);
+        this.session.open("demo");
+
+        BuiltIns read = read();
+
+        assertThat(read.realmRoles()).containsExactly("offline_access");
+        assertThat(read.clientRoles()).containsEntry("account", Set.of("view-profile"));
+        assertThat(RoleCatalog.of(this.realm, read).stream().map(AssignableRole::label))
+                .containsExactly("offline_access", "account/view-profile");
+        ElementKeys group = new ElementKeys(Map.of(
+                KeyPath.parse("realmRoles"),
+                new KeyValue.Listed(List.of(TemplatedValue.of("default-roles-dev-demo")))));
+        assertThat(new DefinedRolesRule().check(group, new RealmContext(this.realm, Optional.empty(), read)))
+                .isEqualTo(
+                        new DefinedRolesRule().check(group, new RealmContext(this.realm, Optional.empty(), REFERENCE)))
+                .isEqualTo(Outcome.UNVERIFIABLE);
+    }
+
+    @Test
+    void aLiteralRealmNameKeepsItsDefaultRoles() {
+        FakeConnection connection = new FakeConnection("local", () -> ON_TARGET);
+        this.session.connect(connection);
+        this.session.open("demo");
+
+        assertThat(read().realmRoles()).contains("default-roles-demo");
+    }
+
+    @Test
+    void theRealmFilesAreReadOnceForTheKeptElements() {
+        this.realm = realmNamed("{{env}}-demo");
+        this.environment.put("KCC_VAR_env", "dev");
+        FakeConnection connection = new FakeConnection("local", () -> ON_TARGET);
+        this.session.connect(connection);
+        this.session.open("demo");
+
+        read();
+        read();
+        this.builtIns.builtIns();
+        this.session.variables().remember("env", "test");
+        read();
+
+        assertThat(this.realmReads).isEqualTo(1);
+        assertThat(connection.reads).containsExactly("dev-demo", "test-demo");
     }
 
     @Test

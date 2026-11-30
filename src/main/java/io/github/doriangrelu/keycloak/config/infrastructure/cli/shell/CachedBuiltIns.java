@@ -20,6 +20,7 @@
 
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
+import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns;
 import java.util.Objects;
 import java.util.Optional;
@@ -37,22 +38,36 @@ final class CachedBuiltIns {
      */
     record Key(String target, String folder, Optional<String> realm) {}
 
+    /**
+     * The {@code realm} key of the files, as read when the elements were read.
+     *
+     * @param unreadable why the files could not be read, or {@code null}
+     */
+    record WrittenName(Optional<TemplatedValue> name, String unreadable) {}
+
     private final Key key;
+    private final WrittenName written;
     private final BuiltIns builtIns;
     private String warning;
 
     /**
      * @param key what they were read for; {@code null} when they are not kept
+     * @param written the name of the realm in the files; {@code null} when they are not kept
      * @param warning the warning of a fallback, or {@code null}
      */
-    CachedBuiltIns(final Key key, final BuiltIns builtIns, final String warning) {
+    CachedBuiltIns(final Key key, final WrittenName written, final BuiltIns builtIns, final String warning) {
         this.key = key;
+        this.written = written;
         this.builtIns = Objects.requireNonNull(builtIns, "builtIns");
         this.warning = warning;
     }
 
     Key key() {
         return this.key;
+    }
+
+    WrittenName written() {
+        return this.written;
     }
 
     BuiltIns builtIns() {

@@ -73,6 +73,8 @@ final class BuiltInsReading {
                 continue;
             }
             clientIds.add(client.getClientId());
+            // every role of a client of Keycloak is taken, even one added by hand: the import never deletes it, as it
+            // protects the client (Role.isOwnedByKeycloak), so offering it keeps the files the only truth
             Set<String> names = new LinkedHashSet<>();
             for (RoleRepresentation role :
                     resource.clients().get(client.getId()).roles().list(false)) {
