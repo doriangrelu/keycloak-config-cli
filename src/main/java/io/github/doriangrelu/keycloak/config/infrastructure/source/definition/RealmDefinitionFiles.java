@@ -41,6 +41,8 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.StandardLayout;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.UnreadableFile;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
@@ -351,6 +353,47 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             }
         }
         return new ElementKeys(keys);
+    }
+
+    @Override
+    public Optional<ComparableKeys> comparableKeys(
+            final String folder, final ElementRef ref, final Map<String, String> values) {
+        Objects.requireNonNull(ref, "ref");
+        Objects.requireNonNull(values, "values");
+        Path directory = this.root.resolve(folder);
+        requireFolder(folder, directory);
+        ComparableViews.Side side = new ComparableViews.Side.Files(values);
+        Map<KeyPath, KeyViews.Flat> realm = new LinkedHashMap<>();
+        for (Path file : definitionFiles(directory)) {
+            String name = file.getFileName().toString();
+            TreeObject document;
+            try {
+                document = DocumentTrees.parse(name, readFile(file)).root();
+            } catch (UnreadableDocumentException e) {
+                // A file that cannot be read holds nothing to compare
+                continue;
+            }
+            Optional<Map<KeyPath, KeyViews.Flat>> found = ComparableViews.find(document, ref, side);
+            if (ref.kind() == ElementRef.Kind.REALM) {
+                found.orElseThrow().forEach(realm::putIfAbsent);
+            } else if (found.isPresent()) {
+                return Optional.of(new ComparableKeys(ComparableViews.values(found.get(), side)));
+            }
+        }
+        if (ref.kind() == ElementRef.Kind.REALM) {
+            return Optional.of(new ComparableKeys(ComparableViews.values(realm, side)));
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<ComparableKeys> comparableKeys(final String document, final ElementRef ref) {
+        Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(ref, "ref");
+        ComparableViews.Side side = new ComparableViews.Side.Document();
+        TreeObject root = DocumentTrees.parse("realm.json", document).root();
+        return ComparableViews.find(root, ref, side)
+                .map(flat -> new ComparableKeys(ComparableViews.values(flat, side)));
     }
 
     /**

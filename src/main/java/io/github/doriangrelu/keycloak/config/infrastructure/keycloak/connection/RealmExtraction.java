@@ -30,6 +30,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.doriangrelu.keycloak.config.application.definition.ClientSecrets;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmNotFoundOnTargetException;
+import io.github.doriangrelu.keycloak.config.domain.definition.SecretKeyNames;
 import io.github.doriangrelu.keycloak.config.domain.definition.SecretVariableNames;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 import io.github.doriangrelu.keycloak.config.domain.user.model.User;
@@ -90,9 +91,6 @@ final class RealmExtraction {
     private static final String BIND_CREDENTIAL = "bindCredential";
 
     private static final int USER_PAGE = 100;
-
-    /** How the name of a configuration entry holding a secret ends, once lower-cased and without separators. */
-    private static final List<String> SECRET_NAMES = List.of("secret", "password", "privatekey", "apikey");
 
     /** Attributes of a client that hold a secret the import does not need: never written. */
     private static final Set<String> SECRET_CLIENT_ATTRIBUTES = Set.of("client.secret.rotated");
@@ -435,8 +433,7 @@ final class RealmExtraction {
      * ({@code require.password.update.after.registration}).
      */
     static boolean isSecretKey(final String key) {
-        String name = key.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-        return SECRET_NAMES.stream().anyMatch(name::endsWith);
+        return SecretKeyNames.isSecretKey(key);
     }
 
     /** A value Keycloak hides, or a secret value under a name that tells a secret. */

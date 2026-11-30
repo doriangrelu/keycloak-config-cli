@@ -30,6 +30,8 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +88,29 @@ public interface RealmDefinitions {
      * {@code groups}) and the other lists of objects.
      */
     ElementKeys realmKeys(String folder);
+
+    /**
+     * The view of an element in the files of a realm that {@code diff} compares: its keys flattened as the rules see
+     * them (ADR-009), each with its value rendered with the {@code values}, then the default value of its
+     * placeholders; {@code Unresolved} when a placeholder has neither, {@code Secret} for a key that holds a secret.
+     * An identifier written with placeholders is found by its rendered value. The realm view holds the top-level keys
+     * of the realm file of the standard layout. Nothing is written.
+     *
+     * @param values the explicit value of each variable; a value never appears in an error message
+     * @return empty when the files do not hold the element
+     * @throws io.github.doriangrelu.keycloak.config.application.definition.UnknownRealmFolderException when the folder
+     *     is not a realm of the shell
+     */
+    Optional<ComparableKeys> comparableKeys(String folder, ElementRef ref, Map<String, String> values);
+
+    /**
+     * The same view as {@link #comparableKeys(String, ElementRef, Map)} on a realm document of Keycloak, in the import
+     * format, as JSON: a value holding a placeholder stands for a secret, and is {@code Secret}, as is a key that
+     * holds a secret.
+     *
+     * @return empty when the document does not hold the element
+     */
+    Optional<ComparableKeys> comparableKeys(String document, ElementRef ref);
 
     /**
      * Creates the folder of a new realm and its {@code 00-realm} file, with the {@code realm} key and {@code enabled},

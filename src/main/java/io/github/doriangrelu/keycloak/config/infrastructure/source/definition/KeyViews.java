@@ -23,11 +23,13 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientFlows;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
+import io.github.doriangrelu.keycloak.config.domain.definition.StandardLayout;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,9 +52,61 @@ final class KeyViews {
 
     private KeyViews() {}
 
+    /**
+     * A key of the flattened view of an object, before it becomes a value of the rules ({@link KeyValue}) or a value
+     * to compare: the one flattening of ADR-009, for both.
+     */
+    sealed interface Flat {
+
+        /** A scalar, as written. */
+        record Text(String value) implements Flat {}
+
+        /** A list of scalars, as written. */
+        record Texts(List<String> values) implements Flat {}
+
+        /** An object: present, and flattened into the keys of its leaves. */
+        record Node() implements Flat {}
+
+        /** A list of objects, kept whole. */
+        record Whole(TreeObject holder, String key) implements Flat {
+
+            /** The list as plain Java values: maps, lists, text, numbers, booleans and null. */
+            Object plain() {
+                return this.holder.entry(this.key).map(TreeObject.Entry::plain).orElse(null);
+            }
+        }
+    }
+
     /** A client: its keys, the five flows always present with their effective value. */
     static ElementKeys client(final TreeObject client) {
-        Map<KeyPath, KeyValue> keys = flatten(client, Set.of());
+        return new ElementKeys(keyValues(clientView(client)));
+    }
+
+    /** A role: its keys, and {@code client}, the identifier of its client, for a client role. */
+    static ElementKeys role(final TreeObject role, final Optional<String> clientId) {
+        return new ElementKeys(keyValues(roleView(role, clientId)));
+    }
+
+    /** A group: its keys without the sub-groups, and its {@code path}. */
+    static ElementKeys group(final TreeObject group, final String path) {
+        return new ElementKeys(keyValues(groupView(group, path)));
+    }
+
+    /** The top-level keys of a realm file, without the elements and the other lists of objects. */
+    static Map<KeyPath, KeyValue> realm(final TreeObject document) {
+        Set<String> skipped =
+                new HashSet<>(Set.of(ElementType.CLIENT.key(), ElementType.ROLE.key(), ElementType.GROUP.key()));
+        for (String key : document.keys()) {
+            if (document.shape(key) == TreeObject.Shape.OBJECTS) {
+                skipped.add(key);
+            }
+        }
+        return keyValues(flatten(document, skipped));
+    }
+
+    /** The flattened view of {@link #client}. */
+    static Map<KeyPath, Flat> clientView(final TreeObject client) {
+        Map<KeyPath, Flat> keys = flatten(client, Set.of());
         ClientFlows defaults = ClientFlows.KEYCLOAK_DEFAULTS;
         List<Boolean> effective = List.of(
                 defaults.publicClient(),
@@ -61,36 +115,53 @@ final class KeyViews {
                 defaults.directAccessGrants(),
                 defaults.serviceAccounts());
         for (int i = 0; i < FLOW_KEYS.size(); i++) {
-            keys.putIfAbsent(
-                    new KeyPath(List.of(FLOW_KEYS.get(i))),
-                    new KeyValue.Scalar(TemplatedValue.of(String.valueOf(effective.get(i)))));
+            keys.putIfAbsent(new KeyPath(List.of(FLOW_KEYS.get(i))), new Flat.Text(String.valueOf(effective.get(i))));
         }
-        return new ElementKeys(keys);
+        return keys;
     }
 
-    /** A role: its keys, and {@code client}, the identifier of its client, for a client role. */
-    static ElementKeys role(final TreeObject role, final Optional<String> clientId) {
-        Map<KeyPath, KeyValue> keys = flatten(role, Set.of());
-        clientId.ifPresent(id -> keys.put(new KeyPath(List.of("client")), new KeyValue.Scalar(TemplatedValue.of(id))));
-        return new ElementKeys(keys);
+    /** The flattened view of {@link #role}. */
+    static Map<KeyPath, Flat> roleView(final TreeObject role, final Optional<String> clientId) {
+        Map<KeyPath, Flat> keys = flatten(role, Set.of());
+        clientId.ifPresent(id -> keys.put(new KeyPath(List.of("client")), new Flat.Text(id)));
+        return keys;
     }
 
-    /** A group: its keys without the sub-groups, and its {@code path}. */
-    static ElementKeys group(final TreeObject group, final String path) {
-        Map<KeyPath, KeyValue> keys = flatten(group, Set.of("subGroups"));
-        keys.put(new KeyPath(List.of("path")), new KeyValue.Scalar(TemplatedValue.of(path)));
-        return new ElementKeys(keys);
+    /** The flattened view of {@link #group}. */
+    static Map<KeyPath, Flat> groupView(final TreeObject group, final String path) {
+        Map<KeyPath, Flat> keys = flatten(group, Set.of("subGroups"));
+        keys.put(new KeyPath(List.of("path")), new Flat.Text(path));
+        return keys;
     }
 
-    /** The top-level keys of a realm file, without the elements and the other lists of objects. */
-    static Map<KeyPath, KeyValue> realm(final TreeObject document) {
-        Set<String> elements = Set.of(ElementType.CLIENT.key(), ElementType.ROLE.key(), ElementType.GROUP.key());
-        Map<KeyPath, KeyValue> keys = new LinkedHashMap<>();
+    /**
+     * The flattened view of the realm that {@code realm diff} compares: the top-level keys the standard layout puts in
+     * the realm file, lists of objects included; neither the elements nor the keys of {@code 50-links}.
+     */
+    static Map<KeyPath, Flat> realmView(final TreeObject document) {
+        String realmFile = StandardLayout.stems().getFirst();
+        Set<String> skipped = new HashSet<>();
         for (String key : document.keys()) {
-            if (!elements.contains(key) && document.shape(key) != TreeObject.Shape.OBJECTS) {
-                flattenKey(document, key, List.of(), keys);
+            if (!StandardLayout.fileStemOf(key).equals(realmFile)) {
+                skipped.add(key);
             }
         }
+        return flatten(document, skipped);
+    }
+
+    /** The values of the rules: an object and a list of objects have no shape. */
+    private static Map<KeyPath, KeyValue> keyValues(final Map<KeyPath, Flat> flat) {
+        Map<KeyPath, KeyValue> keys = new LinkedHashMap<>();
+        flat.forEach((path, value) -> keys.put(
+                path,
+                switch (value) {
+                    case Flat.Text text -> new KeyValue.Scalar(TemplatedValue.of(text.value()));
+                    case Flat.Texts texts ->
+                        new KeyValue.Listed(
+                                texts.values().stream().map(TemplatedValue::of).toList());
+                    case Flat.Node ignored -> new KeyValue.Shapeless();
+                    case Flat.Whole ignored -> new KeyValue.Shapeless();
+                }));
         return keys;
     }
 
@@ -165,8 +236,8 @@ final class KeyViews {
         return new Origin(file, object.line(), object.column());
     }
 
-    private static Map<KeyPath, KeyValue> flatten(final TreeObject object, final Set<String> skipped) {
-        Map<KeyPath, KeyValue> keys = new LinkedHashMap<>();
+    private static Map<KeyPath, Flat> flatten(final TreeObject object, final Set<String> skipped) {
+        Map<KeyPath, Flat> keys = new LinkedHashMap<>();
         for (String key : object.keys()) {
             if (!skipped.contains(key)) {
                 flattenKey(object, key, List.of(), keys);
@@ -176,26 +247,19 @@ final class KeyViews {
     }
 
     private static void flattenKey(
-            final TreeObject object, final String key, final List<String> prefix, final Map<KeyPath, KeyValue> keys) {
+            final TreeObject object, final String key, final List<String> prefix, final Map<KeyPath, Flat> keys) {
         List<String> segments = new ArrayList<>(prefix);
         segments.add(key);
         switch (object.shape(key)) {
             case NONE -> {}
             case SCALAR ->
-                keys.put(
-                        new KeyPath(segments),
-                        new KeyValue.Scalar(TemplatedValue.of(object.text(key).orElse(""))));
-            case SCALARS ->
-                keys.put(
-                        new KeyPath(segments),
-                        new KeyValue.Listed(object.texts(key).stream()
-                                .map(TemplatedValue::of)
-                                .toList()));
-            case OBJECTS -> keys.put(new KeyPath(segments), new KeyValue.Shapeless());
+                keys.put(new KeyPath(segments), new Flat.Text(object.text(key).orElse("")));
+            case SCALARS -> keys.put(new KeyPath(segments), new Flat.Texts(List.copyOf(object.texts(key))));
+            case OBJECTS -> keys.put(new KeyPath(segments), new Flat.Whole(object, key));
             case OBJECT -> {
                 TreeObject child = object.object(key).orElseThrow();
                 // The object itself is a key too (present, but with no value to compare), beside its leaves
-                keys.put(new KeyPath(segments), new KeyValue.Shapeless());
+                keys.put(new KeyPath(segments), new Flat.Node());
                 for (String name : child.keys()) {
                     flattenKey(child, name, segments, keys);
                 }

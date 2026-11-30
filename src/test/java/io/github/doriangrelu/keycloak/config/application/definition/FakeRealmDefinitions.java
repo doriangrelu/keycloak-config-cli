@@ -9,6 +9,8 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -33,6 +35,13 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     final List<ElementKeys> createdKeys = new ArrayList<>();
     final Map<Origin, ElementKeys> elementKeys = new LinkedHashMap<>();
     ElementKeys realmKeys = ElementKeys.empty();
+    /** The view of each element in the files. */
+    final Map<ElementRef, ComparableKeys> comparableInFiles = new LinkedHashMap<>();
+    /** The view of each element in each document. */
+    final Map<String, Map<ElementRef, ComparableKeys>> comparableInDocuments = new LinkedHashMap<>();
+    /** The values the files' view was asked with. */
+    Map<String, String> comparedWith = Map.of();
+
     ElementKeys previewed = ElementKeys.empty();
     ReorganizationPlan plan = new ReorganizationPlan(List.of(), List.of(), List.of());
     List<String> written = List.of();
@@ -141,6 +150,19 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     @Override
     public ElementKeys realmKeys(final String folder) {
         return this.realmKeys;
+    }
+
+    @Override
+    public Optional<ComparableKeys> comparableKeys(
+            final String folder, final ElementRef ref, final Map<String, String> values) {
+        this.comparedWith = Map.copyOf(values);
+        return Optional.ofNullable(this.comparableInFiles.get(ref));
+    }
+
+    @Override
+    public Optional<ComparableKeys> comparableKeys(final String document, final ElementRef ref) {
+        return Optional.ofNullable(
+                this.comparableInDocuments.getOrDefault(document, Map.of()).get(ref));
     }
 
     @Override
