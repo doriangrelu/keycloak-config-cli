@@ -226,7 +226,7 @@ public class RealmCommands {
             lines.add("%s:%d cannot be read before rendering: %s. The realm is read-only."
                     .formatted(file.file(), file.line(), file.reason()));
         }
-        RealmCheck check = this.readRealms.check(folder);
+        RealmCheck check = this.readRealms.check(folder, lines::add);
         DisabledRules.lines(check.disabled()).forEach(lines::add);
         findings(realm, check).forEach(lines::add);
         return lines.toString();

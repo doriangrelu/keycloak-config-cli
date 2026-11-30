@@ -132,7 +132,14 @@ public class RealmImportCommands {
             }
         }
         // the files of the plan the user saw, not a second reading of the folder
-        ImportReport applied = importer.apply(prepared);
+        ImportReport applied;
+        try {
+            applied = importer.apply(prepared);
+        } finally {
+            // the realm on the target changed, even when the import stopped halfway: what Keycloak created is read
+            // again
+            this.session.forgetBuiltIns();
+        }
         Map<String, ?> realms = applied.plans().isEmpty() ? plan.plans() : applied.plans();
         return "Realm '%s' imported on %s: %d change(s) applied"
                 .formatted(

@@ -82,7 +82,8 @@ public final class CreateGroup {
         Optional<String> parent = parent(realm, given, questions);
         parent.ifPresent(path -> checkSameFile(folder, realm, path));
         TemplatedValue name = name(realm, parent, given, questions);
-        List<AssignableRole> roles = roles(RoleCatalog.of(realm, this.rules.builtIns()), given, questions);
+        List<AssignableRole> roles =
+                roles(RoleCatalog.of(realm, this.rules.builtIns(questions::tell)), given, questions);
         GroupDefinition group = new GroupDefinition(path(parent, name), name, realmRoles(roles), clientRoles(roles));
         return new CreatedGroup(
                 group.path(), this.saveElement.saveNew(folder, realm, group, given.declareType(), questions, warning));

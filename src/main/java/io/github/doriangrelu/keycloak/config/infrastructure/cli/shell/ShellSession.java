@@ -31,8 +31,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The realm the commands of a session work on, the Keycloak it is connected to, and the values of the variables given
- * for them: those are forgotten when the realm or the target changes, and when the session ends.
+ * The realm the commands of a session work on, the Keycloak it is connected to, the values of the variables given for
+ * them and the roles and clients Keycloak created in the realm on the target: those are forgotten when the realm or
+ * the target changes, and when the session ends.
  */
 public final class ShellSession {
 
@@ -42,6 +43,7 @@ public final class ShellSession {
     private Connection connection;
     private final VariableValues variables = new VariableValues();
     private boolean pendingChanges;
+    private CachedBuiltIns builtIns;
 
     public Optional<String> openedRealm() {
         return Optional.ofNullable(this.openedRealm);
@@ -52,10 +54,28 @@ public final class ShellSession {
         return openedRealm().orElseThrow(NoRealmOpenedException::new);
     }
 
-    /** Opens the realm; the values of the variables are forgotten. */
+    /** Opens the realm; the values of the variables and the roles and clients read from Keycloak are forgotten. */
     public void open(final String folder) {
         this.openedRealm = Objects.requireNonNull(folder, "folder");
         this.variables.forget();
+        forgetBuiltIns();
+    }
+
+    /** The roles and clients Keycloak creates, as last read from the target, when they are kept. */
+    Optional<CachedBuiltIns> cachedBuiltIns() {
+        return Optional.ofNullable(this.builtIns);
+    }
+
+    void cacheBuiltIns(final CachedBuiltIns read) {
+        this.builtIns = Objects.requireNonNull(read, "read");
+    }
+
+    /**
+     * Forgets the roles and clients read from Keycloak: they are read again when needed, such as after an import that
+     * changed the realm on the target.
+     */
+    public void forgetBuiltIns() {
+        this.builtIns = null;
     }
 
     /** The values of the variables given for the opened realm and the connected target, in memory only. */
@@ -88,7 +108,8 @@ public final class ShellSession {
     /**
      * Makes this connection the current one, which is opened already: the previous one, if any, is closed only now, so
      * that a failed switch leaves it as it was. A previous connection that cannot be closed does not undo the switch:
-     * the new one stays current, and what happened is told. The values of the variables are forgotten.
+     * the new one stays current, and what happened is told. The values of the variables and the roles and clients read
+     * from Keycloak are forgotten.
      *
      * @return a warning for the user, when the previous connection could not be closed
      */
@@ -96,6 +117,7 @@ public final class ShellSession {
         Connection previous = this.connection;
         this.connection = Objects.requireNonNull(opened, "opened");
         this.variables.forget();
+        forgetBuiltIns();
         if (previous == null) {
             return Optional.empty();
         }
@@ -110,13 +132,14 @@ public final class ShellSession {
     }
 
     /**
-     * Closes the current connection, which is then forgotten with the values of the variables; the target it was to,
-     * or none when there was none.
+     * Closes the current connection, which is then forgotten with the values of the variables and the roles and
+     * clients read from Keycloak; the target it was to, or none when there was none.
      */
     public Optional<Target> disconnect() {
         Connection current = this.connection;
         this.connection = null;
         this.variables.forget();
+        forgetBuiltIns();
         if (current == null) {
             return Optional.empty();
         }

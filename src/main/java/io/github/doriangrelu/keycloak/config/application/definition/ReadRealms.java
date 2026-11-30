@@ -34,6 +34,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Lists the realms of the root and opens one (ADR-008). */
 public final class ReadRealms {
@@ -62,9 +64,23 @@ public final class ReadRealms {
      * @throws UnknownRealmFolderException when no folder has this name
      */
     public RealmCheck check(final String folder) {
+        return checkWith(folder, this.rules::builtIns);
+    }
+
+    /**
+     * Like {@link #check(String)}, telling through {@code warnings} what the user must know about the roles and clients
+     * Keycloak creates, such as a fallback on the reference realm.
+     *
+     * @throws UnknownRealmFolderException when no folder has this name
+     */
+    public RealmCheck check(final String folder, final Consumer<String> warnings) {
+        return checkWith(folder, () -> this.rules.builtIns(warnings));
+    }
+
+    private RealmCheck checkWith(final String folder, final Supplier<BuiltIns> keycloakBuiltIns) {
         RealmDefinition realm = open(folder);
         RuleEngine engine = this.rules.engine();
-        BuiltIns builtIns = this.rules.builtIns();
+        BuiltIns builtIns = keycloakBuiltIns.get();
         Map<Origin, RuleElement> elements = new LinkedHashMap<>();
         realm.clients().forEach(defined -> elements.put(defined.origin(), RuleElement.CLIENT));
         realm.roles().forEach(defined -> elements.put(defined.origin(), RuleElement.ROLE));

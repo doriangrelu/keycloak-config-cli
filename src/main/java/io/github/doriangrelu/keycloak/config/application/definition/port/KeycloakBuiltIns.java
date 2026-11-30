@@ -21,9 +21,18 @@
 package io.github.doriangrelu.keycloak.config.application.definition.port;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns;
+import java.util.function.Consumer;
 
 /** The roles and clients Keycloak creates in every realm (ADR-009). */
 public interface KeycloakBuiltIns {
 
     BuiltIns builtIns();
+
+    /**
+     * The same elements, telling the user, through {@code warnings}, what they must know about where they come from,
+     * such as a fallback on the reference realm.
+     */
+    default BuiltIns builtIns(final Consumer<String> warnings) {
+        return builtIns();
+    }
 }

@@ -84,7 +84,7 @@ public final class CreateRole {
             final RealmDefinition realm, final RoleAnswers given, final Questions questions) {
         if (given.client().isPresent()) {
             String clientId = given.client().get().raw();
-            if (builtIn(clientId)) {
+            if (builtIn(clientId, questions)) {
                 throw new BuiltInClientException(clientId);
             }
             return Optional.of(realm.client(clientId)
@@ -93,7 +93,7 @@ public final class CreateRole {
                     .clientId());
         }
         List<Defined<ClientDefinition>> offered = realm.clients().stream()
-                .filter(defined -> !builtIn(defined.definition().clientId().raw()))
+                .filter(defined -> !builtIn(defined.definition().clientId().raw(), questions))
                 .toList();
         if (offered.isEmpty()) {
             return Optional.empty();
@@ -107,8 +107,8 @@ public final class CreateRole {
         return questions.choose("Role of", choices, Optional.of(Optional.empty()));
     }
 
-    private boolean builtIn(final String clientId) {
-        return this.rules.builtIns().clientIds().contains(clientId);
+    private boolean builtIn(final String clientId, final Questions questions) {
+        return this.rules.builtIns(questions::tell).clientIds().contains(clientId);
     }
 
     private static TemplatedValue name(

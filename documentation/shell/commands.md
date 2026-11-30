@@ -180,7 +180,7 @@ Creates a realm role or a client role.
 | `--description` | The description |
 | `--declare-type` | Confirm writing the first role of its place (the realm, or one client) |
 
-When the realm has clients, the question `Role of` offers the realm or each client. The roles of the clients that Keycloak creates itself (`realm-management`, `account`...) are not edited by the shell.
+When the realm has clients, the question `Role of` offers the realm or each client. The roles of the clients that Keycloak creates itself (`realm-management`, `account`...) are not edited by the shell; connected, the clients Keycloak created in the realm on the target are left out (see [Where the roles and clients of Keycloak come from](#where-the-roles-and-clients-of-keycloak-come-from)).
 
 ```text
 > role create
@@ -213,7 +213,7 @@ Lists the realm roles first, then the roles of each client: `customer  realm  30
 | `--client-roles` | The client roles to give as `client/role`, separated by commas; `none` for no role |
 | `--declare-type` | Confirm writing the first group of the realm |
 
-When groups exist, the question `Parent group` offers `None` (a top-level group) or each group by its path. Roles are chosen in a numbered list, with the numbers separated by commas. The list shows the roles defined in the realm files first, then the ones Keycloak creates, marked `(Keycloak)`. The shell only gives a role it knows: a role that exists nowhere (neither in the files nor in Keycloak) is refused with `Role 'x' is neither defined in the realm files nor created by Keycloak`, before any rule runs. The rule `group.defined-roles` checks the groups written by hand, when the realm is opened; disabling it does not allow `group create` to give an unknown role.
+When groups exist, the question `Parent group` offers `None` (a top-level group) or each group by its path. Roles are chosen in a numbered list, with the numbers separated by commas. The list shows the roles defined in the realm files first, then the ones Keycloak creates, marked `(Keycloak)`: connected, those of the realm on the target (see [Where the roles and clients of Keycloak come from](#where-the-roles-and-clients-of-keycloak-come-from)). The shell only gives a role it knows: a role that exists nowhere (neither in the files nor in Keycloak) is refused with `Role 'x' is neither defined in the realm files nor created by Keycloak`, before any rule runs. The rule `group.defined-roles` checks the groups written by hand, when the realm is opened; disabling it does not allow `group create` to give an unknown role.
 
 ```text
 > group create
@@ -228,6 +228,21 @@ When groups exist, the question `Parent group` offers `None` (a top-level group)
   Numbers (Enter for none): 1
 Group '/customers' written to shop/40-groups.yaml
 ```
+
+#### Where the roles and clients of Keycloak come from
+
+The roles and clients Keycloak creates in every realm (`offline_access`, `default-roles-<realm>`, `realm-management` and its roles, `account`...) are not in the realm files. The shell takes them from:
+
+- **the target**, when the shell is connected and a realm is opened: the clients, realm roles and client roles Keycloak created in that realm on the target, the same ones the import never deletes. The name of the realm is its `realm` key, rendered with the values the session knows, `KCC_VAR_<name>` or the default value of the placeholder; nothing is asked. They are read once, when a question or a rule first needs them, and kept until `connect`, `disconnect`, `realm open`, `realm create`, `realm extract` or a `realm import` that applied changes. This way a version of Keycloak with roles of its own, or with no reference realm shipped in the tool, is offered what it really has;
+- **the reference realm** of the Keycloak version of the tool, offline, connected without an opened realm, or when the target has no such realm yet (it is created at the first import).
+
+A role or a client created by hand in the console is never offered as one of Keycloak's own, and the rule `group.defined-roles` does not accept it: declare it in the realm files. When the target cannot be read (Keycloak unreachable, a refusal, a name of the realm whose variable has no value), the shell uses the reference realm and says it once, without any value:
+
+```text
+Keycloak built-in roles and clients read from the reference realm: Keycloak unreachable
+```
+
+The command goes on. The mark `(Keycloak)` is only shown in the choices; it is never written in the files.
 
 ### `group edit <path>`
 

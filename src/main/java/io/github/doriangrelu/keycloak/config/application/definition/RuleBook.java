@@ -28,6 +28,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleEngine;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * The configuration rules in force (ADR-009): the base rules, the Java rules and those of the organisation, loaded once
@@ -67,5 +68,10 @@ public final class RuleBook {
 
     public BuiltIns builtIns() {
         return this.builtIns.builtIns();
+    }
+
+    /** The roles and clients Keycloak creates, with what the user must know about their source. */
+    public BuiltIns builtIns(final Consumer<String> warnings) {
+        return this.builtIns.builtIns(warnings);
     }
 }

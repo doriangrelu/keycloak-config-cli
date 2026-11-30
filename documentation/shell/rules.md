@@ -27,6 +27,8 @@ The first two are written in the file `rules/base-rules.yaml` of the tool, in th
 
 `group.defined-roles` checks the groups written by hand in the files, when a realm is opened. The commands `group create` and `group edit` go further: they only accept a role defined in the realm files or created by Keycloak, and refuse any other with `Role 'x' is neither defined in the realm files nor created by Keycloak`, whether the rule is disabled or not. Disabling the rule only silences its findings on the groups already in the files.
 
+The roles and clients "created by Keycloak" are, offline, those of the reference realm of the Keycloak version of the tool; connected with a realm opened, those Keycloak created in that realm on the target, read once and kept for the session (the reference realm when the target has no such realm yet, or cannot be read, which is said once). A role created by hand in the console is never one of them: the rule refuses it until the realm files define it. See [Where the roles and clients of Keycloak come from](commands.md#where-the-roles-and-clients-of-keycloak-come-from).
+
 ## The format of a rules file
 
 A rules file is YAML. This file shows every field and every operator; the sections below explain them. It uses identifiers of its own, because an identifier of a built-in rule cannot be defined again: copied as it is into `shell.rules`, it is accepted.

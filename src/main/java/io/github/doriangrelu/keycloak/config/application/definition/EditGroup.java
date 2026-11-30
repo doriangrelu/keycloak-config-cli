@@ -70,7 +70,7 @@ public final class EditGroup {
                 .findFirst()
                 .orElseThrow(() -> new UnknownGroupException(path));
         GroupDefinition current = existing.definition();
-        List<AssignableRole> catalogue = RoleCatalog.of(realm, this.rules.builtIns());
+        List<AssignableRole> catalogue = RoleCatalog.of(realm, this.rules.builtIns(questions::tell));
         List<AssignableRole> roles;
         if (given.realmRoles().isPresent() || given.clientRoles().isPresent()) {
             roles = new ArrayList<>();

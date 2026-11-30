@@ -44,7 +44,10 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefinedRole
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.UniqueIdentifierRule;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.properties.ImportConfigProperties;
+import io.github.doriangrelu.keycloak.config.infrastructure.cli.shell.EnvironmentVariables;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.shell.ShellProperties;
+import io.github.doriangrelu.keycloak.config.infrastructure.cli.shell.ShellSession;
+import io.github.doriangrelu.keycloak.config.infrastructure.cli.shell.TargetBuiltIns;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.connection.ChildContextKeycloakConnector;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.connection.TargetImportOptions;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.definition.RealmDefinitionFiles;
@@ -52,12 +55,16 @@ import io.github.doriangrelu.keycloak.config.infrastructure.source.rules.Baselin
 import io.github.doriangrelu.keycloak.config.infrastructure.source.rules.RuleFilesOnDisk;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.targets.TargetsFile;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.ConfigurableEnvironment;
 
 /**
@@ -109,9 +116,29 @@ public class ShellAdaptersConfiguration {
         return new ConnectTarget(targets, keycloakConnector);
     }
 
+    /** The roles and clients of the reference realm of the Keycloak version: used offline, and as the fallback. */
     @Bean
-    public KeycloakBuiltIns keycloakBuiltIns(@Value("${keycloak.version}") final String keycloakVersion) {
+    @ConditionalOnMissingBean(name = "referenceBuiltIns")
+    public KeycloakBuiltIns referenceBuiltIns(@Value("${keycloak.version}") final String keycloakVersion) {
         return new BaselineBuiltIns(keycloakVersion);
+    }
+
+    /**
+     * The roles and clients Keycloak creates, as the rules and the questions see them: read from the opened realm on
+     * the connected target, else those of the reference realm.
+     */
+    @Bean
+    @Primary
+    public KeycloakBuiltIns keycloakBuiltIns(
+            @Qualifier("referenceBuiltIns") final KeycloakBuiltIns referenceBuiltIns,
+            final ShellSession shellSession,
+            final RealmDefinitions realmDefinitions,
+            final EnvironmentVariables environmentVariables) {
+        return new TargetBuiltIns(
+                referenceBuiltIns,
+                shellSession,
+                realmDefinitions::load,
+                name -> Optional.ofNullable(environmentVariables.get(name)));
     }
 
     @Bean
