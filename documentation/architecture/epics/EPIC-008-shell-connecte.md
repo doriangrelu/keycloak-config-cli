@@ -48,7 +48,7 @@ Connecté, la confirmation de première déclaration d'un type liste ce que le p
 
 ### US-008-05 — Comparaison d'un élément
 
-**Statut :** À faire
+**Statut :** Terminé
 `client diff`, `role diff`, `group diff`, `realm diff` : clés présentes d'un seul côté et valeurs différentes, entre l'élément normalisé sur la cible et sa vue dans les fichiers ; rien n'est écrit.
 
 ### US-008-06 — Complétion depuis Keycloak
@@ -124,3 +124,13 @@ Documentation utilisateur (anglais) du mode connecté ; scénarios du sample : c
 - Exécutée par des sous-agents ; les revues ont fait corriger avant la fusion : un message d'erreur qui citait le document, des secrets masqués retirés au lieu d'être variabilisés, des attributs du realm écrits partiellement, et des secrets que Keycloak exporte en clair (SAML, reCAPTCHA).
 - Limites connues (documentées) : le premier import d'un realm extrait avec un profil personnalisé ajoute le marqueur `userProfileEnabled` (un changement, une fois) ; un fournisseur d'identité sans flux de première connexion (`null`) est mis à jour une fois par l'import ; un client avec Authorization Services a une fois été annoncé modifié sans cause trouvée (25 essais sans) ; la règle des noms de secrets est heuristique ; les comptes de service ne sont pas extraits ; un changement du seul secret masqué n'est ni annoncé ni appliqué.
 - Points mineurs reportés : l'échec de lecture des secrets des clients n'a pas de raison affichée ; pas de test d'un client confidentiel sans secret rendu ; un échec de `realm open` après l'écriture perd le résumé ; un document `null` donne une NullPointerException ; `dry-run.md` et `commands.md` divergent sur le libellé de la limite Authorization Services.
+
+### US-008-05
+
+- `client diff <clientId>`, `role diff <nom> [--client]`, `group diff <chemin>`, `realm diff` (avec `--var`) comparent l'élément sur la cible connectée et sa vue dans les fichiers du realm ouvert ; rien n'est écrit ; code 0 ; élément absent d'un côté : code 2.
+- Règle (domaine, `ElementDiff`) : « In Keycloak, not in the files » vient de la vue **normalisée** de la cible (ce qui est configuré, sans les valeurs par défaut de référence : attributs du realm égaux à la référence, protocole `openid-connect`) ; « In the files, not in Keycloak » et « Different » comparent les clés des fichiers à la vue **brute** (export partiel sans identifiants générés) ; « Not compared » : secrets et variables sans valeur. Les listes que Keycloak garde comme des ensembles sont comparées sans ordre ; les listes d'objets nommés sont comparées objet par objet, **sur les seules feuilles que les fichiers écrivent** (un changement fait dans la console sur un champ que les fichiers n'écrivent pas n'est pas signalé : limite documentée).
+- Vues comparables : même aplatissement que les règles de l'ADR-009 (`KeyViews`/`ComparableViews`), placeholders rendus (`--var`, mémoire, `KCC_VAR_`, défaut ; aucune question) ; clés dérivées d'un rôle (`clientRole`, `composite`) écartées. Documents de la cible par `Connection.snapshot` (même traitement des secrets que `realm extract`, liaisons de flux par alias).
+- Tests : `ElementDiffTest`, `ComparableValueTest`, `ComparableKeyViewsTest`, `TargetSnapshotIT`, `DiffElementTest`, `DiffCommandsIT`, `DiffKeycloakIT` (modification faite dans la console, valeurs par défaut écrites dans les fichiers, realm écrit à la main puis importé, et juste après `realm extract` : chaque diff annonce `No difference`).
+- Plan et ADR-010 (« Comparaison ») alignés sur ce qui a été construit.
+- Exécutée par des sous-agents ; les revues ont fait corriger avant la fusion : le nom d'une variable affiché côté Keycloak, des placeholders non rendus dans les objets et leurs noms, des identifiants générés dans le document brut, les valeurs par défaut de référence listées comme configurées, les objets écrits à la main toujours annoncés différents, les clés dérivées des rôles.
+- Points reportés : la règle de l'US-007 suppose `directAccessGrants` activé par défaut alors que Keycloak le désactive ; l'import refuse un client scope sans `protocol` (HTTP 400) et un protocol mapper de client sans `protocol` (HTTP 409) ; un objet vide écrit dans les fichiers (`config: {}`) n'est jamais comparé ; un secret variabilisé par l'extraction sous un nom non secret rend son bloc « different » ou non comparé.
