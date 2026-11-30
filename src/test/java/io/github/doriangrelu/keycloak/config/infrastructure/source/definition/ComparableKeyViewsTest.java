@@ -327,4 +327,83 @@ class ComparableKeyViewsTest {
                 .map(ComparableKeys::values)
                 .hasValueSatisfying(values -> assertThat(values).containsKey(key("realm")));
     }
+
+    @Test
+    void aPlaceholderInABlockIsRenderedWithItsValueOrDefault() throws IOException {
+        write(
+                "20-clients.yaml",
+                REALM + "clients:\n  - clientId: shop\n    protocolMappers:\n"
+                        + "      - name: audience\n        protocol: openid-connect\n"
+                        + "        config:\n          included.client.audience: \"{{audience}}\"\n"
+                        + "          introspection.token.claim: \"{{introspection:true}}\"\n");
+        String document = "{\"realm\":\"demo\",\"clients\":[{\"clientId\":\"shop\",\"protocolMappers\":["
+                + "{\"name\":\"audience\",\"protocol\":\"openid-connect\",\"config\":{"
+                + "\"included.client.audience\":\"shop-api\",\"introspection.token.claim\":\"true\"}}]}]}";
+
+        ComparableValue files = inFiles(ElementRef.client("shop"), Map.of("audience", "shop-api"))
+                .get(key("protocolMappers"));
+
+        assertThat(files)
+                .isEqualTo(inDocument(document, ElementRef.client("shop")).get(key("protocolMappers")));
+    }
+
+    @Test
+    void aBlockWithAPlaceholderWithoutValueIsUnresolved() throws IOException {
+        write(
+                "00-realm.yaml",
+                REALM + "identityProviders:\n  - alias: google\n    config:\n      issuer: \"{{issuer}}\"\n");
+
+        assertThat(inFiles(ElementRef.realm("demo"), Map.of()).get(key("identityProviders")))
+                .isEqualTo(new ComparableValue.Unresolved("issuer"));
+    }
+
+    @Test
+    void aSecretOfABlockIsHiddenOnBothSides() throws IOException {
+        write(
+                "00-realm.yaml",
+                REALM + "identityProviders:\n  - alias: google\n    config:\n      clientId: abc\n"
+                        + "      clientSecret: \"{{googleClientSecret}}\"\n"
+                        + "components:\n  org.keycloak.storage.UserStorageProvider:\n"
+                        + "    - name: ldap\n      config:\n        bindCredential:\n"
+                        + "          - \"{{ldapBindCredential}}\"\n");
+        String placeholders = "{\"realm\":\"demo\",\"identityProviders\":[{\"alias\":\"google\","
+                + "\"config\":{\"clientId\":\"abc\",\"clientSecret\":\"{{googleClientSecret}}\"}}],"
+                + "\"components\":{\"org.keycloak.storage.UserStorageProvider\":[{\"name\":\"ldap\","
+                + "\"config\":{\"bindCredential\":[\"{{ldapBindCredential}}\"]}}]}}";
+        String inClear = placeholders
+                .replace("{{googleClientSecret}}", "clear-secret")
+                .replace("{{ldapBindCredential}}", "clear-credential");
+        KeyPath ldap = key("components.\"org.keycloak.storage.UserStorageProvider\"");
+
+        Map<KeyPath, ComparableValue> files = inFiles(ElementRef.realm("demo"), Map.of());
+        Map<KeyPath, ComparableValue> keycloak = inDocument(placeholders, ElementRef.realm("demo"));
+        Map<KeyPath, ComparableValue> clear = inDocument(inClear, ElementRef.realm("demo"));
+
+        assertThat(files.get(key("identityProviders")))
+                .isInstanceOf(ComparableValue.Block.class)
+                .isEqualTo(keycloak.get(key("identityProviders")))
+                .isEqualTo(clear.get(key("identityProviders")));
+        assertThat(files.get(ldap))
+                .isInstanceOf(ComparableValue.Block.class)
+                .isEqualTo(keycloak.get(ldap))
+                .isEqualTo(clear.get(ldap));
+        assertThat(clear.toString()).doesNotContain("clear-secret").doesNotContain("clear-credential");
+    }
+
+    @Test
+    void theListsKeycloakKeepsAsSetsAreUnordered() throws IOException {
+        write(
+                "00-realm.yaml",
+                REALM + "eventsListeners:\n  - jboss-logging\nenabledEventTypes:\n  - LOGIN\n"
+                        + "supportedLocales:\n  - en\n");
+
+        Map<KeyPath, ComparableValue> keys = inFiles(ElementRef.realm("demo"), Map.of());
+
+        for (String name : List.of("eventsListeners", "enabledEventTypes", "supportedLocales")) {
+            assertThat(keys.get(key(name))).isInstanceOf(ComparableValue.Values.class);
+            assertThat(((ComparableValue.Values) keys.get(key(name))).ordered())
+                    .as(name)
+                    .isFalse();
+        }
+    }
 }

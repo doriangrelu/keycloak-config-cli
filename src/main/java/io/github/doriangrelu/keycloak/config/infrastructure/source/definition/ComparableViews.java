@@ -36,6 +36,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * The view of an element that {@code diff} compares, in the files or in a document of Keycloak: the keys of
@@ -46,15 +48,32 @@ import java.util.TreeMap;
  */
 final class ComparableViews {
 
-    /** The lists of scalars whose order Keycloak does not keep. */
-    private static final Set<String> UNORDERED = Set.of(
-            "redirectUris",
-            "webOrigins",
-            "defaultClientScopes",
-            "optionalClientScopes",
-            "realmRoles",
-            "defaultDefaultClientScopes",
-            "defaultOptionalClientScopes");
+    /**
+     * The lists of scalars Keycloak keeps as sets, compared without order, by key path relative to the element; a
+     * {@code *} segment stands for any key (a client id). Every other list of scalars is compared in order.
+     */
+    static final List<KeyPath> UNORDERED_KEYS = Stream.of(
+                    "redirectUris",
+                    "webOrigins",
+                    "defaultClientScopes",
+                    "optionalClientScopes",
+                    "realmRoles",
+                    "clientRoles.*",
+                    "composites.realm",
+                    "composites.client.*",
+                    "defaultDefaultClientScopes",
+                    "defaultOptionalClientScopes",
+                    "eventsListeners",
+                    "enabledEventTypes",
+                    "supportedLocales")
+            .map(KeyPath::parse)
+            .toList();
+
+    /**
+     * The names of keys holding a secret that {@link SecretKeyNames} does not tell: the bind credential of a
+     * component.
+     */
+    private static final Set<String> OTHER_SECRET_KEYS = Set.of("bindCredential");
 
     /** The value Keycloak gives a secret it hides. */
     private static final String MASK = "**********";
@@ -231,8 +250,8 @@ final class ComparableViews {
     /**
      * The canonical form of a value: the keys of an object sorted, its null entries left out; the objects of a list
      * sorted by their identifier when each has one (the protocol first, then the name, alias or client id), else kept
-     * in order. A secret is replaced: its key tells a secret, it is a placeholder in a document of Keycloak, or it is
-     * a single placeholder in the files.
+     * in order. A secret is replaced: its key tells a secret (on both sides), or it is a placeholder in a document of
+     * Keycloak. The placeholders of the files are rendered.
      */
     private static String canonical(final String key, final Object value, final Side side, final List<String> missing) {
         if (value instanceof Map<?, ?> map) {
@@ -277,20 +296,20 @@ final class ComparableViews {
                 .map(identifier -> protocol + "\u0000" + identifier);
     }
 
+    /**
+     * A scalar of a block. A key holding a secret is hidden on both sides, whatever it holds; a placeholder of a
+     * document of Keycloak stands for a value Keycloak hides; a placeholder of the files is rendered, and one without
+     * value leaves the block out of the comparison.
+     */
     private static String leaf(final String key, final String text, final Side side, final List<String> missing) {
-        if (SecretKeyNames.isSecretKey(key)) {
+        if (isSecretKey(key)) {
             return HIDDEN;
         }
         return switch (side) {
             case Side.Document ignored -> hidden(text) ? HIDDEN : quoted(text);
             case Side.Files files -> {
-                TemplatedValue value = TemplatedValue.of(text);
-                if (value.isFullyVariable()) {
-                    // What realm extract writes in place of a secret Keycloak hides
-                    yield HIDDEN;
-                }
                 missing(text, files).ifPresent(missing::add);
-                yield quoted(value.rendered(files.values()));
+                yield quoted(TemplatedValue.of(text).rendered(files.values()));
             }
         };
     }
@@ -314,19 +333,21 @@ final class ComparableViews {
     }
 
     private static boolean isSecret(final KeyPath key) {
-        return SecretKeyNames.isSecretKey(key.segments().getLast());
+        return isSecretKey(key.segments().getLast());
     }
 
-    /** The lists Keycloak keeps as sets: the scopes, the redirect URIs, the roles of a group or of a composite. */
+    private static boolean isSecretKey(final String name) {
+        return SecretKeyNames.isSecretKey(name) || OTHER_SECRET_KEYS.contains(name);
+    }
+
+    /** Whether a key is one of {@link #UNORDERED_KEYS}. */
     private static boolean isUnordered(final KeyPath key) {
         List<String> segments = key.segments();
-        if (segments.size() == 1) {
-            return UNORDERED.contains(segments.getFirst());
-        }
-        String first = segments.getFirst();
-        return (segments.size() == 2 && first.equals("clientRoles"))
-                || (first.equals("composites")
-                        && ((segments.size() == 2 && segments.get(1).equals("realm"))
-                                || (segments.size() == 3 && segments.get(1).equals("client"))));
+        return UNORDERED_KEYS.stream()
+                .map(KeyPath::segments)
+                .anyMatch(pattern -> pattern.size() == segments.size()
+                        && IntStream.range(0, segments.size())
+                                .allMatch(i -> pattern.get(i).equals("*")
+                                        || pattern.get(i).equals(segments.get(i))));
     }
 }
