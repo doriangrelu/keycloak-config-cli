@@ -1,0 +1,41 @@
+{
+  "enabled": true,
+  "realm": "realmWithMissingProtocol",
+  "clientScopes": [
+    {
+      "name": "scope_without_protocol",
+      "description": "A client scope declared without protocol",
+      "protocolMappers": [
+        {
+          "name": "scope_mapper_without_protocol",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "name",
+            "claim.name": "name",
+            "access.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "client_with_mapper_without_protocol",
+      "publicClient": true,
+      "redirectUris": ["https://app.example.org/*"],
+      "protocolMappers": [
+        {
+          "name": "client_mapper_without_protocol",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "tenant",
+            "claim.value": "example",
+            "access.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ]
+}

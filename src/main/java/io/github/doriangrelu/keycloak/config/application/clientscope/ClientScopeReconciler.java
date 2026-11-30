@@ -64,7 +64,7 @@ public final class ClientScopeReconciler implements Reconciler<String, ClientSco
 
     @Override
     public void create(final RealmContext context, final ClientScope resource) {
-        this.clientScopes.create(context.realm(), resource);
+        this.clientScopes.create(context.realm(), resource.forCreation());
     }
 
     @Override

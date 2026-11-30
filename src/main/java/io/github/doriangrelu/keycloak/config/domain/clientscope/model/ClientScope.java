@@ -108,9 +108,25 @@ public record ClientScope(
                 desired.description != null ? desired.description : this.description,
                 desired.protocol != null ? desired.protocol : this.protocol,
                 ProtocolMapper.mergeConfig(this.attributes, desired.attributes),
-                mergeProtocolMappers(desired.protocolMappers),
+                mergeProtocolMappers(desired.protocolMappers, protocolOrDefault(desired.protocol, this.protocol)),
                 this.realmDefault,
                 this.unmodeled.overriddenBy(desired.unmodeled));
+    }
+
+    /**
+     * This client scope as it is created: written without protocol, it is {@code openid-connect}, as Keycloak creates
+     * it, and a mapper written without protocol takes the one of the scope. An existing scope keeps its protocol.
+     */
+    public ClientScope forCreation() {
+        String createdProtocol = protocolOrDefault(this.protocol, null);
+        return new ClientScope(
+                this.name,
+                this.description,
+                createdProtocol,
+                this.attributes,
+                withProtocolOf(this.protocolMappers, createdProtocol),
+                this.realmDefault,
+                this.unmodeled);
     }
 
     /** The same client scope without its protocol mappers: what the scope itself is updated with. */
@@ -119,7 +135,22 @@ public record ClientScope(
                 this.name, this.description, this.protocol, this.attributes, null, this.realmDefault, this.unmodeled);
     }
 
-    private List<ProtocolMapper> mergeProtocolMappers(final List<ProtocolMapper> desired) {
+    private static String protocolOrDefault(final String desired, final String current) {
+        if (desired != null) {
+            return desired;
+        }
+        return current != null ? current : ProtocolMapper.OPENID_CONNECT;
+    }
+
+    private static List<ProtocolMapper> withProtocolOf(final List<ProtocolMapper> mappers, final String protocol) {
+        return mappers == null
+                ? null
+                : mappers.stream()
+                        .map(mapper -> mapper.withProtocolOf(protocol))
+                        .toList();
+    }
+
+    private List<ProtocolMapper> mergeProtocolMappers(final List<ProtocolMapper> desired, final String scopeProtocol) {
         if (desired == null) {
             return this.protocolMappers;
         }
@@ -130,7 +161,7 @@ public record ClientScope(
         List<ProtocolMapper> merged = new ArrayList<>();
         for (ProtocolMapper wanted : desired) {
             ProtocolMapper existing = current.get(wanted.name());
-            merged.add(existing == null ? wanted : existing.mergedWith(wanted));
+            merged.add(existing == null ? wanted.withProtocolOf(scopeProtocol) : existing.mergedWith(wanted));
         }
         return merged;
     }

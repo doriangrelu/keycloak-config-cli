@@ -118,7 +118,7 @@ public record Client(
                 mergeMap(this.attributes, desired.attributes),
                 desired.defaultClientScopes != null ? desired.defaultClientScopes : this.defaultClientScopes,
                 desired.optionalClientScopes != null ? desired.optionalClientScopes : this.optionalClientScopes,
-                mergeProtocolMappers(desired.protocolMappers),
+                mergeProtocolMappers(desired.protocolMappers, protocolOf(desired.unmodeled, this.unmodeled)),
                 desired.secret != null ? desired.secret : this.secret,
                 desired.bearerOnly != null ? desired.bearerOnly : this.bearerOnly,
                 desired.publicClient != null ? desired.publicClient : this.publicClient,
@@ -135,6 +135,25 @@ public record Client(
                 this.defaultClientScopes,
                 this.optionalClientScopes,
                 this.protocolMappers,
+                this.secret,
+                this.bearerOnly,
+                this.publicClient,
+                this.serviceAccountsEnabled,
+                this.unmodeled);
+    }
+
+    /**
+     * This client as it is created: a protocol mapper written without protocol takes the one of the client
+     * ({@code openid-connect} when absent), as Keycloak refuses a mapper without protocol.
+     */
+    public Client forCreation() {
+        return new Client(
+                this.clientId,
+                this.name,
+                this.attributes,
+                this.defaultClientScopes,
+                this.optionalClientScopes,
+                withProtocolOf(this.protocolMappers, protocolOf(this.unmodeled, UnmodeledAttributes.none())),
                 this.secret,
                 this.bearerOnly,
                 this.publicClient,
@@ -250,7 +269,24 @@ public record Client(
                 || ("${client_" + this.clientId.replace('_', '-') + "}").equals(this.name);
     }
 
-    private List<ProtocolMapper> mergeProtocolMappers(final List<ProtocolMapper> desired) {
+    /** The protocol of a client: written in {@code desired}, else in {@code current}, else {@code openid-connect}. */
+    private static String protocolOf(final UnmodeledAttributes desired, final UnmodeledAttributes current) {
+        Object protocol = desired.values().get(PROTOCOL);
+        if (protocol == null) {
+            protocol = current.values().get(PROTOCOL);
+        }
+        return protocol != null ? protocol.toString() : ProtocolMapper.OPENID_CONNECT;
+    }
+
+    private static List<ProtocolMapper> withProtocolOf(final List<ProtocolMapper> mappers, final String protocol) {
+        return mappers == null
+                ? null
+                : mappers.stream()
+                        .map(mapper -> mapper.withProtocolOf(protocol))
+                        .toList();
+    }
+
+    private List<ProtocolMapper> mergeProtocolMappers(final List<ProtocolMapper> desired, final String clientProtocol) {
         if (desired == null) {
             return this.protocolMappers;
         }
@@ -261,7 +297,7 @@ public record Client(
         return desired.stream()
                 .map(wanted -> current.containsKey(wanted.name())
                         ? current.get(wanted.name()).mergedWith(wanted)
-                        : wanted)
+                        : wanted.withProtocolOf(clientProtocol))
                 .toList();
     }
 

@@ -1,0 +1,22 @@
+{
+  "enabled": true,
+  "realm": "realmWithMissingProtocol",
+  "clientScopes": [
+    {
+      "name": "scope_without_protocol",
+      "description": "A client scope declared without protocol",
+      "protocolMappers": [
+        {
+          "name": "scope_mapper_without_protocol",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "name",
+            "claim.name": "name",
+            "access.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ]
+}

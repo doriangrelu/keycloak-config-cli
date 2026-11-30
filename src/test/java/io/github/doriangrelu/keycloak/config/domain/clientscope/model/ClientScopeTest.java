@@ -73,4 +73,57 @@ class ClientScopeTest {
                         .realmDefault())
                 .isTrue();
     }
+
+    @Test
+    void aScopeCreatedWithoutProtocolIsOpenIdConnectAndItsMappersTakeItsProtocol() {
+        ClientScope desired = new ClientScope(
+                "my_scope",
+                null,
+                null,
+                null,
+                List.of(
+                        new ProtocolMapper("m", null, "t", null, null),
+                        new ProtocolMapper("s", "saml", "t", null, null)),
+                false,
+                null);
+
+        ClientScope created = desired.forCreation();
+
+        assertThat(created.protocol()).isEqualTo("openid-connect");
+        assertThat(created.protocolMappers())
+                .extracting(ProtocolMapper::protocol)
+                .containsExactly("openid-connect", "saml");
+    }
+
+    @Test
+    void aScopeCreatedWithAProtocolKeepsItAndGivesItToItsMappers() {
+        ClientScope desired = new ClientScope(
+                "my_scope", null, "saml", null, List.of(new ProtocolMapper("m", null, "t", null, null)), false, null);
+
+        ClientScope created = desired.forCreation();
+
+        assertThat(created.protocol()).isEqualTo("saml");
+        assertThat(created.protocolMappers())
+                .extracting(ProtocolMapper::protocol)
+                .containsExactly("saml");
+    }
+
+    @Test
+    void aMapperAddedWithoutProtocolTakesTheProtocolOfTheScope() {
+        ClientScope current = new ClientScope("my_scope", null, "saml", null, List.of(), false, null);
+
+        ClientScope merged = current.mergedWith(new ClientScope(
+                "my_scope",
+                null,
+                null,
+                null,
+                List.of(new ProtocolMapper("added", null, "t", null, null)),
+                false,
+                null));
+
+        assertThat(merged.protocol()).isEqualTo("saml");
+        assertThat(merged.protocolMappers())
+                .extracting(ProtocolMapper::protocol)
+                .containsExactly("saml");
+    }
 }

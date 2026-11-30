@@ -40,6 +40,9 @@ public record ProtocolMapper(
         Map<String, String> config,
         UnmodeledAttributes unmodeled) {
 
+    /** The protocol Keycloak gives a client, a client scope or a mapper created without one. */
+    public static final String OPENID_CONNECT = "openid-connect";
+
     public ProtocolMapper {
         Objects.requireNonNull(name, "name");
         config = config == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(config));
@@ -54,6 +57,16 @@ public record ProtocolMapper(
                 desired.protocolMapper != null ? desired.protocolMapper : this.protocolMapper,
                 mergeConfig(this.config, desired.config),
                 this.unmodeled.overriddenBy(desired.unmodeled));
+    }
+
+    /**
+     * This mapper as it is created in a client or a client scope of protocol {@code ownerProtocol}: a mapper written
+     * without protocol takes the one of its owner, as Keycloak refuses a mapper without protocol.
+     */
+    public ProtocolMapper withProtocolOf(final String ownerProtocol) {
+        return this.protocol != null
+                ? this
+                : new ProtocolMapper(this.name, ownerProtocol, this.protocolMapper, this.config, this.unmodeled);
     }
 
     static Map<String, String> mergeConfig(final Map<String, String> current, final Map<String, String> desired) {

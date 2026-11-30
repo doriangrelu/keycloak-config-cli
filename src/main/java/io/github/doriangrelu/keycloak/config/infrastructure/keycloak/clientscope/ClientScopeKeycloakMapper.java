@@ -75,6 +75,7 @@ public abstract class ClientScopeKeycloakMapper {
 
     @Mapping(target = "unmodeled", source = "unmodeled")
     @Mapping(target = "mergedWith", ignore = true)
+    @Mapping(target = "withProtocolOf", ignore = true)
     protected abstract ProtocolMapper toProtocolMapper(
             ProtocolMapperRepresentation representation, UnmodeledAttributes unmodeled);
 

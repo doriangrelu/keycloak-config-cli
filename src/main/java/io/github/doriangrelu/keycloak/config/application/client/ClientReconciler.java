@@ -72,7 +72,7 @@ public final class ClientReconciler implements Reconciler<String, Client> {
         if (resource.isSystemClient()) {
             throw ClientRejectedException.systemClient(resource.identifier(), context.realm());
         }
-        this.clients.create(context.realm(), resource);
+        this.clients.create(context.realm(), resource.forCreation());
     }
 
     @Override

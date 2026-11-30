@@ -23,7 +23,9 @@ package io.github.doriangrelu.keycloak.config.domain.client.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.doriangrelu.keycloak.config.domain.clientscope.model.ProtocolMapper;
 import io.github.doriangrelu.keycloak.config.domain.common.UnmodeledAttributes;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -113,5 +115,41 @@ class ClientTest {
                         + " must be 'true'.");
         authorizationClient(false, false, true).requireSupportForAuthorizationSettings("r");
         client("realm-management", null).requireSupportForAuthorizationSettings("r");
+    }
+
+    private static Client withMappers(UnmodeledAttributes unmodeled, ProtocolMapper... mappers) {
+        return new Client("app", null, null, null, null, List.of(mappers), null, null, null, null, unmodeled);
+    }
+
+    @Test
+    void aMapperCreatedWithoutProtocolTakesTheProtocolOfTheClient() {
+        ProtocolMapper written = new ProtocolMapper("m", null, "t", null, null);
+
+        assertThat(withMappers(null, written).forCreation().protocolMappers())
+                .extracting(ProtocolMapper::protocol)
+                .containsExactly("openid-connect");
+        assertThat(withMappers(new UnmodeledAttributes(Map.of("protocol", "saml")), written)
+                        .forCreation()
+                        .protocolMappers())
+                .extracting(ProtocolMapper::protocol)
+                .containsExactly("saml");
+    }
+
+    @Test
+    void aMapperAddedWithoutProtocolTakesTheProtocolOfTheClient() {
+        Client current = withMappers(
+                new UnmodeledAttributes(Map.of("protocol", "openid-connect")),
+                new ProtocolMapper("kept", "openid-connect", "t", null, null));
+
+        Client merged = current.mergedWith(withMappers(
+                null,
+                new ProtocolMapper("kept", null, "t", null, null),
+                new ProtocolMapper("added", null, "t", null, null)));
+
+        assertThat(merged.protocolMappers())
+                .extracting(ProtocolMapper::name, ProtocolMapper::protocol)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("added", "openid-connect"),
+                        org.assertj.core.groups.Tuple.tuple("kept", "openid-connect"));
     }
 }
