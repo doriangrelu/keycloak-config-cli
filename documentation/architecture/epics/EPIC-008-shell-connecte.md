@@ -53,7 +53,7 @@ Connecté, la confirmation de première déclaration d'un type liste ce que le p
 
 ### US-008-06 — Complétion depuis Keycloak
 
-**Statut :** À faire
+**Statut :** Terminé
 Connecté, les rôles et clients créés par Keycloak lui-même (ceux que l'import ne supprime jamais) sont lus sur la cible plutôt que dans le realm de référence, pour les choix du shell et la règle `group.defined-roles`. Recentrée le 30/11/2026 avec l'utilisateur : les éléments faits à la main dans la console ne sont pas proposés (les fichiers sont la seule vérité).
 
 ### US-008-07 — Documentation et sample
@@ -134,3 +134,12 @@ Documentation utilisateur (anglais) du mode connecté ; scénarios du sample : c
 - Plan et ADR-010 (« Comparaison ») alignés sur ce qui a été construit.
 - Exécutée par des sous-agents ; les revues ont fait corriger avant la fusion : le nom d'une variable affiché côté Keycloak, des placeholders non rendus dans les objets et leurs noms, des identifiants générés dans le document brut, les valeurs par défaut de référence listées comme configurées, les objets écrits à la main toujours annoncés différents, les clés dérivées des rôles.
 - Points reportés : la règle de l'US-007 suppose `directAccessGrants` activé par défaut alors que Keycloak le désactive ; l'import refuse un client scope sans `protocol` (HTTP 400) et un protocol mapper de client sans `protocol` (HTTP 409) ; un objet vide écrit dans les fichiers (`config: {}`) n'est jamais comparé ; un secret variabilisé par l'extraction sous un nom non secret rend son bloc « different » ou non comparé.
+
+### US-008-06
+
+- Recentrée avec l'utilisateur le 30/11/2026 : connecté, les rôles et clients **que l'import ne supprime jamais** (clients de Keycloak et tous leurs rôles, rôles par défaut du realm, rôles à description traduite `${role_…}`) sont lus sur la cible plutôt que dans le realm de référence ; les éléments faits à la main ailleurs ne sont pas proposés (les fichiers sont la seule vérité). ADR-010 mis à jour.
+- `Connection.builtIns(realm)` (`BuiltInsReading`) : mappers de l'import et règles `Client.isOwnedByKeycloak` / `Role.isOwnedByKeycloak`, aucune seconde liste ; les choix du shell et la règle `group.defined-roles` disent donc la même chose que l'import.
+- Dans le shell, `TargetBuiltIns` choisit la cible (connexion, realm ouvert et présent sur la cible) ou la référence ; cache par cible, dossier et nom de realm rendu, oublié à `connect`, `disconnect`, `realm open`, `realm create`, `realm extract` et après un `realm import` appliqué ; échec de lecture → référence avec un avertissement sans valeur ; realm absent de la cible → référence sans avertissement. Avec un nom de realm variabilisé, `default-roles-<nom rendu>` n'est pas proposé (comme hors connexion).
+- Tests : `TargetBuiltInsIT`, `TargetBuiltInsTest`, `BuiltInsCompletionIT`, `BuiltInsKeycloakIT` (avec une référence vide : un rôle de `realm-management` et `offline_access` viennent de la cible ; un rôle fait à la main est refusé par la règle).
+- Exécutée par des sous-agents ; la revue finale a fait corriger avant la fusion le rôle par défaut rendu proposé pour un realm variabilisé et la documentation qui annonçait à tort « jamais » pour les rôles faits à la main.
+- Points reportés : l'avertissement de repli n'apparaît qu'avec une commande qui écrit une sortie (`group create` / `edit`, `role create`, `realm open`) ; un rôle ajouté à la main à un client de Keycloak est proposé (l'import le protège).
