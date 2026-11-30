@@ -51,6 +51,7 @@ import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.representations.idm.AuthenticatorConfigRepresentation;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.IdentityProviderRepresentation;
+import org.keycloak.representations.idm.ProtocolMapperRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.util.TestPropertyValues;
@@ -73,6 +74,7 @@ class TargetSnapshotIT {
     private static final String SMTP_PASSWORD = "smtp-password-value-3c6f0a";
     private static final String CAPTCHA_SECRET = "captcha-secret-value-8a3f1d";
     private static final String CAPTCHA_API_KEY = "captcha-api-key-value-2b7e4c";
+    private static final String OBSOLETE = "io.github.doriangrelu.keycloak.config.obsolete";
     private static final String MASK = "**********";
     private static final String SIGNING_KEY = privateKey();
     private static final String ENCRYPTION_KEY = privateKey();
@@ -92,6 +94,7 @@ class TargetSnapshotIT {
             RealmRepresentation realm = new RealmRepresentation();
             realm.setRealm(REALM);
             realm.setEnabled(true);
+            realm.setAttributes(Map.of("frontendUrl", "https://sso.example.org", OBSOLETE, "x"));
             realm.setSmtpServer(Map.of(
                     "host", "smtp.example.org",
                     "port", "587",
@@ -107,6 +110,12 @@ class TargetSnapshotIT {
             shop.setPublicClient(false);
             shop.setSecret(SHOP_SECRET);
             shop.setRedirectUris(List.of("https://shop.example.org/*"));
+            ProtocolMapperRepresentation audience = new ProtocolMapperRepresentation();
+            audience.setName("shop-audience");
+            audience.setProtocol("openid-connect");
+            audience.setProtocolMapper("oidc-audience-mapper");
+            audience.setConfig(Map.of("included.custom.audience", "shop-api", "access.token.claim", "true"));
+            shop.setProtocolMappers(List.of(audience));
             created.clients().create(shop).close();
             ClientRepresentation saml = new ClientRepresentation();
             saml.setClientId("https://saml.example.org");
@@ -134,10 +143,12 @@ class TargetSnapshotIT {
             // an authenticator config with a secret, as the reCAPTCHA of the registration form holds
             created.flows().copy("registration", Map.of("newName", "registration with captcha"));
             String form = "registration with captcha registration form";
+            int configured = 0;
             for (String provider : List.of("registration-recaptcha-action", "registration-recaptcha-enterprise")) {
                 try {
                     created.flows().addExecution(form, Map.of("provider", provider));
                 } catch (RuntimeException unknownProvider) {
+                    // the other provider of the version is used instead
                     continue;
                 }
                 String executionId = created.flows().getExecutions(form).stream()
@@ -157,7 +168,9 @@ class TargetSnapshotIT {
                         "project.id",
                         "planted-project"));
                 created.flows().newExecutionConfig(executionId, config).close();
+                configured++;
             }
+            assertThat(configured).as("authenticator configs created").isPositive();
         }
     }
 
@@ -217,6 +230,57 @@ class TargetSnapshotIT {
                     .isEqualTo("{{httpsSamlExampleOrgSigningPrivateKey}}");
         }
         assertThat(snapshot.toString()).doesNotContain("{{shopSecret}}").doesNotContain("shop");
+    }
+
+    @Test
+    void theAuthenticatorConfigSecretsArePlaceholdersInBothDocuments() throws Exception {
+        RealmSnapshot snapshot = snapshot();
+
+        for (String document : List.of(snapshot.raw(), snapshot.normalized())) {
+            JsonNode configs = JSON.readTree(document).path("authenticatorConfig");
+            assertThat(configs.isArray() && !configs.isEmpty()).isTrue();
+            JsonNode captcha = null;
+            for (JsonNode config : configs) {
+                if (config.path("alias").asText().startsWith("captcha")) {
+                    captcha = config.path("config");
+                }
+            }
+            assertThat(captcha)
+                    .as("captcha config in " + configs.size() + " configs")
+                    .isNotNull();
+            assertThat(captcha.path("secret").asText()).startsWith("{{captcha").endsWith("Secret}}");
+            assertThat(captcha.path("api.key").asText()).startsWith("{{captcha").endsWith("ApiKey}}");
+            assertThat(captcha.path("site.key").asText()).isEqualTo("planted-site-key");
+        }
+    }
+
+    @Test
+    void theRawDocumentHasNoGeneratedIdentifier() throws Exception {
+        JsonNode raw = JSON.readTree(snapshot().raw());
+
+        assertThat(raw.findValues("id")).isEmpty();
+        assertThat(raw.findValues("containerId")).isEmpty();
+        assertThat(raw.findValues("internalId")).isEmpty();
+        raw.path("attributes")
+                .fieldNames()
+                .forEachRemaining(name -> assertThat(name).doesNotStartWith("io.github.doriangrelu.keycloak.config."));
+        assertThat(raw.path("attributes").isEmpty()).isFalse();
+    }
+
+    @Test
+    void aBlockOfTheRawDocumentEqualsTheNormalizedOneWhenNothingDiffers() throws Exception {
+        RealmSnapshot snapshot = snapshot();
+        JsonNode raw = JSON.readTree(snapshot.raw());
+        JsonNode normalized = JSON.readTree(snapshot.normalized());
+
+        JsonNode rawProvider = raw.path("identityProviders").get(0);
+        JsonNode normalizedProvider = normalized.path("identityProviders").get(0);
+        assertThat(rawProvider.path("config")).isEqualTo(normalizedProvider.path("config"));
+        JsonNode rawMappers = client(raw, "shop").path("protocolMappers");
+        JsonNode normalizedMappers = client(normalized, "shop").path("protocolMappers");
+        assertThat(normalizedMappers.isArray() && !normalizedMappers.isEmpty()).isTrue();
+        assertThat(rawMappers).isEqualTo(normalizedMappers);
+        assertThat(raw.path("attributes").path("frontendUrl").asText()).isEqualTo("https://sso.example.org");
     }
 
     @Test

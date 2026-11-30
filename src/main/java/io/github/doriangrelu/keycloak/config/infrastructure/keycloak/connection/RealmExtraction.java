@@ -55,6 +55,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.UserResource;
@@ -160,6 +161,7 @@ final class RealmExtraction {
      */
     RealmSnapshot snapshot(final String realm) {
         Prepared prepared = prepare(realm);
+        // the raw document is read first: it must not see what the normalization does to the export
         String raw = rawOf(prepared, realm);
         return new RealmSnapshot(normalizedOf(prepared, realm, false).document(), raw);
     }
@@ -181,16 +183,57 @@ final class RealmExtraction {
         smtpSecrets(exported, variables);
         bindCredentials(exported.getComponents(), variables);
         authenticatorConfigSecrets(authenticatorConfigsOf(exported), variables);
-        return new Prepared(resource, exported, variables, secretWarnings);
+        // the user profile is read once, for the two documents
+        UPConfig[] profile = new UPConfig[1];
+        Supplier<JsonNode> written = () -> {
+            if (profile[0] == null) {
+                profile[0] = resource.users().userProfile().getConfiguration();
+            }
+            return this.json.valueToTree(profile[0]);
+        };
+        return new Prepared(resource, exported, variables, secretWarnings, written);
     }
 
     /** The export as it is, defaults included, in the serialization of the extracted document. */
     private String rawOf(final Prepared prepared, final String realm) {
         ObjectNode document = this.json.valueToTree(prepared.exported());
-        document.remove("id");
-        userProfile(prepared.resource(), document, true);
+        withoutGeneratedIdentifiers(document);
+        removeObsoleteAttributes(document);
+        document.set("userProfile", prepared.profile().get());
         withoutMaskedValues(document, realm);
         return write(document);
+    }
+
+    /** The identifiers Keycloak generates: the files never carry them, and the import never reads them. */
+    private static final Set<String> GENERATED_IDENTIFIERS = Set.of("id", "_id", "containerId", "internalId");
+
+    /** The keys whose content is free-form, where a key named like an identifier is data. */
+    private static final Set<String> FREE_FORM = Set.of("config", "attributes", "smtpServer", "access");
+
+    private static void withoutGeneratedIdentifiers(final JsonNode node) {
+        if (node instanceof ObjectNode object) {
+            GENERATED_IDENTIFIERS.forEach(object::remove);
+            object.fields().forEachRemaining(field -> {
+                if (!FREE_FORM.contains(field.getKey())) {
+                    withoutGeneratedIdentifiers(field.getValue());
+                }
+            });
+        } else if (node instanceof ArrayNode array) {
+            array.forEach(RealmExtraction::withoutGeneratedIdentifiers);
+        }
+    }
+
+    /** The obsolete attributes of former versions, which the import removes: not part of the realm. */
+    private static void removeObsoleteAttributes(final ObjectNode document) {
+        if (document.get("attributes") instanceof ObjectNode attributes) {
+            List<String> obsolete = new ArrayList<>();
+            attributes.fieldNames().forEachRemaining(name -> {
+                if (name.startsWith(ReconciliationConfiguration.OBSOLETE_ATTRIBUTE_PREFIX)) {
+                    obsolete.add(name);
+                }
+            });
+            attributes.remove(obsolete);
+        }
     }
 
     private ExtractedRealm normalizedOf(final Prepared prepared, final String realm, final boolean withUsers) {
@@ -201,7 +244,7 @@ final class RealmExtraction {
         RealmExportNormalizer.Normalized normalized = this.normalizer.normalize(exported, this.keycloakVersion);
         ObjectNode document = this.json.valueToTree(normalized.realm());
         document.remove("id");
-        boolean customProfile = userProfile(resource, document, false);
+        boolean customProfile = userProfile(prepared.profile().get(), document);
         ObjectNode attributes = attributesOf(exported.getAttributes(), customProfile);
         document.remove("attributes");
         if (attributes != null) {
@@ -245,14 +288,12 @@ final class RealmExtraction {
      *
      * @return whether the profile was written
      */
-    private boolean userProfile(final RealmResource resource, final ObjectNode document, final boolean always) {
-        UPConfig profile = resource.users().userProfile().getConfiguration();
-        JsonNode written = this.json.valueToTree(profile);
+    private boolean userProfile(final JsonNode written, final ObjectNode document) {
         boolean byDefault = this.baselines
                 .getUserProfile(this.keycloakVersion)
                 .map(reference -> this.json.valueToTree(reference).equals(written))
                 .orElse(false);
-        if (always || !byDefault) {
+        if (!byDefault) {
             document.set("userProfile", written);
         }
         return !byDefault;
@@ -718,7 +759,11 @@ final class RealmExtraction {
     }
 
     private record Prepared(
-            RealmResource resource, RealmRepresentation exported, Set<String> variables, List<String> secretWarnings) {}
+            RealmResource resource,
+            RealmRepresentation exported,
+            Set<String> variables,
+            List<String> secretWarnings,
+            Supplier<JsonNode> profile) {}
 
     private record Users(ArrayNode extracted, int skipped) {}
 }
