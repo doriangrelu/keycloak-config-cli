@@ -1,6 +1,6 @@
 # EPIC-008 — Shell en mode connecté
 
-**Statut :** En cours
+**Statut :** Terminé
 **ADR :** [ADR-010](../ADR-010-shell-mode-connecte.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-004](../ADR-004-moteur-de-reconciliation.md), [ADR-007](../ADR-007-fichiers-seule-verite.md)
 
 Connecter le shell à un Keycloak local, de développement ou de qualification (jamais la production) pour appliquer et simuler le realm ouvert, extraire un realm configuré à la main en fichiers découpés et nettoyés, comparer un élément entre Keycloak et les fichiers, et proposer dans les questions ce que Keycloak contient.
@@ -80,7 +80,7 @@ Connecté, les rôles et clients créés par Keycloak lui-même (ceux que l'impo
 
 ### US-008-07 — Documentation et sample
 
-**Statut :** À faire
+**Statut :** Terminé
 Documentation utilisateur (anglais) du mode connecté ; scénarios du sample : connexion à la cible du sample, extraction d'un realm, dry-run sans changement, import, `diff` après une modification dans Keycloak.
 
 ## Hors périmètre
@@ -165,3 +165,15 @@ Documentation utilisateur (anglais) du mode connecté ; scénarios du sample : c
 - Tests : `TargetBuiltInsIT`, `TargetBuiltInsTest`, `BuiltInsCompletionIT`, `BuiltInsKeycloakIT` (avec une référence vide : un rôle de `realm-management` et `offline_access` viennent de la cible ; un rôle fait à la main est refusé par la règle).
 - Exécutée par des sous-agents ; la revue finale a fait corriger avant la fusion le rôle par défaut rendu proposé pour un realm variabilisé et la documentation qui annonçait à tort « jamais » pour les rôles faits à la main.
 - Points reportés : l'avertissement de repli n'apparaît qu'avec une commande qui écrit une sortie (`group create` / `edit`, `role create`, `realm open`) ; un rôle ajouté à la main à un client de Keycloak est proposé (l'import le protège).
+
+### US-008-07
+
+- Sample : cible `sample` (`sample/shell/kcc-targets.yaml`, sans secret ; mot de passe de test par `KCC_SAMPLE_PASSWORD`, helper `shell_cli_connected`) ; scénarios `13-shell-connected-import.sh` (dry-run 10, import, dry-run sans changement), `14-shell-extract.sh` (realm fait à la main par `kcadm`, `realm extract` puis dry-run sans changement dans la même session, aucun secret dans les fichiers, import sans effet), `15-shell-diff.sh` (changement dans la console visible dans `client diff`, puis retiré de « Different » par l'import). `00-up.sh` supprime les realms `connected`, `handmade`, `diffed`. 149 contrôles.
+- Écart accepté au plan : après l'import, une clé que les fichiers ne déclarent pas (`frontchannelLogout`) reste listée par `client diff` : l'import ne retire que ce que les fichiers déclarent (ADR-007), comportement documenté.
+- Défaut trouvé par le sample et corrigé : `realm extract` (et la normalisation en ligne de commande) annonçait à chaque fois la suppression de `default-roles-realm_name_placeholder` ; le rôle par défaut de la référence est maintenant nommé d'après le realm en minuscules, pour toutes les versions de référence. Conséquence (CHANGELOG) : un rôle par défaut inchangé n'est plus écrit.
+- Documentation : parcours complet du mode connecté avec de vraies sorties et section « Known limits » dans `documentation/shell/README.md`, relecture de `commands.md`, limite Authorization Services précisée dans `documentation/advanced/dry-run.md`, session d'exemple de l'EPIC remplacée par une vraie session.
+- Points mineurs reportés : les scénarios 13 et 15 ne se relancent pas seuls sans `00-up.sh` ; un contrôle en échec du scénario 14 affiche la fin de la sortie de l'outil avant le contrôle de fuite du secret.
+
+## Bilan de l'EPIC
+
+Le shell se connecte à une cible locale, de développement ou de qualification, simule et applique le realm ouvert, liste ce qu'une première déclaration supprimerait, extrait un realm fait à la main en fichiers normalisés et découpés (dry-run sans changement juste après), compare un élément entre Keycloak et les fichiers, et lit sur la cible les éléments que Keycloak crée. Décisions de l'utilisateur prises en cours d'EPIC : mémoire des valeurs de variables dans la session ; la première déclaration n'utilise que les valeurs connues ; l'extraction ouvre le realm et garde les secrets des clients en mémoire ; l'import ne compte plus un secret masqué par Keycloak comme un changement (exception à l'ADR-007) ; le profil utilisateur est extrait ; la complétion se limite aux éléments créés par Keycloak.
