@@ -27,6 +27,13 @@ shell_cli() {
     CLI_EXIT=$?
 }
 
+# Same as shell_cli, connected to the target "sample" of shell/kcc-targets.yaml (to copy in shell/work first).
+# The password of the test account reaches the container through its environment only.
+shell_cli_connected() {
+    CLI_OUTPUT="$(compose run --rm -T -e KCC_SAMPLE_PASSWORD=admin cli --run.operation=SHELL --shell.root=/shell/work --shell.target=sample "$@" 2>&1)"
+    CLI_EXIT=$?
+}
+
 # kcadm.sh of the Keycloak container, logged in as the admin of the sample
 kcadm() {
     compose exec -T keycloak /opt/keycloak/bin/kcadm.sh "$@"

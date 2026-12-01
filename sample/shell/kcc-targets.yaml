@@ -1,0 +1,6 @@
+# The Keycloak of the sample, for the shell scenarios. The password of the test account is not here:
+# the scenarios give it through KCC_SAMPLE_PASSWORD.
+targets:
+  sample:
+    url: http://keycloak:8080
+    user: admin

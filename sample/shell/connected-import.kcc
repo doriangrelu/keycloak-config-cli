@@ -1,0 +1,5 @@
+# Creates the realm 'connected' with the shell: a client, a role and a group
+realm create --folder=connected --realm=connected --format=yaml
+client create --id=console --type=spa --url=https://app.example.org --declare-type
+role create --name=operator --declare-type
+group create --name=ops --realm-roles=operator --declare-type

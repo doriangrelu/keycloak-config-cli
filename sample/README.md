@@ -37,7 +37,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 
 | Script | What it checks |
 |--------|----------------|
-| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled` and `reorganized` realms of a previous run, empties `shell/work` |
+| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade` and `diffed` realms of a previous run, empties `shell/work` |
 | `01-dry-run-new-realm.sh` | A dry run on a missing realm plans everything as creations, exits with `10` and writes nothing |
 | `02-import.sh` | The first import creates clients, roles, a group and a user; template variables are rendered, default values included |
 | `03-idempotent.sh` | Importing the same files again: the dry run reports no change (`0`) |
@@ -50,6 +50,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 | `10-shell-create-and-import.sh` | The shell creates a realm in script mode (`shell.script`): two clients, a realm role, a client role, a group and a subgroup; the written files are then imported, and Keycloak holds what the shell described, PKCE included |
 | `11-shell-rule-refusal.sh` | The shell refuses a client with a `*` redirect URI: exit code `2`, the rule `client.redirect-uris.no-wildcard` is named, no clients file is written |
 | `12-shell-reorganize.sh` | The shell splits a monolithic realm export (`shell/monolithic/realm-export.yaml`, copied in `shell/work/reorganized`) with `realm reorganize --apply` into `00-realm`, `20-clients`, `30-roles`, `40-groups` and `50-links`; the files are imported, Keycloak holds the clients, roles, group, user and default group, and a dry run then reports no change |
+| `13-shell-connected-import.sh` | The shell connects to the sample Keycloak (target `sample`, password in `KCC_SAMPLE_PASSWORD`): `realm dry-run` of the realm `connected` created by the shell lists the pending changes and exits with `10`, `realm import --apply` creates the client, the role and the group, and a new dry run reports no change |
 | `99-down.sh` | Stops Keycloak and removes its data |
 
 ## Run the CLI by Hand
@@ -90,3 +91,7 @@ docker compose run --rm cli --run.operation=SHELL --shell.root=/shell/work --she
 The files written in `shell/work/shelled` contain template variables (`appUrl`, `shopSecret`) that the import of `10-shell-create-and-import.sh` gives.
 
 The monolithic export of `12-shell-reorganize.sh` is already formatted, so `realm reorganize` accepts it as it is. For a raw export of Keycloak, see [`realm reorganize`](../documentation/shell/commands.md#realm-reorganize).
+
+### The target of the sample
+
+`shell/kcc-targets.yaml` declares the target `sample` (`http://keycloak:8080`, user `admin`), copied in `shell/work` by the connected scenarios. It holds no password: the scenarios give the one of the test account through the environment of the container (`docker compose run -e KCC_SAMPLE_PASSWORD=admin cli ... --shell.target=sample`).
