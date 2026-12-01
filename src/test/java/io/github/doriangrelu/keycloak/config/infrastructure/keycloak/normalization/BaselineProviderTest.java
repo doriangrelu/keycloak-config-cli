@@ -69,6 +69,17 @@ class BaselineProviderTest {
     }
 
     @Test
+    void namesTheDefaultRoleAfterTheLowerCasedRealm() {
+        var realm = provider(null).getRealm("26.5.3", "Acme");
+
+        assertThat(realm.getDefaultRole().getName()).isEqualTo("default-roles-acme");
+        assertThat(realm.getRoles().getRealm())
+                .extracting(role -> role.getName())
+                .contains("default-roles-acme")
+                .noneMatch(name -> name.toLowerCase().contains("placeholder"));
+    }
+
+    @Test
     void namesTheReferenceRealmAfterTheExportedOne() {
         var realm = provider(null).getRealm("26.5.3", "acme");
 

@@ -434,6 +434,11 @@ class TargetExtractIT {
                 .contains("Default realm role 'offline_access' was deleted in Keycloak: an import may bring it back");
     }
 
+    @Test
+    void noSpuriousDefaultRolesWarning() {
+        assertThat(extract(false).warnings()).noneMatch(warning -> warning.contains("default-roles-"));
+    }
+
     /** The extracted document, given its variables, changes nothing on the target it comes from. */
     @Test
     void aDryRunOfTheDocumentHasNoChange() {

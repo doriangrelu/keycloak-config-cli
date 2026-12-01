@@ -58,7 +58,7 @@
       },
       {
         "id": "cb2a4b85-93c1-4559-ad53-5613f17bc5a5",
-        "name": "default-roles-realm_name_placeholder",
+        "name": "default-roles-acme",
         "description": "${role_default-roles}",
         "composite": true,
         "composites": {
@@ -459,7 +459,7 @@
   ],
   "defaultRole": {
     "id": "cb2a4b85-93c1-4559-ad53-5613f17bc5a5",
-    "name": "default-roles-realm_name_placeholder",
+    "name": "default-roles-acme",
     "description": "${role_default-roles}",
     "composite": true,
     "clientRole": false,

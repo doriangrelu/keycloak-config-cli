@@ -27,6 +27,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.userprofile.config.UPConfig;
@@ -43,6 +44,9 @@ public class BaselineProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(BaselineProvider.class);
     private static final String PLACEHOLDER = "REALM_NAME_PLACEHOLDER";
+
+    /** Keycloak lower-cases the realm name in the name of its default role: so does the reference realm. */
+    private static final String DEFAULT_ROLE_PLACEHOLDER = "default-roles-realm_name_placeholder";
 
     private final ObjectMapper objectMapper;
 
@@ -65,8 +69,9 @@ public class BaselineProvider {
              * Replace the placeholder with the realm name to import. This sets some internal values like role names,
              * baseUrls and redirectUrls so that they don't get picked up as "changes"
              */
-            var realmString =
-                    new String(inputStream.readAllBytes(), StandardCharsets.UTF_8).replace(PLACEHOLDER, realmName);
+            var realmString = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace(DEFAULT_ROLE_PLACEHOLDER, "default-roles-" + realmName.toLowerCase(Locale.ROOT))
+                    .replace(PLACEHOLDER, realmName);
             return objectMapper.readValue(realmString, RealmRepresentation.class);
         } catch (IOException ex) {
             throw new NormalizationException(
