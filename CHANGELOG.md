@@ -48,7 +48,7 @@ Version 7.0.0 makes the import files the only source of truth, like `kubectl app
 
 ### Fixed
 
-- Normalization (`run.operation=NORMALIZE` and `realm extract`): the default role of the reference realm is named after the realm like Keycloak does (`default-roles-<realm>`, lower case), so a realm that kept it no longer gets the false warning that its default role was deleted.
+- Normalization (`run.operation=NORMALIZE` and `realm extract`): the default role of the reference realm is named after the realm like Keycloak does (`default-roles-<realm>`, lower case), so a realm that kept it no longer gets the false warning that its default role was deleted. The written output changes too: an unchanged `default-roles-<realm>` (26.5.3 exports, through NORMALIZE or `realm extract`) is no longer written, since it now matches the reference. A realm name with capitals is lower-cased in that role name for every reference version, like Keycloak does.
 - `import.files.excludes` and `normalization.files.excludes` now apply on Windows: the patterns were matched against paths with backslashes and a drive letter, and never matched.
 - Re-running an unchanged import no longer deletes its clients, roles and groups.
 - A client a file only gives by name is no longer deleted by the clean phase of the run that creates it.

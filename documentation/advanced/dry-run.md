@@ -138,4 +138,4 @@ The report file holds the report alone, without the logs of the run: it is the o
 - **Realm to create:** when the realm does not exist yet, everything the import declares is listed as a creation. Nothing can be read from a realm that does not exist.
 - **Changes that depend on earlier ones:** a type planned after another one does not see the earlier changes, since they are not applied.
 - **Hidden secrets:** a secret Keycloak hides is not compared (see above): a change of that secret alone is neither shown nor applied.
-- **Client authorization:** it is always listed as an update. Its resources and policies name Keycloak objects through placeholders (`client.resource.$my-client`), resolved only when they are applied.
+- **Client authorization:** an authorization whose resources or policies name Keycloak objects through placeholders (`client.resource.$my-client`, as in the fine-grained permissions of `realm-management`) is always listed as an update: the placeholders are resolved only when they are applied. Any other client authorization is listed only when it differs; one was once listed as an update right after a `realm extract` without a cause found.

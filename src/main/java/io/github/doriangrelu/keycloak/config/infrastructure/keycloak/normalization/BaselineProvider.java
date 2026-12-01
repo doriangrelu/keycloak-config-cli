@@ -46,7 +46,8 @@ public class BaselineProvider {
     private static final String PLACEHOLDER = "REALM_NAME_PLACEHOLDER";
 
     /** Keycloak lower-cases the realm name in the name of its default role: so does the reference realm. */
-    private static final String DEFAULT_ROLE_PLACEHOLDER = "default-roles-realm_name_placeholder";
+    private static final List<String> DEFAULT_ROLE_PLACEHOLDERS =
+            List.of("default-roles-realm_name_placeholder", "default-roles-" + PLACEHOLDER);
 
     private final ObjectMapper objectMapper;
 
@@ -69,9 +70,11 @@ public class BaselineProvider {
              * Replace the placeholder with the realm name to import. This sets some internal values like role names,
              * baseUrls and redirectUrls so that they don't get picked up as "changes"
              */
-            var realmString = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8)
-                    .replace(DEFAULT_ROLE_PLACEHOLDER, "default-roles-" + realmName.toLowerCase(Locale.ROOT))
-                    .replace(PLACEHOLDER, realmName);
+            var realmString = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+            for (String defaultRole : DEFAULT_ROLE_PLACEHOLDERS) {
+                realmString = realmString.replace(defaultRole, "default-roles-" + realmName.toLowerCase(Locale.ROOT));
+            }
+            realmString = realmString.replace(PLACEHOLDER, realmName);
             return objectMapper.readValue(realmString, RealmRepresentation.class);
         } catch (IOException ex) {
             throw new NormalizationException(
