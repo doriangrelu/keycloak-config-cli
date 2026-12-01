@@ -39,6 +39,7 @@ Welcome to the **Keycloak Config CLI** documentation. This tool enables you to i
 
 ### Interactive Shell
 - [Overview and Launch](shell/README.md)
+- [Connected Mode End to End](shell/README.md#the-connected-mode-end-to-end) and its [Known Limits](shell/README.md#known-limits)
 - [Commands](shell/commands.md)
 - [Realm Files](shell/files.md)
 - [Rules](shell/rules.md)

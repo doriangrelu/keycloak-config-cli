@@ -97,3 +97,13 @@ The monolithic export of `12-shell-reorganize.sh` is already formatted, so `real
 ### The target of the sample
 
 `shell/kcc-targets.yaml` declares the target `sample` (`http://keycloak:8080`, user `admin`), copied in `shell/work` by the connected scenarios. It holds no password: the scenarios give the one of the test account through the environment of the container (`docker compose run -e KCC_SAMPLE_PASSWORD=admin cli ... --shell.target=sample`).
+
+The connected scenarios (13 to 15) follow the [connected mode](../documentation/shell/README.md#connecting-to-keycloak) of the shell: `connect`, `realm dry-run` and `realm import`, `realm extract`, then `client diff` after a change made in Keycloak. `shell/connected-import.kcc` and `shell/diffed.kcc` write the realms `connected` and `diffed` offline; `shell/extract-handmade.kcc` runs `realm extract`, `realm dry-run` and `realm import --apply` in one session, so that the secret of the client read by the extraction stays in its memory. To follow the same path by hand, open an interactive session connected to the sample Keycloak while it runs (after `00-up.sh`, or `run-all.sh --keep`, which leaves the realm `handmade` of scenario 14):
+
+```bash
+cd sample
+cp shell/kcc-targets.yaml shell/work/
+docker compose run --rm -e KCC_SAMPLE_PASSWORD=admin cli --run.operation=SHELL --shell.root=/shell/work --shell.target=sample
+```
+
+The outputs of the [end-to-end walkthrough](../documentation/shell/README.md#the-connected-mode-end-to-end) of the documentation come from these scenarios.

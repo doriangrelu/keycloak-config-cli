@@ -2,7 +2,7 @@
 
 The shell is a guided editor for the realm definition files. It asks questions, explains the choices, and writes the clients, roles and groups of a realm in the files you later import with keycloak-config-cli. You do not need to know the export format of Keycloak: the shell translates your answers into the right keys, and applies [rules](rules.md) that keep the result safe.
 
-The shell edits files. It connects to Keycloak only when you ask it to, with [`connect`](#connecting-to-keycloak); connected, it shows what importing the opened realm would change and imports it, see [Dry run and import](#dry-run-and-import), and it extracts a realm of the server into files, see [Extracting a realm](#extracting-a-realm); it also compares an element of the files with the target, see [Comparing with the target](#comparing-with-the-target).
+The shell edits files. It connects to Keycloak only when you ask it to, with [`connect`](#connecting-to-keycloak); connected, it shows what importing the opened realm would change and imports it, see [Dry run and import](#dry-run-and-import), and it extracts a realm of the server into files, see [Extracting a realm](#extracting-a-realm); it also compares an element of the files with the target, see [Comparing with the target](#comparing-with-the-target). [The connected mode end to end](#the-connected-mode-end-to-end) follows the whole path on the sample Keycloak, and [Known limits](#known-limits) says what it does not do.
 
 ## Pages
 
@@ -120,6 +120,8 @@ KCC_DEV_SECRET=... KCC_VAR_shopSecret=... java -jar keycloak-config-cli.jar --ru
   --shell.root=./realms --shell.realm=shop --shell.target=dev --shell.command="realm import --apply"
 ```
 
+In script mode (`shell.command` or `shell.script`), `realm dry-run` ends with exit code `10` when changes are pending, as the command-line [dry run](../advanced/dry-run.md) does; in an interactive session, pending changes are not an error.
+
 ### Extracting a realm
 
 A realm made by hand in the admin console is brought under the files with [`realm extract`](commands.md#realm-extract-realm): connect, extract, then check with a dry run that the files match the target.
@@ -140,7 +142,7 @@ Realm 'shop': 0 change(s)
 Dry run: no change pending.
 ```
 
-The files hold no secret: each one is a placeholder (`{{shopSecret}}`, `{{googleClientSecret}}`, `{{smtpPassword}}`). The current secrets of the confidential clients are read and kept in the memory of the session, never written nor shown; the secrets Keycloak never gives back are listed, to give at import. A realm with a user profile of its own shows one change on its first dry run (`~ Realm settings 'shop' (attributes)`): see [`realm extract`](commands.md#realm-extract-realm). Commit the folder, then change it with the shell.
+The files hold no secret: each one is a placeholder (`{{shopSecret}}`, `{{googleClientSecret}}`, `{{smtpPassword}}`). The current secrets of the confidential clients are read and kept in the memory of the session, never written nor shown; the secrets Keycloak never gives back are listed, to give at import. A few realms show one change on the first dry run, such as a realm with a user profile of its own: see [Known limits](#known-limits). Commit the folder, then change it with the shell.
 
 ### Comparing with the target
 
@@ -152,7 +154,7 @@ Client 'shop' on dev, compared with the files of 'shop':
 In Keycloak, not in the files:
   frontchannelLogout: true
 Different:
-  redirectUris: files [https://shop.example.org/*] | Keycloak [https://shop.example.org/*, http://localhost:3000/*]
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
 Not compared:
   secret (a secret)
 ```
@@ -174,14 +176,116 @@ Then compare again:
 kcc:shop@dev> client diff shop
 Client 'shop' on dev, compared with the files of 'shop':
 Different:
-  redirectUris: files [https://shop.example.org/*] | Keycloak [https://shop.example.org/*, http://localhost:3000/*]
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
 Not compared:
   secret (a secret)
 ```
 
 The redirect URI was only a test: the next `realm import` removes it, as it undoes any change made by hand on a key the files declare. The `diff` commands write nothing and end with code `0`; secrets are never compared nor shown, and the variables take their value from `--var`, the session, `KCC_VAR_<name>` or their default, without any question.
 
-In script mode (`shell.command` or `shell.script`), `realm dry-run` ends with exit code `10` when changes are pending, as the command-line [dry run](../advanced/dry-run.md) does; in an interactive session, pending changes are not an error.
+### The connected mode end to end
+
+The whole path on the Keycloak of the [sample](../../sample/README.md#the-target-of-the-sample): a realm `handmade` made by hand in the admin console (a confidential client `shop` with its secret, a public client `web`, a realm role, a client role, a group `staff` with both roles, and the login with an email turned off) is brought under the files, a setting changed later in the console is found with `client diff`, and the import brings Keycloak back to the files. The outputs below were captured on the sample: the realm of scenario 14, changed in the console as scenario 15 changes its own; the target `sample` declares `url: http://keycloak:8080` and `user: admin`, and its password comes from `KCC_SAMPLE_PASSWORD`, so `connect` asks nothing.
+
+Connect, extract the realm, and check right away that the files match the target:
+
+```text
+kcc> connect sample
+Connected to sample (http://keycloak:8080, Keycloak 26.5.3)
+kcc@sample> realm extract handmade
+Realm 'handmade' extracted to handmade/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+(client secrets read from sample and kept for this session)
+Realm 'handmade' opened (2 clients, 2 roles, 1 groups)
+Rule findings:
+  20-clients.yaml:13 web
+    [required] client.spa.pkce: A front-end application must use PKCE with S256: the browser cannot keep a secret.
+kcc:handmade@sample> realm dry-run
+Dry run of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 0 change(s)
+Dry run: no change pending.
+```
+
+- The realm has no identity provider, SMTP server nor LDAP storage, so there is no `Variables to give at import` line: the only secret, the one of `shop`, is written `secret: "{{shopSecret}}"` and its current value is kept in the memory of the session. The dry run asks nothing.
+- Opening the realm reports the rules it does not meet: the public client `web`, made in the console, does not use PKCE. The extraction writes the realm as it is; fix it with [`client edit`](commands.md#client-edit-clientid) when you are ready.
+- `20-clients.yaml` holds what was configured, without the defaults of Keycloak:
+
+```yaml
+realm: handmade
+clients:
+  - clientId: shop
+    secret: "{{shopSecret}}"
+    redirectUris:
+      - https://shop.example.org/*
+    webOrigins:
+      - https://shop.example.org
+    publicClient: false
+    protocol: openid-connect
+    attributes:
+      client.secret.creation.time: "1796133598"
+  - clientId: web
+    redirectUris:
+      - https://web.example.org/*
+    webOrigins:
+      - https://web.example.org
+    publicClient: true
+    protocol: openid-connect
+```
+
+Commit the folder. Later, someone turns on the front-channel logout of `shop` in the admin console and adds a redirect URI to try something. `client diff` shows both changes, and the dry run shows what the import would undo:
+
+```text
+kcc:handmade@sample> client diff shop
+Client 'shop' on sample, compared with the files of 'handmade':
+In Keycloak, not in the files:
+  frontchannelLogout: true
+Different:
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
+Not compared:
+  secret (a secret)
+kcc:handmade@sample> realm dry-run
+Dry run of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 1 change(s)
+  ~ Client 'shop' (redirectUris)
+Dry run: 1 change(s) pending.
+```
+
+The files declare the redirect URIs of `shop`, so the import brings them back. They do not declare `frontchannelLogout`, so the import keeps the value set in the console, and the dry run does not list it. Import, then compare again:
+
+```text
+kcc:handmade@sample> realm import --apply
+Import of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 1 change(s)
+  ~ Client 'shop' (redirectUris)
+Realm 'handmade' imported on sample: 1 change(s) applied
+kcc:handmade@sample> client diff shop
+Client 'shop' on sample, compared with the files of 'handmade':
+In Keycloak, not in the files:
+  frontchannelLogout: true
+Not compared:
+  secret (a secret)
+kcc:handmade@sample> realm dry-run
+Dry run of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 0 change(s)
+Dry run: no change pending.
+```
+
+Without `--apply`, `realm import` asks `Apply these 1 change(s) to sample? [y/N]` first. The front-channel logout is still listed: decide whether to keep it. To keep it, write `frontchannelLogout: true` in the client `shop` of `20-clients.yaml`; `client diff shop` then lists only the secret, under `Not compared`. To undo it, write `frontchannelLogout: false` and import. Commit the change.
+
+The secret of `shop` stays in the memory of the session until the realm or the target changes. In a new session, give it with `--var shopSecret=...` or `KCC_VAR_shopSecret`, or answer the question of `realm dry-run` and `realm import`; `client diff` does not need it.
+
+### Known limits
+
+What the connected mode does not do, or not exactly:
+
+- **Secrets Keycloak hides are not compared.** Keycloak answers `**********` for the SMTP password, the secrets of an identity provider or the bind credential of an LDAP storage. The import cannot compare them: a change of such a secret alone is neither announced by `realm dry-run` nor applied by `realm import`; it is sent when its element is updated for another reason. The dry run notes each one, `(not compared: smtpServer.password of Realm settings 'shop', Keycloak hides it)`. See [Secrets Keycloak hides](../advanced/dry-run.md#secrets-keycloak-hides).
+- **A realm with a user profile of its own** shows one change on the first dry run after `realm extract`, `~ Realm settings '<realm>' (attributes)`: the import adds the attribute `userProfileEnabled`, once. The next dry runs show no change.
+- **An identity provider without a first broker login flow** (created through the admin API; the admin console sets one) shows `~ Identity provider '<alias>' (firstBrokerLoginFlowAlias)` once: the import sets the flow of Keycloak, `first broker login`.
+- **A client with Authorization Services** was once listed as an update right after its extraction, `~ Client authorization '<clientId>'`, without a cause found; usually it is not. See the limits of the [dry run](../advanced/dry-run.md#limits).
+- **The secrets found by `realm extract` follow a rule, not a certainty.** A secret becomes a variable by its place (the secret of a client, the SMTP server, the configuration of an identity provider or of an authenticator, an LDAP bind credential, the private keys of a SAML client) and, inside those configurations, by its name (`secret`, `password`, `privateKey`, `apiKey`) or because Keycloak hides it. A secret Keycloak gives in clear under another name, elsewhere, is written as it is: read the extracted files before committing them. See [`realm extract`](commands.md#realm-extract-realm).
+- **Service accounts are not extracted**, even with `--with-users`, and neither are the users of a directory; the roles given to the service account of a client are not in the files.
+- **`diff` compares the objects of a list on what the files write in them.** A field Keycloak fills on its own (`consentRequired` of a protocol mapper, `trustEmail` of an identity provider...) is not compared when the files do not write it, so a change made in the console to such a field is not reported. See [The sections](commands.md#the-sections).
+- **A key the files do not declare stays as set in the console** after an import: the import keeps what the files do not write. `client diff` lists it under `In Keycloak, not in the files` until it is written in the files, as `frontchannelLogout` above.
+- **The roles and clients of Keycloak read from the reference realm** when the target cannot be read: the warning `Keycloak built-in roles and clients read from the reference realm: <reason>` is shown only by a command that prints its output (`realm open`, `role create`, `group create`, `group edit`); another command uses the reference realm without saying it, and the next of those commands says it. See [Where the roles and clients of Keycloak come from](commands.md#where-the-roles-and-clients-of-keycloak-come-from).
 
 ## A session
 
@@ -253,9 +357,9 @@ Use `--declare-type` the first time a script writes an element of a type: see [F
 | Code | Meaning |
 |------|---------|
 | `0` | Success, including a command that only gave advice |
-| `2` | Invalid use or configuration: unknown command, option, realm, client, role, group or target; a missing answer, secret or variable value in script mode; no opened realm or no connection for an import or a `diff`; an element a `diff` finds only in the files or only on the target; an invalid import file; a change refused by the [rules](rules.md); a read-only realm; an invalid rules file or `kcc-targets.yaml`; `shell.command` with `shell.script` |
-| `3` | Keycloak cannot be reached or did not answer in time (`connect`, `shell.target`, `realm dry-run`, `realm import`) |
-| `4` | Keycloak refused the login of the target, or an operation of an import (`connect`, `shell.target`, `realm dry-run`, `realm import`) |
+| `2` | Invalid use or configuration: unknown command, option, realm, client, role, group or target; a missing answer, secret or variable value in script mode; no opened realm for an import or a `diff`, or no connection for an import, an extraction or a `diff`; an invalid or existing folder for `realm extract`; an element a `diff` finds only in the files or only on the target; an invalid import file; a change refused by the [rules](rules.md); a read-only realm; an invalid rules file or `kcc-targets.yaml`; `shell.command` with `shell.script` |
+| `3` | Keycloak cannot be reached or did not answer in time (`connect`, `shell.target`, `realm dry-run`, `realm import`, `realm extract`, the `diff` commands) |
+| `4` | Keycloak refused the login of the target (`connect`, `shell.target`, and any command that calls the target) or an operation of an import (`realm dry-run`, `realm import`); the target has no such realm (`realm extract`, the `diff` commands) |
 | `10` | `realm dry-run` found pending changes; in a `shell.script`, the script goes on and ends with `10` when no command failed |
 
 Other codes of [Exit Codes](../reference/exit-codes.md) apply to the cause of an unexpected failure. An invalid rules file stops the shell before the first command, whatever the command.

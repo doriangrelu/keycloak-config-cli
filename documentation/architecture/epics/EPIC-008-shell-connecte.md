@@ -5,21 +5,43 @@
 
 Connecter le shell à un Keycloak local, de développement ou de qualification (jamais la production) pour appliquer et simuler le realm ouvert, extraire un realm configuré à la main en fichiers découpés et nettoyés, comparer un élément entre Keycloak et les fichiers, et proposer dans les questions ce que Keycloak contient.
 
-## Exemple de session visé
+## Exemple de session
+
+Session réelle, relevée sur le Keycloak du sample (realm du scénario 14, modifié dans la console comme le scénario 15 modifie le sien ; cible `sample`, mot de passe dans `KCC_SAMPLE_PASSWORD`) : un realm `handmade` fait à la main est extrait, vérifié par un dry-run sans changement, modifié ensuite dans la console (front-channel logout activé, une URI de redirection ajoutée), puis ramené aux fichiers par l'import. La clé que les fichiers n'écrivent pas (`frontchannelLogout`) reste telle que la console l'a posée : l'import garde ce que les fichiers ne déclarent pas. Parcours détaillé dans la [documentation du shell](../../shell/README.md#the-connected-mode-end-to-end).
 
 ```text
-kcc> connect dev
-Secret of client 'kcc-dev' (or KCC_DEV_SECRET):
-Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
-kcc@dev> realm extract legacy --folder legacy --format yaml
-Realm 'legacy' extracted to legacy/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
-Variables to give at import: shopSecret, smtpPassword
-kcc@dev> realm open legacy
-kcc:legacy@dev> realm dry-run --var shopSecret=… --var smtpPassword=…
+kcc> connect sample
+Connected to sample (http://keycloak:8080, Keycloak 26.5.3)
+kcc@sample> realm extract handmade
+Realm 'handmade' extracted to handmade/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+(client secrets read from sample and kept for this session)
+Realm 'handmade' opened (2 clients, 2 roles, 1 groups)
+Rule findings:
+  20-clients.yaml:13 web
+    [required] client.spa.pkce: A front-end application must use PKCE with S256: the browser cannot keep a secret.
+kcc:handmade@sample> realm dry-run
+Dry run of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 0 change(s)
 Dry run: no change pending.
-kcc:legacy@dev> client diff frontend
+kcc:handmade@sample> client diff shop
+Client 'shop' on sample, compared with the files of 'handmade':
 In Keycloak, not in the files:
   frontchannelLogout: true
+Different:
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
+Not compared:
+  secret (a secret)
+kcc:handmade@sample> realm import --apply
+Import of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 1 change(s)
+  ~ Client 'shop' (redirectUris)
+Realm 'handmade' imported on sample: 1 change(s) applied
+kcc:handmade@sample> client diff shop
+Client 'shop' on sample, compared with the files of 'handmade':
+In Keycloak, not in the files:
+  frontchannelLogout: true
+Not compared:
+  secret (a secret)
 ```
 
 ## Stories

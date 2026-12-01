@@ -236,7 +236,7 @@ The roles and clients Keycloak creates in every realm (`offline_access`, `defaul
 - **the target**, when the shell is connected and a realm is opened: the roles and clients of that realm on the target that the import never deletes (see below). The name of the realm is its `realm` key, rendered with the values the session knows, `KCC_VAR_<name>` or the default value of the placeholder; nothing is asked. They are read once, when a question or a rule first needs them, and kept until `connect`, `disconnect`, `realm open`, `realm create`, `realm extract` or a `realm import` that applied changes. This way a version of Keycloak with roles of its own, or with no reference realm shipped in the tool, is offered what it really has;
 - **the reference realm** of the Keycloak version of the tool, offline, connected without an opened realm, or when the target has no such realm yet (it is created at the first import).
 
-Connected, what is read is what the import never deletes: the clients Keycloak creates and all their roles, the default roles of the realm (`offline_access`, `uma_authorization`, `default-roles-<realm>`), and the roles with a translated `${role_…}` description. A role added by hand to `realm-management` is therefore offered too: the import protects it, as it protects the client. Any other role or client made by hand in the console is never offered, and the rule `group.defined-roles` does not accept it: declare it in the realm files. When the name of the realm in the files has a placeholder, `default-roles-<realm>` is neither offered nor accepted, as offline: rendered for one target, it would be wrong on the others. When the target cannot be read (Keycloak unreachable, a refusal, a name of the realm whose variable has no value), the shell uses the reference realm and says it once, without any value:
+Connected, what is read is what the import never deletes: the clients Keycloak creates and all their roles, the default roles of the realm (`offline_access`, `uma_authorization`, `default-roles-<realm>`), and the roles with a translated `${role_…}` description. A role added by hand to `realm-management` is therefore offered too: the import protects it, as it protects the client. Any other role or client made by hand in the console is never offered, and the rule `group.defined-roles` does not accept it: declare it in the realm files. When the name of the realm in the files has a placeholder, `default-roles-<realm>` is neither offered nor accepted, as offline: rendered for one target, it would be wrong on the others. When the target cannot be read (Keycloak unreachable, a refusal, a name of the realm whose variable has no value), the shell uses the reference realm and says it once, without any value, in the output of the next command that prints one (`realm open`, `role create`, `group create`, `group edit`); a command that prints nothing of its own uses the reference realm without saying it:
 
 ```text
 Keycloak built-in roles and clients read from the reference realm: Keycloak unreachable
@@ -392,7 +392,9 @@ Right after the extraction, on the same target, `realm dry-run` with the listed 
 - A realm with a user profile of its own. The import manages the user profile only when the realm declares the attribute `userProfileEnabled`, so the extraction writes it with the other realm attributes; on a realm made by hand, which does not have that attribute, the first dry run shows one change, `~ Realm settings '<realm>' (attributes)`. Once imported, the attribute exists and the next dry runs show no change. On a Keycloak version without a reference user profile (only `26.5.3` has one), the user profile is always written, with the same first change.
 - An identity provider created without a first broker login flow (through the admin API; the admin console sets one): the first dry run shows `~ Identity provider '<alias>' (firstBrokerLoginFlowAlias)`, the import setting the flow of Keycloak, `first broker login`.
 - The secrets Keycloak hides are not compared: see [Secrets Keycloak hides](../advanced/dry-run.md#secrets-keycloak-hides).
-- A client with Authorization Services may be listed as an update, `~ Client authorization '<clientId>'`, as for any import (see the limits of the [dry run](../advanced/dry-run.md#limits)).
+- A client with Authorization Services was once listed as an update, `~ Client authorization '<clientId>'`, without a cause found; usually it is not (see the limits of the [dry run](../advanced/dry-run.md#limits)).
+
+These exceptions, and the other limits of the connected mode, are gathered in [Known limits](README.md#known-limits).
 
 | Failure | Exit code |
 |---------|-----------|
@@ -505,7 +507,7 @@ In the files, not in Keycloak:
   attributes."pkce.code.challenge.method": S256
 Different:
   protocolMappers: different
-  redirectUris: files [https://shop.example.org/*] | Keycloak [https://shop.example.org/*, http://localhost:3000/*]
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
 Not compared:
   secret (a secret)
 ```
