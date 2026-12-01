@@ -1,0 +1,4 @@
+# Creates the realm 'diffed' with the shell: a client, a role
+realm create --folder=diffed --realm=diffed --format=yaml
+client create --id=console --type=spa --url=https://app.example.org --declare-type
+role create --name=operator --declare-type

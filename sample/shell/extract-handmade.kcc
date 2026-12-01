@@ -1,0 +1,5 @@
+# Extracts the realm 'handmade' (made with the admin API), checks it right away, then imports it, in one session:
+# the secret of the client 'shop' stays in the memory of the session, so no variable is given
+realm extract handmade
+realm dry-run
+realm import --apply
