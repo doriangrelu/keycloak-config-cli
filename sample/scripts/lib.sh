@@ -20,6 +20,14 @@ cli() {
     CLI_EXIT=$?
 }
 
+# Same as cli, with environment variables for the container: cli_env -e NAME=value [-e NAME=value...] <options>
+cli_env() {
+    local envs=()
+    while [ "$1" = -e ]; do envs+=(-e "$2"); shift 2; done
+    CLI_OUTPUT="$(compose run --rm -T "${envs[@]}" cli "$@" 2>&1)"
+    CLI_EXIT=$?
+}
+
 # Runs the shell of keycloak-config-cli in script mode; the shell root is sample/shell/work, mounted in /shell/work.
 # The script files are in /shell. Same $CLI_OUTPUT and $CLI_EXIT as cli.
 shell_cli() {

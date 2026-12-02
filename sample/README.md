@@ -37,7 +37,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 
 | Script | What it checks |
 |--------|----------------|
-| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade` and `diffed` realms of a previous run, empties `shell/work` |
+| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade`, `diffed` and `fromenv` realms of a previous run, empties `shell/work` |
 | `01-dry-run-new-realm.sh` | A dry run on a missing realm plans everything as creations, exits with `10` and writes nothing |
 | `02-import.sh` | The first import creates clients, roles, a group and a user; template variables are rendered, default values included |
 | `03-idempotent.sh` | Importing the same files again: the dry run reports no change (`0`) |
@@ -53,6 +53,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 | `13-shell-connected-import.sh` | The shell connects to the sample Keycloak (target `sample`, password in `KCC_SAMPLE_PASSWORD`): `realm dry-run` of the realm `connected` created by the shell lists the pending changes and exits with `10`, `realm import --apply` creates the client, the role and the group, and a new dry run reports no change |
 | `14-shell-extract.sh` | A realm `handmade` is made with the admin API (a confidential client with a secret, a public client, a realm role, a client role, a group with roles, `loginWithEmailAllowed` turned off); in one shell session, `realm extract handmade`, `realm dry-run` (the secret of the client comes from the memory of the session) reports no change, and `realm import --apply` has nothing to import; the secret of the client is in no extracted file and Keycloak keeps it |
 | `15-shell-diff.sh` | The realm `diffed`, created and imported by the shell, is changed in Keycloak (front-channel logout, a redirect URI); `client diff console` lists the change, `realm import --apply` brings the redirect URIs back to the files, and `client diff console` no longer lists a difference (the front-channel logout stays under `In Keycloak, not in the files`: the import keeps what the files do not write) |
+| `16-import-environment-variables.sh` | Template variables with no value in the files come from `KCC_VAR_<name>` environment variables, name kept as written (`KCC_VAR_appSecret` for `{{appSecret}}`): the import exits with `0` and Keycloak holds the redirect URI and the client secret; without `KCC_VAR_appSecret` it exits with `2` and the message names it |
 | `99-down.sh` | Stops Keycloak and removes its data |
 
 ## Run the CLI by Hand

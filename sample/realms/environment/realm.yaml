@@ -1,0 +1,10 @@
+# The variables have no value and no default here: the import takes them from KCC_VAR_appSecret and KCC_VAR_appUrl.
+realm: fromenv
+enabled: true
+
+clients:
+  - clientId: shop
+    publicClient: false
+    secret: "{{appSecret}}"
+    redirectUris:
+      - "{{appUrl}}/*"

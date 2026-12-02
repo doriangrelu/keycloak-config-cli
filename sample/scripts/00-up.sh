@@ -26,7 +26,7 @@ fi
 if kcadm get realms/reorganized --fields realm >/dev/null 2>&1; then
     kcadm delete realms/reorganized && pass "realm 'reorganized' of a previous run deleted"
 fi
-for extra in connected handmade diffed; do
+for extra in connected handmade diffed fromenv; do
     if kcadm get "realms/$extra" --fields realm >/dev/null 2>&1; then
         kcadm delete "realms/$extra" && pass "realm '$extra' of a previous run deleted"
     fi
