@@ -198,7 +198,8 @@ class TargetSnapshotIT {
             String version = connection.keycloakVersion();
             ObjectNode extracted =
                     (ObjectNode) JSON.readTree(connection.extract(REALM, false).document());
-            JsonNode normalized = JSON.readTree(connection.snapshot(REALM).normalized());
+            RealmSnapshot snapshot = connection.snapshot(REALM);
+            JsonNode normalized = JSON.readTree(snapshot.normalized());
             Map<String, String> reference = baselines()
                     .getRealm(RealmExtraction.referenceVersion(version, baselines()), REALM)
                     .getAttributes();
@@ -208,7 +209,10 @@ class TargetSnapshotIT {
                     .isFalse();
             assertThat(normalized.path("attributes").path("cibaInterval").isMissingNode())
                     .isTrue();
-            RealmExtraction.withoutReferenceDefaults(extracted, reference);
+            RealmExtraction.withoutReferenceDefaults(
+                    extracted,
+                    reference,
+                    RealmExtraction.scopeProtocols(JSON.readTree(snapshot.raw()).get("clientScopes")));
             assertThat(normalized).isEqualTo(extracted);
         }
     }

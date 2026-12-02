@@ -22,6 +22,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.keycloak.connection
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.normalization.BaselineProvider;
@@ -335,5 +336,21 @@ class RealmExtractionTest {
         RealmExtraction.withoutReferenceDefaults(document, Map.of());
 
         assertThat(document.at("/clients/0").toString()).isEqualTo("{\"clientId\":\"web\"}");
+    }
+
+    @Test
+    void theProtocolsOfTheScopesComeFromTheRawExportWhenTheNormalizedDocumentLeavesTheBuiltInScopesOut()
+            throws Exception {
+        ObjectNode document = (ObjectNode) JSON.readTree("{\"realm\":\"demo\","
+                + "\"defaultDefaultClientScopes\":[\"role_list\",\"saml_organization\",\"profile\",\"email\"],"
+                + "\"clients\":[{\"clientId\":\"console\",\"defaultClientScopes\":[\"email\",\"profile\"]}]}");
+        JsonNode raw = JSON.readTree("[{\"name\":\"role_list\",\"protocol\":\"saml\"},"
+                + "{\"name\":\"saml_organization\",\"protocol\":\"saml\"},"
+                + "{\"name\":\"profile\",\"protocol\":\"openid-connect\"},"
+                + "{\"name\":\"email\",\"protocol\":\"openid-connect\"}]");
+
+        RealmExtraction.withoutReferenceDefaults(document, Map.of(), RealmExtraction.scopeProtocols(raw));
+
+        assertThat(document.at("/clients/0").toString()).isEqualTo("{\"clientId\":\"console\"}");
     }
 }

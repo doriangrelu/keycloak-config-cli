@@ -162,10 +162,12 @@ final class RealmExtraction {
     RealmSnapshot snapshot(final String realm) {
         Prepared prepared = prepare(realm);
         // the raw document is read first: it must not see what the normalization does to the export
-        String raw = rawOf(prepared, realm);
+        String rawDocument = rawOf(prepared, realm);
         String extracted = normalizedOf(prepared, realm, false).document();
         ObjectNode normalized;
+        JsonNode raw;
         try {
+            raw = this.json.readTree(rawDocument).get("clientScopes");
             normalized = (ObjectNode) this.json.readTree(extracted);
         } catch (JsonProcessingException e) {
             // the document was just written by this class
@@ -173,8 +175,8 @@ final class RealmExtraction {
         }
         Map<String, String> reference =
                 this.baselines.getRealm(this.keycloakVersion, realm).getAttributes();
-        withoutReferenceDefaults(normalized, reference == null ? Map.of() : reference);
-        return new RealmSnapshot(write(normalized), raw);
+        withoutReferenceDefaults(normalized, reference == null ? Map.of() : reference, scopeProtocols(raw));
+        return new RealmSnapshot(write(normalized), rawDocument);
     }
 
     /** The partial export of the realm, its secrets replaced by placeholders. */
@@ -228,6 +230,17 @@ final class RealmExtraction {
      * @param reference the attributes of the reference realm of the version of the target
      */
     static void withoutReferenceDefaults(final ObjectNode document, final Map<String, String> reference) {
+        withoutReferenceDefaults(document, reference, scopeProtocols(document.get("clientScopes")));
+    }
+
+    /**
+     * {@link #withoutReferenceDefaults(ObjectNode, Map)} with the protocols of the client scopes read elsewhere: the
+     * normalized document leaves out the scopes Keycloak creates, the raw export lists them all.
+     *
+     * @param protocols the protocol of each client scope of the realm, by name; null when unknown
+     */
+    static void withoutReferenceDefaults(
+            final ObjectNode document, final Map<String, String> reference, final Map<String, String> protocols) {
         if (document.get("attributes") instanceof ObjectNode attributes) {
             List<String> defaults = new ArrayList<>();
             attributes.fields().forEachRemaining(field -> {
@@ -244,7 +257,6 @@ final class RealmExtraction {
             }
         }
         if (document.get("clients") instanceof ArrayNode clients) {
-            Map<String, String> protocols = scopeProtocols(document.get("clientScopes"));
             clients.forEach(client -> {
                 if (!(client instanceof ObjectNode object)) {
                     return;
@@ -261,7 +273,7 @@ final class RealmExtraction {
     }
 
     /** The protocol of each client scope of the realm, by name; null when the document lists no client scope. */
-    private static Map<String, String> scopeProtocols(final JsonNode clientScopes) {
+    static Map<String, String> scopeProtocols(final JsonNode clientScopes) {
         if (!(clientScopes instanceof ArrayNode scopes)) {
             return null;
         }
