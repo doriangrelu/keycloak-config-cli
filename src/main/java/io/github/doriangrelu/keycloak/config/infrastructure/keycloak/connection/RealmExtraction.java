@@ -217,9 +217,6 @@ final class RealmExtraction {
         return write(document);
     }
 
-    /** The default scopes of a realm that only a SAML client is given. */
-    private static final Set<String> SAML_SCOPES = Set.of("role_list", "saml_organization");
-
     /** The protocol a client has when none is written. */
     private static final String DEFAULT_PROTOCOL = "openid-connect";
 
@@ -247,6 +244,7 @@ final class RealmExtraction {
             }
         }
         if (document.get("clients") instanceof ArrayNode clients) {
+            Map<String, String> protocols = scopeProtocols(document.get("clientScopes"));
             clients.forEach(client -> {
                 if (!(client instanceof ObjectNode object)) {
                     return;
@@ -254,26 +252,52 @@ final class RealmExtraction {
                 if (DEFAULT_PROTOCOL.equals(object.path("protocol").asText(null))) {
                     object.remove("protocol");
                 }
-                withoutRealmScopes(object, "defaultClientScopes", document.get("defaultDefaultClientScopes"));
-                withoutRealmScopes(object, "optionalClientScopes", document.get("defaultOptionalClientScopes"));
+                withoutRealmScopes(
+                        object, "defaultClientScopes", document.get("defaultDefaultClientScopes"), protocols);
+                withoutRealmScopes(
+                        object, "optionalClientScopes", document.get("defaultOptionalClientScopes"), protocols);
             });
         }
     }
 
+    /** The protocol of each client scope of the realm, by name; null when the document lists no client scope. */
+    private static Map<String, String> scopeProtocols(final JsonNode clientScopes) {
+        if (!(clientScopes instanceof ArrayNode scopes)) {
+            return null;
+        }
+        Map<String, String> protocols = new HashMap<>();
+        scopes.forEach(scope -> {
+            if (scope.hasNonNull("name")) {
+                protocols.put(scope.get("name").asText(), scope.path("protocol").asText(DEFAULT_PROTOCOL));
+            }
+        });
+        return protocols;
+    }
+
     /**
-     * Leaves out the scopes a client has when they are the default scopes the realm writes: Keycloak gives them to every
-     * client created without scopes, so a client of a hardened realm does not differ from its files for them.
+     * Leaves out the scopes a client has when they are the default scopes the realm writes for the protocol of the
+     * client: Keycloak gives them to every client created without scopes, so a client of a hardened realm does not
+     * differ from its files for them. A scope without protocol is an OpenID Connect one.
+     *
+     * @param protocols the protocol of each client scope of the realm, null when unknown (every realm scope counts)
      */
-    private static void withoutRealmScopes(final ObjectNode client, final String key, final JsonNode realmScopes) {
+    private static void withoutRealmScopes(
+            final ObjectNode client,
+            final String key,
+            final JsonNode realmScopes,
+            final Map<String, String> protocols) {
         if (client.get(key) instanceof ArrayNode scopes && realmScopes instanceof ArrayNode defaults) {
+            String protocol = client.path("protocol").asText(DEFAULT_PROTOCOL);
             Set<String> own = new HashSet<>();
             scopes.forEach(scope -> own.add(scope.asText()));
             Set<String> fromRealm = new HashSet<>();
-            defaults.forEach(scope -> fromRealm.add(scope.asText()));
-            Set<String> forOpenId = new HashSet<>(fromRealm);
-            forOpenId.removeAll(SAML_SCOPES);
-            boolean openId = client.path("protocol").isMissingNode();
-            if (own.equals(fromRealm) || openId && own.equals(forOpenId)) {
+            defaults.forEach(scope -> {
+                String name = scope.asText();
+                if (protocols == null || protocol.equals(protocols.getOrDefault(name, DEFAULT_PROTOCOL))) {
+                    fromRealm.add(name);
+                }
+            });
+            if (own.equals(fromRealm)) {
                 client.remove(key);
             }
         }

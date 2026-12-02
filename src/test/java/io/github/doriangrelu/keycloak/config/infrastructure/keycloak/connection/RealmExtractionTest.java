@@ -297,6 +297,7 @@ class RealmExtractionTest {
     @Test
     void anOpenIdClientDoesNotHaveTheSamlScopesOfTheRealmDefaults() throws Exception {
         ObjectNode document = (ObjectNode) JSON.readTree("{\"realm\":\"demo\","
+                + "\"clientScopes\":[{\"name\":\"role_list\",\"protocol\":\"saml\"},{\"name\":\"profile\"}],"
                 + "\"defaultDefaultClientScopes\":[\"role_list\",\"profile\"],"
                 + "\"clients\":[{\"clientId\":\"web\",\"defaultClientScopes\":[\"profile\"]},"
                 + "{\"clientId\":\"saml\",\"protocol\":\"saml\",\"defaultClientScopes\":[\"profile\"]}]}");
@@ -305,5 +306,34 @@ class RealmExtractionTest {
 
         assertThat(document.at("/clients/0").toString()).isEqualTo("{\"clientId\":\"web\"}");
         assertThat(document.at("/clients/1/defaultClientScopes").toString()).isEqualTo("[\"profile\"]");
+    }
+
+    @Test
+    void aSamlClientDoesNotHaveTheOpenIdScopesOfTheRealmDefaults() throws Exception {
+        ObjectNode document = (ObjectNode) JSON.readTree("{\"realm\":\"demo\","
+                + "\"clientScopes\":[{\"name\":\"role_list\",\"protocol\":\"saml\"},"
+                + "{\"name\":\"saml_organization\",\"protocol\":\"saml\"},"
+                + "{\"name\":\"profile\",\"protocol\":\"openid-connect\"}],"
+                + "\"defaultDefaultClientScopes\":[\"role_list\",\"saml_organization\",\"profile\"],"
+                + "\"clients\":[{\"clientId\":\"saml\",\"protocol\":\"saml\","
+                + "\"defaultClientScopes\":[\"saml_organization\",\"role_list\"]},"
+                + "{\"clientId\":\"changed\",\"protocol\":\"saml\",\"defaultClientScopes\":[\"role_list\"]}]}");
+
+        RealmExtraction.withoutReferenceDefaults(document, Map.of());
+
+        assertThat(document.at("/clients/0").toString()).isEqualTo("{\"clientId\":\"saml\",\"protocol\":\"saml\"}");
+        assertThat(document.at("/clients/1/defaultClientScopes").toString()).isEqualTo("[\"role_list\"]");
+    }
+
+    @Test
+    void aCustomSamlDefaultScopeDoesNotBringTheDifferenceBackForAnOpenIdClient() throws Exception {
+        ObjectNode document = (ObjectNode) JSON.readTree("{\"realm\":\"demo\","
+                + "\"clientScopes\":[{\"name\":\"custom_saml\",\"protocol\":\"saml\"},{\"name\":\"profile\"}],"
+                + "\"defaultDefaultClientScopes\":[\"custom_saml\",\"profile\"],"
+                + "\"clients\":[{\"clientId\":\"web\",\"defaultClientScopes\":[\"profile\"]}]}");
+
+        RealmExtraction.withoutReferenceDefaults(document, Map.of());
+
+        assertThat(document.at("/clients/0").toString()).isEqualTo("{\"clientId\":\"web\"}");
     }
 }
