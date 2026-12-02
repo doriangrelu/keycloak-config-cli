@@ -99,7 +99,7 @@ The full documentation is in [`documentation/`](documentation/README.md).
 
 | Topic | Pages |
 |---|---|
-| Getting started | [Installation](documentation/getting-started/installation.md), [Quick start](documentation/getting-started/quick-start.md), [Configuration properties](documentation/getting-started/configuration.md), [Migrating to 7.0.0](documentation/getting-started/migration-7.md) |
+| Getting started | [Installation](documentation/getting-started/installation.md), [Quick start](documentation/getting-started/quick-start.md), [Usage guide](documentation/getting-started/usage-guide.md), [Configuration properties](documentation/getting-started/configuration.md), [Migrating to 7.0.0](documentation/getting-started/migration-7.md) |
 | Concepts | [Overview](documentation/concepts/overview.md), [Managed resources](documentation/concepts/managed-resources.md), [Operations and import process](documentation/concepts/import-modes.md) |
 | Resource types | [Realms](documentation/configuration/realms.md), [Clients](documentation/configuration/clients.md), [Client scopes](documentation/configuration/client-scopes.md), [Roles](documentation/configuration/roles.md), [Groups](documentation/configuration/groups.md), [Users](documentation/configuration/users.md), [Authentication flows](documentation/configuration/authentication-flows.md), [Identity providers](documentation/configuration/identity-providers.md) |
 | Advanced | [Dry run](documentation/advanced/dry-run.md), [Normalization](documentation/advanced/normalization.md), [Protected resources](documentation/advanced/protected-resources.md), [Templating with Mustache](documentation/advanced/templating.md) |

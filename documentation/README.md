@@ -7,6 +7,7 @@ Welcome to the **Keycloak Config CLI** documentation. This tool enables you to i
 ### Getting Started
 - [Installation](getting-started/installation.md)
 - [Quick Start](getting-started/quick-start.md)
+- [Usage Guide](getting-started/usage-guide.md): how to do each task, journey by journey
 - [Configuration Properties](getting-started/configuration.md)
 - [Migrating to 7.0.0](getting-started/migration-7.md)
 
