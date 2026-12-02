@@ -56,7 +56,8 @@ public class ImportCommandConfiguration {
                 properties.getFiles().getExcludes(),
                 properties.getFiles().isIncludeHiddenFiles());
         Optional<MustacheTemplates> templates = properties.getMustache().isEnabled()
-                ? Optional.of(new MustacheTemplates(properties.getMustache().getVariables()))
+                ? Optional.of(new MustacheTemplates(
+                        properties.getMustache().getVariables(), name -> Optional.ofNullable(System.getenv(name))))
                 : Optional.empty();
         return new ImportFileReader(locations, templates);
     }

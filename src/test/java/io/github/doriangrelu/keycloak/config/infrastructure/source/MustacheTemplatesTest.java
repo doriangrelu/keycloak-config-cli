@@ -27,6 +27,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.doriangrelu.keycloak.config.application.importation.InvalidImportException;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -69,6 +70,69 @@ class MustacheTemplatesTest {
                 .hasMessageContaining("'clientSecret'")
                 .hasMessageContaining("'realm.json'")
                 .hasMessageContaining("line 2");
+    }
+
+    private static MustacheTemplates withEnvironment(final Map<String, String> given, final Map<String, String> env) {
+        return new MustacheTemplates(given, name -> Optional.ofNullable(env.get(name)));
+    }
+
+    @Test
+    void aCamelCaseVariableComesFromTheEnvironment() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_shopSecret", "s3\"x"));
+        assertThat(t.render("realm.json", "\"{{shopSecret}}\"")).isEqualTo("\"s3\\\"x\"");
+    }
+
+    @Test
+    void aGivenVariableWinsOverTheEnvironment() {
+        MustacheTemplates t = withEnvironment(Map.of("host", "given"), Map.of("KCC_VAR_host", "env"));
+        assertThat(t.render("realm.json", "{{host}}")).isEqualTo("given");
+    }
+
+    @Test
+    void theEnvironmentWinsOverTheDefault() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_host", "env"));
+        assertThat(t.render("realm.json", "{{host:fallback}}")).isEqualTo("env");
+    }
+
+    @Test
+    void theDefaultAppliesWithoutEnvironment() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of());
+        assertThat(t.render("realm.json", "{{host:fallback}}")).isEqualTo("fallback");
+    }
+
+    @Test
+    void onlyPrefixedVariablesAreRead() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("HOME", "/root"));
+        assertThatThrownBy(() -> t.render("realm.json", "{{HOME}}")).isInstanceOf(InvalidImportException.class);
+    }
+
+    @Test
+    void theNameKeepsItsCase() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_shopsecret", "x"));
+        assertThatThrownBy(() -> t.render("realm.json", "{{shopSecret}}")).isInstanceOf(InvalidImportException.class);
+    }
+
+    @Test
+    void anEmptyEnvironmentValueIsAValue() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_host", ""));
+        assertThat(t.render("realm.json", "[{{host:fallback}}]")).isEqualTo("[]");
+    }
+
+    @Test
+    void theMissingVariableMessageNamesKccVar() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_other", "topsecret"));
+        assertThatThrownBy(() -> t.render("realm.json", "a\n{{shopSecret}}"))
+                .isInstanceOf(InvalidImportException.class)
+                .hasMessage("Undefined variable 'shopSecret' in file 'realm.json' at line 2: set"
+                        + " import.mustache.variables.shopSecret or KCC_VAR_shopSecret, or give it a default value"
+                        + " with {{shopSecret:default}}");
+    }
+
+    @Test
+    void withoutEnvironmentNothingChanges() {
+        assertThatThrownBy(() -> this.templates.render("realm.json", "{{HOME}}"))
+                .isInstanceOf(InvalidImportException.class);
+        assertThat(this.templates.render("realm.json", "{{realm}}")).isEqualTo("demo");
     }
 
     @Test

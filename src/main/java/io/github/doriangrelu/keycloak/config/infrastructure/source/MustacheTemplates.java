@@ -25,6 +25,8 @@ import com.samskivert.mustache.MustacheException;
 import io.github.doriangrelu.keycloak.config.application.importation.InvalidImportException;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Renders the import files as Mustache templates (ADR-007), the only template engine of keycloak-config-cli.
@@ -32,7 +34,8 @@ import java.util.Objects;
  * <ul>
  *   <li>{@code {{name}}} is the value of {@code import.mustache.variables.name}, and {@code {{name:default}}} falls back
  *       to {@code default}. A variable that is neither defined nor given a default fails the import: an empty secret
- *       or redirect URI is worse than an error.
+ *       or redirect URI is worse than an error. When it is not given, the environment
+ *       variable {@code KCC_VAR_name} (the name as written) is read before the default value.
  *   <li>Values are escaped as the content of a double-quoted string, which is the same in JSON and in YAML: a quote,
  *       a backslash or a line break neither breaks the file nor changes its meaning. HTML is not escaped.
  *   <li>{@code {{{name}}}} inserts the value as it is, to inject a number, a boolean or a whole JSON or YAML fragment.
@@ -43,9 +46,20 @@ public final class MustacheTemplates {
     private static final Mustache.Compiler COMPILER = Mustache.compiler().withEscaper(MustacheTemplates::escape);
 
     private final Map<String, String> variables;
+    private final Function<String, Optional<String>> environment;
 
+    /** Templates without environment: only the given variables and the default values. */
     public MustacheTemplates(final Map<String, String> variables) {
+        this(variables, name -> Optional.empty());
+    }
+
+    /**
+     * @param environment looks an environment variable up by its full name; only {@code KCC_VAR_<name>} is asked for
+     */
+    public MustacheTemplates(
+            final Map<String, String> variables, final Function<String, Optional<String>> environment) {
         this.variables = Map.copyOf(Objects.requireNonNull(variables, "variables"));
+        this.environment = Objects.requireNonNull(environment, "environment");
     }
 
     /**
@@ -54,11 +68,11 @@ public final class MustacheTemplates {
      */
     public String render(final String file, final String content) {
         try {
-            return COMPILER.compile(content).execute(new MustacheContextWithDefaults(this.variables));
+            return COMPILER.compile(content).execute(new MustacheContextWithDefaults(this.variables, this.environment));
         } catch (MustacheException.Context e) {
             throw new InvalidImportException(
-                    "Undefined variable '%s' in file '%s' at line %d: set import.mustache.variables.%s, or give it a default value with {{%s:default}}"
-                            .formatted(e.key, file, e.lineNo, e.key, e.key),
+                    "Undefined variable '%s' in file '%s' at line %d: set import.mustache.variables.%s or KCC_VAR_%s, or give it a default value with {{%s:default}}"
+                            .formatted(e.key, file, e.lineNo, e.key, e.key, e.key),
                     e);
         } catch (MustacheException e) {
             throw new InvalidImportException("Invalid template in file '%s': %s".formatted(file, e.getMessage()), e);

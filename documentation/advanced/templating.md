@@ -10,6 +10,7 @@ Mustache is the only template engine of keycloak-config-cli. The former `$(...)`
 |----------|---------------------|---------|-------------|
 | `import.mustache.enabled` | `IMPORT_MUSTACHE_ENABLED` | `false` | Render the import files as Mustache templates |
 | `import.mustache.variables.<name>` | `IMPORT_MUSTACHE_VARIABLES_<NAME>` | - | Value of the variable `{{name}}` |
+| - | `KCC_VAR_<name>` | - | Value of the variable `{{name}}` when `import.mustache.variables.<name>` is not given; the name keeps its case |
 
 Templating is **disabled by default**: existing files may contain `{{`, for example in message bundles or themes, and must not be interpreted unless you ask for it.
 
@@ -58,6 +59,20 @@ java -jar keycloak-config-cli.jar \
 
 > **Note**: In a shell, quote `${CLIENT_SECRET}` with single quotes to let Spring resolve it, or leave it unquoted to let the shell expand it. Both give the same value.
 
+### `KCC_VAR_<name>` environment variables
+
+A variable that is not given as `import.mustache.variables.<name>` is read from the environment variable `KCC_VAR_<name>`. The name is the one written in the placeholder, capitals included: `KCC_VAR_shopSecret` sets `{{shopSecret}}`, while `KCC_VAR_shopsecret` does not. This is the way to pass a camelCase variable, a secret for instance, from the environment (the `IMPORT_MUSTACHE_VARIABLES_<NAME>` form binds the name in lower case). The interactive shell reads the same variables.
+
+The order is: `import.mustache.variables.<name>` (arguments, configuration file, `IMPORT_MUSTACHE_VARIABLES_*`), then `KCC_VAR_<name>`, then the default value `{{name:default}}`. An empty value (`KCC_VAR_name=`) is a value. No other environment variable is read: `{{HOME}}` stays undefined. Without `import.mustache.enabled=true`, nothing is read.
+
+In a CI job:
+
+```yaml
+env:
+  IMPORT_MUSTACHE_ENABLED: "true"
+  KCC_VAR_shopSecret: ${{ secrets.SHOP_SECRET }}
+```
+
 The variables are resolved where keycloak-config-cli runs, not in Keycloak.
 
 ## Using variables
@@ -79,7 +94,7 @@ The default value is everything after the first colon: it may contain colons, do
 A variable that is neither defined nor given a default **fails the import**, with exit code `2` (invalid configuration, see [Exit Codes](../reference/exit-codes.md)). The message names the variable, the file and the line:
 
 ```
-Undefined variable 'secret' in file 'realm.json' at line 12: set import.mustache.variables.secret, or give it a default value with {{secret:default}}
+Undefined variable 'secret' in file 'realm.json' at line 12: set import.mustache.variables.secret or KCC_VAR_secret, or give it a default value with {{secret:default}}
 ```
 
 An undefined variable is never replaced by an empty value: an empty secret or redirect URI is worse than an error.

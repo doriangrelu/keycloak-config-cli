@@ -135,17 +135,20 @@ clients:
 - Templating is off by default: turn it on with `import.mustache.enabled=true`. Without it, `{{shopApiSecret}}` is sent to Keycloak as it is.
 - A variable with neither a value nor a default fails the run with exit code `2`, before anything is changed. A placeholder in a YAML comment counts too.
 
-Give the values as `import.mustache.variables.<name>`:
+Give the values as `import.mustache.variables.<name>`, or, for a secret, as an environment variable `KCC_VAR_<name>`:
 
 ```bash
+export KCC_VAR_shopApiSecret="$SHOP_API_SECRET"   # the name as written in the placeholder, case included
+
 java -jar keycloak-config-cli.jar \
   --import.files.locations='./realms/shop/*' \
   --import.mustache.enabled=true \
-  --import.mustache.variables.shopUrl=https://shop.example.org \
-  --import.mustache.variables.shopApiSecret='${SHOP_API_SECRET}'
+  --import.mustache.variables.shopUrl=https://shop.example.org
 ```
 
-**Secrets come from the environment, never from the files.** The value `'${SHOP_API_SECRET}'`, in single quotes, is resolved by Spring from the environment variable `SHOP_API_SECRET`, so the secret appears neither in the files nor in the command line. Avoid `IMPORT_MUSTACHE_VARIABLES_<NAME>` for a name with capitals: an environment variable binds the name in lower case, so `IMPORT_MUSTACHE_VARIABLES_SHOPAPISECRET` sets `{{shopapisecret}}`, not `{{shopApiSecret}}`.
+**Secrets come from the environment, never from the files.** `KCC_VAR_shopApiSecret` gives `{{shopApiSecret}}` its value, so the secret appears neither in the files nor in the command line. The name after `KCC_VAR_` is the name of the placeholder, with the same capitals (`KCC_VAR_shopapisecret` does not set `{{shopApiSecret}}`), and no other environment variable is read. A value given as `import.mustache.variables.<name>` wins over `KCC_VAR_<name>`, which wins over the default value of the placeholder.
+
+Alternative: `--import.mustache.variables.shopApiSecret='${SHOP_API_SECRET}'`, in single quotes, is resolved by Spring from the environment variable `SHOP_API_SECRET`, which lets you choose its name. Avoid `IMPORT_MUSTACHE_VARIABLES_<NAME>` for a name with capitals: an environment variable binds the name in lower case, so `IMPORT_MUSTACHE_VARIABLES_SHOPAPISECRET` sets `{{shopapisecret}}`, not `{{shopApiSecret}}`.
 
 In a CI pipeline, store the secrets in the secret store of the tool, per environment, and expose them as environment variables of the job. The dry run report and the logs never show a value.
 
@@ -176,7 +179,7 @@ jobs:
       KEYCLOAK_GRANTTYPE: client_credentials
       KEYCLOAK_CLIENTID: keycloak-config-cli
       KEYCLOAK_CLIENTSECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
-      SHOP_API_SECRET: ${{ secrets.SHOP_API_SECRET }}
+      KCC_VAR_shopApiSecret: ${{ secrets.SHOP_API_SECRET }}
       IMPORT_FILES_LOCATIONS: ./realms/shop/*
       IMPORT_MUSTACHE_ENABLED: "true"
     steps:
@@ -191,7 +194,6 @@ jobs:
         run: |
           set +e
           java -jar keycloak-config-cli.jar \
-            --import.mustache.variables.shopApiSecret='${SHOP_API_SECRET}' \
             --import.dry-run=true --import.dry-run-report-file=dry-run.txt
           status=$?
           cat dry-run.txt >> "$GITHUB_STEP_SUMMARY"
@@ -199,8 +201,7 @@ jobs:
       - name: Import
         if: github.event_name == 'push'
         run: |
-          java -jar keycloak-config-cli.jar \
-            --import.mustache.variables.shopApiSecret='${SHOP_API_SECRET}'
+          java -jar keycloak-config-cli.jar
 ```
 
 For production, repeat the job with `environment: production`, after the qualification job (`needs:`), and protect that environment with a manual approval if your tool offers one. The `client_credentials` grant logs in with a client of the login realm (`keycloak.login-realm`, `master` by default) whose service account has the admin rights the import needs; `keycloak.user` and `keycloak.password` work too, with the default `password` grant. When Keycloak may still be starting, add `KEYCLOAK_AVAILABILITYCHECK_ENABLED=true`: the tool waits for it, up to `keycloak.availability-check.timeout` (`120s`).
@@ -404,7 +405,7 @@ The log says why a run failed, for example `Import failed (KEYCLOAK_UNAVAILABLE)
 | Symptom | Cause and fix |
 |---|---|
 | Exit `2`, the log names an unbound property at startup | An unknown `import.*` or `keycloak.*` property, often an option removed in 7.0.0 (`import.managed.*`, `import.parallel`, `import.var-substitution.*` ...) or a typo. Remove it; see [Migrating to 7.0.0](migration-7.md) |
-| Exit `2`, `Undefined variable 'x' in file '...' at line n` | Give `--import.mustache.variables.x=...`, or a default `{{x:default}}`. Check the case of the name (see [journey 3](#3-variables-and-secrets)) |
+| Exit `2`, `Undefined variable 'x' in file '...' at line n` | Give `--import.mustache.variables.x=...` or `KCC_VAR_x`, or a default `{{x:default}}`. Check the case of the name (see [journey 3](#3-variables-and-secrets)) |
 | Exit `2`, `No files matching '...'` | `import.files.locations` matches nothing: check the path and quote the pattern |
 | Exit `2`, other messages | An invalid import file, or a reference to something that does not exist (a group giving an undefined role ...). The message names it |
 | Exit `3` | Keycloak cannot be reached or answers too slowly: check `keycloak.url` (with its web context), the network or `keycloak.http-proxy`; raise `keycloak.read-timeout`; add `keycloak.availability-check.enabled=true` when Keycloak is starting. Retry |
