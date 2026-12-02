@@ -1,1 +1,10 @@
 realm: clean
+bruteForceProtected: true
+failureFactor: 5
+passwordPolicy: length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername(undefined) and notEmail(undefined) and passwordHistory(3)
+revokeRefreshToken: true
+offlineSessionMaxLifespanEnabled: true
+eventsEnabled: true
+adminEventsEnabled: true
+defaultDefaultClientScopes: [role_list, saml_organization, profile, email, roles, acr, basic]
+defaultOptionalClientScopes: [address, phone, microprofile-jwt, organization]
