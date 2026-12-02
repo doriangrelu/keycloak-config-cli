@@ -283,6 +283,19 @@ public final class RuleFileReader {
                 }
                 yield List.of(scalar(operand, what));
             }
+            case AT_MOST, AT_LEAST -> {
+                if (operand instanceof List) {
+                    throw new InvalidRulesException(what + " takes one integer, not a list");
+                }
+                if (operand == null) {
+                    throw new InvalidRulesException(what + " needs an integer");
+                }
+                String limit = scalar(operand, what);
+                if (Check.integer(limit).isEmpty()) {
+                    throw new InvalidRulesException(what + " needs an integer, not '" + limit + "'");
+                }
+                yield List.of(limit);
+            }
             case MATCHES, NONE_MATCHES -> {
                 if (operand instanceof List) {
                     throw new InvalidRulesException(what + " takes one pattern, not a list");

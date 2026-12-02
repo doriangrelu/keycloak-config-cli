@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.domain.definition.rules;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,26 +31,44 @@ import java.util.regex.PatternSyntaxException;
 
 /**
  * A test on the value of a key of an element (ADR-009). The pattern of matches and none-matches is compiled when the
- * check is built.
+ * check is built, and the integer limit of at-most and at-least is read then (exact comparison, no overflow).
  *
  * @param key the key tested
  * @param operator the operator
- * @param operands one for equals, matches and none-matches; a list for one-of and not-one-of; none for present and
+ * @param operands one for equals, matches, none-matches, at-most and at-least; a list for one-of and not-one-of; none for present and
  *     absent
  */
 public record Check(KeyPath key, Operator operator, List<String> operands) {
 
+    private static final Pattern INTEGER = Pattern.compile("-?[0-9]+");
     private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
 
     public Check {
         operands = List.copyOf(operands);
         validate(operator, operands);
         pattern(operator, operands);
+        limit(operator, operands);
+    }
+
+    /** The integer written in a text (optionally negative), empty when the text is not one. */
+    public static Optional<BigInteger> integer(final String text) {
+        return INTEGER.matcher(text).matches() ? Optional.of(new BigInteger(text)) : Optional.empty();
+    }
+
+    /** The limit of at-most and at-least; refused when it is not an integer. */
+    private static Optional<BigInteger> limit(final Operator operator, final List<String> operands) {
+        if (operator != Operator.AT_MOST && operator != Operator.AT_LEAST) {
+            return Optional.empty();
+        }
+        String text = operands.get(0);
+        return Optional.of(integer(text)
+                .orElseThrow(() ->
+                        new InvalidRulesException("The limit '" + text + "' of '" + operator + "' is not an integer")));
     }
 
     private static void validate(final Operator operator, final List<String> operands) {
         boolean valid = switch (operator) {
-            case EQUALS, MATCHES, NONE_MATCHES -> operands.size() == 1;
+            case EQUALS, MATCHES, NONE_MATCHES, AT_MOST, AT_LEAST -> operands.size() == 1;
             case ONE_OF, NOT_ONE_OF -> !operands.isEmpty();
             case PRESENT, ABSENT -> operands.isEmpty();
         };
@@ -111,13 +130,24 @@ public record Check(KeyPath key, Operator operator, List<String> operands) {
     private Outcome items(final List<TemplatedValue> values) {
         boolean templated = false;
         for (TemplatedValue value : values) {
-            if (value.isTemplated()) {
+            if (value.isTemplated() || (isNumeric() && integer(value.raw()).isEmpty())) {
                 templated = true;
             } else if (!itemPasses(value.raw())) {
                 return Outcome.FAILED;
             }
         }
         return templated ? Outcome.UNVERIFIABLE : Outcome.PASSED;
+    }
+
+    /** Only an integer value can be judged: the other texts are handled before, see {@link #items}. */
+    private boolean numericPasses(final String text) {
+        BigInteger value = integer(text).orElseThrow();
+        int comparison = value.compareTo(limit(this.operator, this.operands).orElseThrow());
+        return this.operator == Operator.AT_MOST ? comparison <= 0 : comparison >= 0;
+    }
+
+    private boolean isNumeric() {
+        return this.operator == Operator.AT_MOST || this.operator == Operator.AT_LEAST;
     }
 
     private boolean itemPasses(final String text) {
@@ -134,6 +164,7 @@ public record Check(KeyPath key, Operator operator, List<String> operands) {
                         .orElseThrow()
                         .matcher(text)
                         .matches();
+            case AT_MOST, AT_LEAST -> numericPasses(text);
             default -> throw new IllegalStateException("Not an item operator: " + this.operator);
         };
     }

@@ -32,7 +32,9 @@ public enum Operator {
     MATCHES,
     NONE_MATCHES,
     PRESENT,
-    ABSENT;
+    ABSENT,
+    AT_MOST,
+    AT_LEAST;
 
     public static Optional<Operator> named(final String name) {
         return Arrays.stream(values())

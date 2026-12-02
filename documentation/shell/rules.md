@@ -119,6 +119,18 @@ rules:
         none-matches: '.*\s.*'
     message: "A group name has no space."
 
+  # A numeric limit: the value is compared as an integer (seconds here).
+  - id: realm.access-token-lifespan
+    element: realm
+    when:
+      checks:
+        - key: accessTokenLifespan
+          present: true
+    checks:
+      - key: accessTokenLifespan
+        at-most: 300
+    message: "Keep the access tokens of the realm below 300 seconds."
+
   # A rule on the realm itself.
   - id: realm.ssl-required
     element: realm
@@ -166,11 +178,14 @@ A check has a `key` and exactly one operator.
 | `not-one-of: [a, b]` | is not in the set | no item is in the set |
 | `matches: 'regex'` | matches the pattern | every item matches |
 | `none-matches: 'regex'` | does not match | no item matches |
+| `at-most: n` | is an integer lower than or equal to `n` | every item passes |
+| `at-least: n` | is an integer greater than or equal to `n` | every item passes |
 | `present` | the key is present | same |
 | `absent` | the key is absent | same |
 
 - Patterns are Java regular expressions applied to the whole value.
 - Values are compared as text: `true`, `S256` and `3600`, and the YAML `true` and `"true"` are equal.
+- `at-most` and `at-least` take one integer, possibly negative, written as a number or as a text (`at-most: 300` or `at-most: "300"`). Any other operand (`abc`, `3.5`, a list, nothing) refuses the file. The value is compared as an integer: `300` passes `at-most: 300`, `301` does not. A value that is not an integer (`5m`, `3.5`) is not verifiable.
 - `present` and `absent` take no value; `present: true` is accepted.
 - An empty text or an empty list is a present key. `null` is an absent key.
 
@@ -178,10 +193,10 @@ A check has a `key` and exactly one operator.
 
 | Operator | When the key is absent |
 |----------|------------------------|
-| `equals`, `one-of`, `matches`, `present` | false |
+| `equals`, `one-of`, `matches`, `at-most`, `at-least`, `present` | false |
 | `not-one-of`, `none-matches`, `absent` | true |
 
-The same applies to the conditions of `when`. For the five flow keys of a client the value is never absent: it is the effective one, Keycloak's default when the file does not write it. For the other keys Keycloak's default is not known, so write the check with this in mind: a check `equals: S256` on a key the file does not write is false, which is why the rule above also sets the default.
+A rule that must judge a key only when the file writes it puts `present` in its `when`. The same applies to the conditions of `when`. For the five flow keys of a client the value is never absent: it is the effective one, Keycloak's default when the file does not write it. For the other keys Keycloak's default is not known, so write the check with this in mind: a check `equals: S256` on a key the file does not write is false, which is why the rule above also sets the default.
 
 ### Values that cannot be verified
 

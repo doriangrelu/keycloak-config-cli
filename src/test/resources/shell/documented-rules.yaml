@@ -83,6 +83,18 @@ rules:
         none-matches: '.*\s.*'
     message: "A group name has no space."
 
+  # A numeric limit: the value is compared as an integer (seconds here).
+  - id: realm.access-token-lifespan
+    element: realm
+    when:
+      checks:
+        - key: accessTokenLifespan
+          present: true
+    checks:
+      - key: accessTokenLifespan
+        at-most: 300
+    message: "Keep the access tokens of the realm below 300 seconds."
+
   # A rule on the realm itself.
   - id: realm.ssl-required
     element: realm

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Rules of the shell: the `at-most` and `at-least` operators compare a value with an integer limit (`at-most: 300`), for numeric settings such as token lifespans. A value that is not an integer, or holds a placeholder, is not verifiable; a missing key fails the check. See [Operators](documentation/shell/rules.md#operators).
+
 ## [7.0.0-rc.1] - 2026-12-02
 
 First release candidate of 7.0.0.

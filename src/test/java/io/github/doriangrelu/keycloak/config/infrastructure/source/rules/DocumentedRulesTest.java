@@ -47,7 +47,7 @@ class DocumentedRulesTest {
         List<Rule> rules = RuleFileReader.rules(RULES.toString(), read(RULES));
 
         assertThat(rules).extracting(Rule::id).contains("client.spa.pkce-s256", "role.realm-role.not-admin");
-        assertThat(rules).hasSize(9);
+        assertThat(rules).hasSize(10);
     }
 
     @Test

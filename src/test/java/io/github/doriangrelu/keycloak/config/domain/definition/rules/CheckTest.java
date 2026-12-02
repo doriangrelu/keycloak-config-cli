@@ -220,4 +220,74 @@ class CheckTest {
         assertThat(RuleElement.GROUP.identifierKey()).hasToString("path");
         assertThat(RuleElement.REALM.identifierKey()).hasToString("realm");
     }
+
+    @Test
+    void atMostPassesAtTheLimit() {
+        Check check = check(Operator.AT_MOST, "300");
+        assertThat(check.evaluate(scalar("300"))).isEqualTo(Outcome.PASSED);
+        assertThat(check.evaluate(scalar("299"))).isEqualTo(Outcome.PASSED);
+    }
+
+    @Test
+    void atMostFailsAboveTheLimit() {
+        assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("301"))).isEqualTo(Outcome.FAILED);
+    }
+
+    @Test
+    void atLeastPassesAtTheLimit() {
+        Check check = check(Operator.AT_LEAST, "8");
+        assertThat(check.evaluate(scalar("8"))).isEqualTo(Outcome.PASSED);
+        assertThat(check.evaluate(scalar("9"))).isEqualTo(Outcome.PASSED);
+    }
+
+    @Test
+    void atLeastFailsBelowTheLimit() {
+        assertThat(check(Operator.AT_LEAST, "8").evaluate(scalar("7"))).isEqualTo(Outcome.FAILED);
+    }
+
+    @Test
+    void aNegativeLimitIsAllowed() {
+        assertThat(check(Operator.AT_LEAST, "-1").evaluate(scalar("-1"))).isEqualTo(Outcome.PASSED);
+        assertThat(check(Operator.AT_MOST, "-1").evaluate(scalar("0"))).isEqualTo(Outcome.FAILED);
+    }
+
+    @Test
+    void aNonIntegerValueIsUnverifiable() {
+        assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("5m"))).isEqualTo(Outcome.UNVERIFIABLE);
+        assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("3.5"))).isEqualTo(Outcome.UNVERIFIABLE);
+        assertThat(check(Operator.AT_LEAST, "1").evaluate(scalar("abc"))).isEqualTo(Outcome.UNVERIFIABLE);
+    }
+
+    @Test
+    void aTemplatedValueIsUnverifiable() {
+        assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("{{ttl}}"))).isEqualTo(Outcome.UNVERIFIABLE);
+    }
+
+    @Test
+    void everyItemOfAListMustPass() {
+        Check check = check(Operator.AT_MOST, "10");
+        assertThat(check.evaluate(listed("1", "10"))).isEqualTo(Outcome.PASSED);
+        assertThat(check.evaluate(listed("1", "11"))).isEqualTo(Outcome.FAILED);
+    }
+
+    @Test
+    void anAbsentKeyFails() {
+        assertThat(check(Operator.AT_MOST, "300").evaluate(ElementKeys.empty())).isEqualTo(Outcome.FAILED);
+        assertThat(check(Operator.AT_LEAST, "1").evaluate(ElementKeys.empty())).isEqualTo(Outcome.FAILED);
+    }
+
+    @Test
+    void anObjectKeyIsUnverifiableForANumericOperator() {
+        assertThat(check(Operator.AT_MOST, "300").evaluate(shapeless())).isEqualTo(Outcome.UNVERIFIABLE);
+    }
+
+    @Test
+    void aNonIntegerOperandIsRefused() {
+        assertThatThrownBy(() -> check(Operator.AT_MOST, "abc"))
+                .isInstanceOf(InvalidRulesException.class)
+                .hasMessageContaining("abc");
+        assertThatThrownBy(() -> check(Operator.AT_LEAST, "3.5")).isInstanceOf(InvalidRulesException.class);
+        assertThatThrownBy(() -> check(Operator.AT_MOST)).isInstanceOf(InvalidRulesException.class);
+        assertThatThrownBy(() -> check(Operator.AT_MOST, "1", "2")).isInstanceOf(InvalidRulesException.class);
+    }
 }

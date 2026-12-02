@@ -25,19 +25,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.BuiltIns;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Check;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.DeclarativeRule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Disablement;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.InvalidRulesException;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Operator;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.OrganisationRules;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Outcome;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.RealmContext;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Rule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -461,5 +466,75 @@ class RuleFileReaderTest {
         assertThatThrownBy(files::organisation)
                 .isInstanceOf(InvalidRulesException.class)
                 .hasMessageContaining("missing.yaml");
+    }
+
+    @Test
+    void atMostIsRead() {
+        List<Rule> rules = RuleFileReader.rules(FILE, """
+                rules:
+                  - id: realm.x
+                    element: realm
+                    checks:
+                      - key: accessTokenLifespan
+                        at-most: 300
+                      - key: failureFactor
+                        at-least: "-2"
+                    message: "x"
+                """);
+
+        List<Check> checks = ((DeclarativeRule) only(rules)).checks();
+        assertThat(checks.get(0).operator()).isEqualTo(Operator.AT_MOST);
+        assertThat(checks.get(0).operands()).containsExactly("300");
+        assertThat(checks.get(1).operator()).isEqualTo(Operator.AT_LEAST);
+        assertThat(checks.get(1).operands()).containsExactly("-2");
+    }
+
+    @Test
+    void anInvalidAtMostOperandIsRefused() {
+        for (String operand : List.of("abc", "[1, 2]", "", "3.5")) {
+            refused("""
+                    rules:
+                      - id: realm.x
+                        element: realm
+                        checks:
+                          - key: accessTokenLifespan
+                            at-most: %s
+                        message: "x"
+                    """.formatted(operand), "rule 'realm.x'", "at-most", "accessTokenLifespan");
+        }
+        refused("""
+                rules:
+                  - id: realm.x
+                    element: realm
+                    checks:
+                      - key: accessTokenLifespan
+                        at-least: abc
+                    message: "x"
+                """, "rule 'realm.x'", "at-least", "accessTokenLifespan", "abc");
+    }
+
+    @Test
+    void aWhenPresentConditionSkipsAnAbsentKey() {
+        DeclarativeRule rule = (DeclarativeRule) only(RuleFileReader.rules(FILE, """
+                rules:
+                  - id: realm.x
+                    element: realm
+                    when:
+                      checks:
+                        - key: accessTokenLifespan
+                          present: true
+                    checks:
+                      - key: accessTokenLifespan
+                        at-most: 300
+                    message: "x"
+                """));
+        RealmContext context = new RealmContext(null, Optional.empty(), BuiltIns.none());
+        ElementKeys written = new ElementKeys(
+                Map.of(KeyPath.parse("accessTokenLifespan"), new KeyValue.Scalar(TemplatedValue.of("301"))));
+
+        assertThat(rule.appliesTo(ElementKeys.empty())).isFalse();
+        assertThat(rule.appliesTo(written)).isTrue();
+        assertThat(rule.check(ElementKeys.empty(), context)).isEqualTo(Outcome.FAILED);
+        assertThat(rule.check(written, context)).isEqualTo(Outcome.FAILED);
     }
 }
