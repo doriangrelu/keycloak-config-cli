@@ -67,7 +67,7 @@ class RuleFileReaderTest {
     void theBaseRulesStartWithTheTwoExamples() {
         List<Rule> base = new RuleFilesOnDisk(Optional.empty()).base();
 
-        assertThat(base).hasSize(13);
+        assertThat(base).hasSize(29);
         assertThat(base).extracting(Rule::id).startsWith("client.spa.pkce", "client.redirect-uris.no-wildcard");
         assertThat(base.subList(0, 2)).extracting(Rule::severity).containsOnly(Severity.REQUIRED);
         assertThat(base.get(0).message())

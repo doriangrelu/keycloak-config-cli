@@ -144,6 +144,41 @@ class RuleEngineTest {
     }
 
     @Test
+    void aDefaultWhoseConditionHoldsOnlyOnceAnotherDefaultIsProposedIsProposedToo() {
+        KeyPath guard = KeyPath.parse("guard");
+        KeyPath dependent = KeyPath.parse("dependent");
+        DeclarativeRule dependentRule = new DeclarativeRule(
+                "dependent",
+                RuleElement.CLIENT,
+                Optional.empty(),
+                List.of(new Check(guard, Operator.EQUALS, List.of("true"))),
+                new ElementKeys(Map.of(dependent, scalar("5"))),
+                List.of(),
+                Severity.ADVICE,
+                "Dependent.");
+        DeclarativeRule guardRule = new DeclarativeRule(
+                "guard",
+                RuleElement.CLIENT,
+                Optional.empty(),
+                List.of(),
+                new ElementKeys(Map.of(guard, scalar("true"))),
+                List.of(),
+                Severity.ADVICE,
+                "Guard.");
+
+        // The dependent rule comes first in the order of the rules: it applies in a further round
+        assertThat(engine(dependentRule, guardRule)
+                        .defaults(RuleElement.CLIENT, ElementKeys.empty())
+                        .values())
+                .containsOnlyKeys(guard, dependent);
+        // The guard is written as false: the dependent default is not proposed
+        assertThat(engine(dependentRule, guardRule)
+                        .defaults(RuleElement.CLIENT, new ElementKeys(Map.of(guard, scalar("false"))))
+                        .values())
+                .isEmpty();
+    }
+
+    @Test
     void theOrganisationDefaultWins() {
         RuleSet set = RuleSet.of(
                 List.of(pkceDefault("base", "S256")),

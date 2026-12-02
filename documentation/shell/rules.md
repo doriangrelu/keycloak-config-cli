@@ -29,12 +29,28 @@ The shell ships built-in rules, active for everybody. An organisation adds its o
 | `client.device-and-ciba-grants.off` | client | advice | The device and CIBA grants are off |
 | `client.lightweight-access-token` | client | required | The client uses a lightweight access token; this is also the default |
 | `client.scopes.no-offline-or-web-origins` | client | required | No `offline_access` or `web-origins` scope, default or optional |
+| `realm.ssl-required` | realm | required | `sslRequired` is not `none` |
+| `realm.brute-force` | realm | required | The brute force protection is on |
+| `realm.brute-force.failure-factor` | realm | advice | `failureFactor` is at most 10, when the protection is on |
+| `realm.password-policy` | realm | advice | The password policy asks for 12 characters or more, upper and lower case letters, digits, special characters, `notUsername`, `notEmail` and a `passwordHistory` of 3 or more |
+| `realm.access-token-lifespan` | realm | advice | `accessTokenLifespan` is at most 300 seconds |
+| `realm.sso-session-idle` | realm | advice | `ssoSessionIdleTimeout` is at most 1800 seconds |
+| `realm.sso-session-max` | realm | advice | `ssoSessionMaxLifespan` is at most 36000 seconds |
+| `realm.refresh-token-rotation` | realm | advice | `revokeRefreshToken` is true |
+| `realm.offline-session-lifespan` | realm | advice | `offlineSessionMaxLifespanEnabled` is true |
+| `realm.security-headers.x-frame-options` | realm | advice | `browserSecurityHeaders.xFrameOptions` is `DENY` or `SAMEORIGIN` |
+| `realm.security-headers.content-security-policy` | realm | advice | `browserSecurityHeaders.contentSecurityPolicy` sets `frame-ancestors` |
+| `realm.security-headers.strict-transport-security` | realm | advice | `browserSecurityHeaders.strictTransportSecurity` sets a positive `max-age` |
+| `realm.events` | realm | advice | `eventsEnabled` and `adminEventsEnabled` are true |
+| `realm.registration.off` | realm | advice | `registrationAllowed` is not true |
+| `realm.duplicate-emails.off` | realm | advice | `duplicateEmailsAllowed` is not true |
+| `realm.default-scopes.no-offline-or-web-origins` | realm | required | `defaultDefaultClientScopes` and `defaultOptionalClientScopes` are written, without `offline_access` or `web-origins` |
 | `client.unique-identifier` | client | required | The client id is unique in the realm |
 | `role.unique-identifier` | role | required | The role name is unique in the realm, or among the roles of its client |
 | `group.unique-identifier` | group | required | The group path is unique in the realm |
 | `group.defined-roles` | group | required | The roles of a group are defined in the realm files or created by Keycloak |
 
-The rules of clients, except `client.unique-identifier`, are written in the file `rules/base-rules.yaml` of the tool, in the format below. The others are written in Java. `rules list` shows them all.
+The rules of clients and of the realm are written in the file `rules/base-rules.yaml` of the tool, in the format below. The others are written in Java. `rules list` shows them all.
 
 ### The hardening rules for clients
 
@@ -43,8 +59,36 @@ These rules follow OAuth 2.1 and keep a client from being written with a known w
 - **Redirect URIs.** `https://app.example.org/*`, `/*`, `http://localhost:8080/*` and `com.example.app:/callback` are accepted; `https://*.example.org/*`, `http://app.example.org/*` and `*` are refused. The `https` rule only judges the URIs a client writes, so a service or an API, which has none, is not concerned.
 - **Lightweight access token.** It applies to every client, a service included. Access tokens are then treated as opaque: the token carries the minimum, and the resource servers validate it through the token introspection endpoint, service-to-service calls included. The lightweight token drops the role claims (`realm_access`, `resource_access`) and most of the claims of the user; when a claim must stay in the token, set its mapper to "Add to lightweight access token". Do not read the roles from the user info endpoint: use the introspection. A client that needs a full token has the rule switched off, with a reason.
 - **No `web-origins` scope.** Keycloak adds the claim `allowed-origins` to the tokens through this scope: without it the claim disappears, and a resource server that used it for CORS stops working. List the origins of the client in `webOrigins` (or `+`) instead; the CORS of the Keycloak endpoints depends on those web origins and does not change. The `offline_access` scope gives offline tokens that outlive the session: give it only to a client that needs it, with the rule switched off for that client.
-- **Default scopes of the realm.** Until the realm rule of the next story (US-009-03) lands, Keycloak still attaches the default scopes of the realm (`web-origins`, `offline_access`) to the clients the shell creates, unless the realm writes its own lists of default scopes. The rule then reports them on the client at the next opening of the realm.
+- **Default scopes of the realm.** `realm create` writes the lists of default client scopes of the realm without `offline_access` and `web-origins`, so the clients the shell creates do not get them. A realm that does not write these lists, or writes them with those scopes, is reported by `realm.default-scopes.no-offline-or-web-origins` when it is opened.
 - **Switching a rule off.** Use the `disable` section of `shell.rules`, with a reason and, when it concerns one client, `for: [<clientId>]` (see [The rules of your organisation](#the-rules-of-your-organisation)).
+
+### The hardening rules for the realm
+
+The rules of the realm check the settings of the realm files (the top-level keys of all the files of the folder). They block nothing: they are reported when the realm is opened (`still to fix` for a required rule, a warning for advice).
+
+| Id | Default written by `realm create` |
+|----|-----------------------------------|
+| `realm.ssl-required` | none: the default of Keycloak is compliant |
+| `realm.brute-force` | `true` |
+| `realm.brute-force.failure-factor` | `5` |
+| `realm.password-policy` | `length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername(undefined) and notEmail(undefined) and passwordHistory(3)` |
+| `realm.access-token-lifespan` | none: the default of Keycloak is compliant |
+| `realm.sso-session-idle` | none: the default of Keycloak is compliant |
+| `realm.sso-session-max` | none: the default of Keycloak is compliant |
+| `realm.refresh-token-rotation` | `true` |
+| `realm.offline-session-lifespan` | `true` |
+| `realm.security-headers.x-frame-options` | none: the default of Keycloak is compliant |
+| `realm.security-headers.content-security-policy` | none: the default of Keycloak is compliant |
+| `realm.security-headers.strict-transport-security` | none: the default of Keycloak is compliant |
+| `realm.events` | `true`, `true` |
+| `realm.registration.off` | none: the default of Keycloak is compliant |
+| `realm.duplicate-emails.off` | none: the default of Keycloak is compliant |
+| `realm.default-scopes.no-offline-or-web-origins` | the lists of Keycloak 26.5.3 without those two scopes |
+
+- **A key that is not written.** When Keycloak's default for a key meets the rule (`sslRequired`, the lifespans, the security headers, `registrationAllowed`, `duplicateEmailsAllowed`), a realm that does not write the key is not reported. When Keycloak's default does not meet it (brute force protection, refresh token rotation, offline sessions, events, password policy, default scopes), the realm must write the key: `realm create` writes it, and an existing realm that does not is reported.
+- **Thresholds.** `failureFactor` is judged only when `bruteForceProtected` is true; `realm create` writes `failureFactor: 5`, because Keycloak's own default is 30.
+- **Password policy.** The rule checks each part of the policy string, in any order; a longer length or a longer history passes.
+- **Placeholders.** A value that holds a placeholder (`{{ssl}}`) is not judged.
 
 `group.defined-roles` checks the groups written by hand in the files, when a realm is opened. The commands `group create` and `group edit` go further: they only accept a role defined in the realm files or created by Keycloak, and refuse any other with `Role 'x' is neither defined in the realm files nor created by Keycloak`, whether the rule is disabled or not. Disabling the rule only silences its findings on the groups already in the files.
 

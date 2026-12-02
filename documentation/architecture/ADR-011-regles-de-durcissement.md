@@ -63,10 +63,13 @@ La règle existante `client.redirect-uris.no-wildcard` (URI `*` seule) reste.
 | `realm.brute-force.failure-factor` | `failureFactor` ≤ 10 quand la protection est active | advice | `5` |
 | `realm.password-policy` | `passwordPolicy` contient `length(≥ 12)`, `upperCase`, `lowerCase`, `digits`, `specialChars`, `notUsername`, `notEmail`, `passwordHistory(≥ 3)` | advice | `length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername(undefined) and notEmail(undefined) and passwordHistory(3)` |
 | `realm.access-token-lifespan` | `accessTokenLifespan` ≤ 300 s | advice | — (défaut conforme) |
-| `realm.sso-session-lifespans` | `ssoSessionIdleTimeout` ≤ 1800 s, `ssoSessionMaxLifespan` ≤ 36000 s | advice | — (défauts conformes) |
+| `realm.sso-session-idle` | `ssoSessionIdleTimeout` ≤ 1800 s | advice | — (défaut conforme) |
+| `realm.sso-session-max` | `ssoSessionMaxLifespan` ≤ 36000 s | advice | — (défaut conforme) |
 | `realm.refresh-token-rotation` | `revokeRefreshToken` vrai | advice | `true` |
 | `realm.offline-session-lifespan` | `offlineSessionMaxLifespanEnabled` vrai | advice | `true` |
-| `realm.security-headers` | `xFrameOptions` `DENY` ou `SAMEORIGIN`, CSP avec `frame-ancestors`, HSTS présent | advice | — (défauts conformes) |
+| `realm.security-headers.x-frame-options` | `browserSecurityHeaders.xFrameOptions` vaut `DENY` ou `SAMEORIGIN` | advice | — (défaut conforme) |
+| `realm.security-headers.content-security-policy` | `browserSecurityHeaders.contentSecurityPolicy` contient `frame-ancestors` | advice | — (défaut conforme) |
+| `realm.security-headers.strict-transport-security` | `browserSecurityHeaders.strictTransportSecurity` a un `max-age` positif | advice | — (défaut conforme) |
 | `realm.events` | `eventsEnabled` et `adminEventsEnabled` vrais | advice | `true`, `true` |
 | `realm.registration.off` | `registrationAllowed` faux | advice | — (défaut conforme) |
 | `realm.duplicate-emails.off` | `duplicateEmailsAllowed` faux | advice | — (défaut conforme) |
@@ -83,6 +86,8 @@ Une clé absente du fichier prend, à l'import, la valeur de Keycloak. Deux cas 
 ### Extensions du formalisme
 
 - **Opérateurs numériques** `at-most: n` et `at-least: n` (valeur entière, comparée comme un nombre ; une valeur non numérique n'est pas vérifiable ; clé absente : faux, comme `equals`).
+- **Défauts qui dépendent d'un autre défaut** : `RuleEngine.defaults` rejoue les règles, sur l'élément complété des clés déjà proposées, jusqu'à ce que plus rien ne s'ajoute (`failureFactor` n'a de sens que si `bruteForceProtected` est écrit) ; une clé déjà proposée n'est jamais remplacée par un tour suivant.
+- **Découpage** : une règle n'a qu'un seul `when` pour toutes ses vérifications ; les clés de défaut conforme dont la condition diffère ont donc chacune leur règle (`realm.sso-session-idle` et `realm.sso-session-max`, trois règles `realm.security-headers.*`).
 - **Valeurs par défaut du realm à `realm create`** : les règles `element: realm` posent leurs `defaults` dans le fichier `00-realm` créé, comme les règles des clients le font à la création d'un client.
 - **Règle Java du rôle par défaut** : `realm.default-roles.no-offline-access` porte sur une liste d'objets (les composites), que le formalisme n'adresse pas (ADR-009). Elle vérifie le rôle `default-roles-<realm>` quand les fichiers l'écrivent, et `realm create` l'écrit par défaut avec les composites de la référence, sans `offline_access` ni `uma_authorization`.
 

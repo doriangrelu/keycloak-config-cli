@@ -37,7 +37,9 @@ public final class RuleEngine {
 
     /**
      * The values the active rules propose for an element, without the keys it already has. For a same key the last
-     * rule in the order of the rule set wins.
+     * rule in the order of the rule set wins. A rule whose condition holds only once another rule has proposed a key
+     * (a failure factor only matters when the brute force protection is on) applies in a further round, on the element
+     * with the keys proposed so far; a key already proposed is never replaced by a later round.
      */
     public ElementKeys defaults(final RuleElement element, final ElementKeys keys) {
         Map<KeyPath, KeyValue> proposed = new LinkedHashMap<>();
@@ -47,6 +49,21 @@ public final class RuleEngine {
             }
         }
         proposed.keySet().removeAll(keys.values().keySet());
+        boolean grew = !proposed.isEmpty();
+        while (grew) {
+            ElementKeys current = keys.with(new ElementKeys(proposed));
+            int before = proposed.size();
+            for (Rule rule : active(element, identifierOf(element, keys))) {
+                if (rule.appliesTo(current)) {
+                    rule.defaults().values().forEach((key, value) -> {
+                        if (!current.values().containsKey(key)) {
+                            proposed.putIfAbsent(key, value);
+                        }
+                    });
+                }
+            }
+            grew = proposed.size() > before;
+        }
         return new ElementKeys(proposed);
     }
 

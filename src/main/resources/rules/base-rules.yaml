@@ -113,3 +113,196 @@ rules:
       - key: optionalClientScopes
         not-one-of: [offline_access, web-origins]
     message: "The offline_access and web-origins scopes are not given to clients: offline tokens outlive the session, and allowed origins belong to the client's web origins."
+
+  # The realm: Keycloak's defaults that are already compliant are not written (a missing key is not reported); the
+  # ones that are not are written by `realm create`, and reported when a realm does not write them.
+  - id: realm.ssl-required
+    element: realm
+    checks:
+      - key: sslRequired
+        not-one-of: [none]
+    message: "With sslRequired 'none', passwords and tokens may travel in clear. Use 'external' or 'all'."
+
+  - id: realm.brute-force
+    element: realm
+    defaults:
+      bruteForceProtected: "true"
+    checks:
+      - key: bruteForceProtected
+        equals: "true"
+    message: "Turn the brute force protection on: without it, passwords can be guessed."
+
+  - id: realm.brute-force.failure-factor
+    element: realm
+    when:
+      checks:
+        - key: bruteForceProtected
+          equals: "true"
+    defaults:
+      failureFactor: "5"
+    checks:
+      - key: failureFactor
+        at-most: 10
+    severity: advice
+    message: "Lock an account after at most 10 failed logins (Keycloak's default is 30)."
+
+  - id: realm.password-policy
+    element: realm
+    defaults:
+      passwordPolicy: "length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername(undefined) and notEmail(undefined) and passwordHistory(3)"
+    checks:
+      - key: passwordPolicy
+        matches: '.*\blength\((1[2-9]|[2-9][0-9]|[1-9][0-9]{2,})\).*'
+      - key: passwordPolicy
+        matches: '.*\bupperCase\([1-9][0-9]*\).*'
+      - key: passwordPolicy
+        matches: '.*\blowerCase\([1-9][0-9]*\).*'
+      - key: passwordPolicy
+        matches: '.*\bdigits\([1-9][0-9]*\).*'
+      - key: passwordPolicy
+        matches: '.*\bspecialChars\([1-9][0-9]*\).*'
+      - key: passwordPolicy
+        matches: '.*\bnotUsername\b.*'
+      - key: passwordPolicy
+        matches: '.*\bnotEmail\b.*'
+      - key: passwordPolicy
+        matches: '.*\bpasswordHistory\(([3-9]|[1-9][0-9]+)\).*'
+    severity: advice
+    message: "Require passwords of at least 12 characters with upper and lower case letters, digits and special characters, different from the username, the email and the last 3 passwords."
+
+  - id: realm.access-token-lifespan
+    element: realm
+    when:
+      checks:
+        - key: accessTokenLifespan
+          present: true
+    checks:
+      - key: accessTokenLifespan
+        at-most: 300
+    severity: advice
+    message: "Keep access tokens short-lived: at most 300 seconds."
+
+  - id: realm.sso-session-idle
+    element: realm
+    when:
+      checks:
+        - key: ssoSessionIdleTimeout
+          present: true
+    checks:
+      - key: ssoSessionIdleTimeout
+        at-most: 1800
+    severity: advice
+    message: "End an idle session after at most 1800 seconds."
+
+  - id: realm.sso-session-max
+    element: realm
+    when:
+      checks:
+        - key: ssoSessionMaxLifespan
+          present: true
+    checks:
+      - key: ssoSessionMaxLifespan
+        at-most: 36000
+    severity: advice
+    message: "End a session after at most 36000 seconds (10 hours)."
+
+  - id: realm.refresh-token-rotation
+    element: realm
+    defaults:
+      revokeRefreshToken: "true"
+    checks:
+      - key: revokeRefreshToken
+        equals: "true"
+    severity: advice
+    message: "Revoke refresh tokens on use: a stolen refresh token then works at most once."
+
+  - id: realm.offline-session-lifespan
+    element: realm
+    defaults:
+      offlineSessionMaxLifespanEnabled: "true"
+    checks:
+      - key: offlineSessionMaxLifespanEnabled
+        equals: "true"
+    severity: advice
+    message: "Bound the lifespan of offline sessions: otherwise an offline token never expires."
+
+  - id: realm.security-headers.x-frame-options
+    element: realm
+    when:
+      checks:
+        - key: browserSecurityHeaders.xFrameOptions
+          present: true
+    checks:
+      - key: browserSecurityHeaders.xFrameOptions
+        one-of: [DENY, SAMEORIGIN]
+    severity: advice
+    message: "X-Frame-Options must be DENY or SAMEORIGIN, so that the login pages cannot be framed."
+
+  - id: realm.security-headers.content-security-policy
+    element: realm
+    when:
+      checks:
+        - key: browserSecurityHeaders.contentSecurityPolicy
+          present: true
+    checks:
+      - key: browserSecurityHeaders.contentSecurityPolicy
+        matches: '.*\bframe-ancestors\b.*'
+    severity: advice
+    message: "The Content-Security-Policy must set frame-ancestors, so that the login pages cannot be framed."
+
+  - id: realm.security-headers.strict-transport-security
+    element: realm
+    when:
+      checks:
+        - key: browserSecurityHeaders.strictTransportSecurity
+          present: true
+    checks:
+      - key: browserSecurityHeaders.strictTransportSecurity
+        matches: '.*\bmax-age=[1-9][0-9]*.*'
+    severity: advice
+    message: "Strict-Transport-Security must set a positive max-age, so that browsers keep to https."
+
+  - id: realm.events
+    element: realm
+    defaults:
+      eventsEnabled: "true"
+      adminEventsEnabled: "true"
+    checks:
+      - key: eventsEnabled
+        equals: "true"
+      - key: adminEventsEnabled
+        equals: "true"
+    severity: advice
+    message: "Record login and admin events, to investigate an incident."
+
+  - id: realm.registration.off
+    element: realm
+    checks:
+      - key: registrationAllowed
+        not-one-of: ["true"]
+    severity: advice
+    message: "Open registration lets anyone create an account. Turn it on only when the realm needs it."
+
+  - id: realm.duplicate-emails.off
+    element: realm
+    checks:
+      - key: duplicateEmailsAllowed
+        not-one-of: ["true"]
+    severity: advice
+    message: "Duplicate emails make an email ambiguous for login and password reset."
+
+  - id: realm.default-scopes.no-offline-or-web-origins
+    element: realm
+    defaults:
+      defaultDefaultClientScopes: [role_list, saml_organization, profile, email, roles, acr, basic]
+      defaultOptionalClientScopes: [address, phone, microprofile-jwt, organization]
+    checks:
+      - key: defaultDefaultClientScopes
+        present: true
+      - key: defaultDefaultClientScopes
+        not-one-of: [offline_access, web-origins]
+      - key: defaultOptionalClientScopes
+        present: true
+      - key: defaultOptionalClientScopes
+        not-one-of: [offline_access, web-origins]
+    message: "Write the default client scopes of the realm without offline_access and web-origins: otherwise Keycloak gives them to every new client."
