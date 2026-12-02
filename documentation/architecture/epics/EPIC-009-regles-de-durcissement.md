@@ -1,6 +1,6 @@
 # EPIC-009 — Règles de durcissement intégrées
 
-**Statut :** À faire
+**Statut :** En cours
 **ADR :** [ADR-011](../ADR-011-regles-de-durcissement.md), [ADR-009](../ADR-009-regles-de-configuration.md)
 
 Livrer dans le shell, actives pour tous, les bonnes pratiques générales de sécurité de Keycloak et d'OAuth 2.1 : 11 règles de clients, 14 règles de realm, avec des valeurs par défaut posées à la création, pour que tout realm et tout client créés par le shell soient durcis ; un écart se désactive dans le fichier `shell.rules`, avec une raison.
@@ -27,7 +27,7 @@ Ordre proposé : le formalisme d'abord, puis les règles des clients, celles du 
 
 ### US-009-01 — Opérateurs numériques et valeurs par défaut du realm
 
-**Statut :** À faire
+**Statut :** Terminé
 Opérateurs `at-most` et `at-least` dans le formalisme (valeur entière, clé absente fausse, valeur non numérique non vérifiable) ; `realm create` pose les `defaults` des règles `element: realm` dans le fichier `00-realm` créé. Tests sur le moteur et sur `realm create`.
 
 ### US-009-02 — Règles des clients
@@ -64,4 +64,9 @@ Règle Java `realm.default-roles.no-offline-access` sur les composites de `defau
 
 ## Réalisé
 
-(vide)
+### US-009-01
+
+- Opérateurs `at-most` et `at-least` (`Operator`, `Check`, `RuleFileReader`) : un seul opérande entier, éventuellement négatif ; comparaison en `BigInteger` ; une valeur non entière ou variabilisée n'est pas vérifiable ; pour une liste, chaque élément doit passer ; une clé absente échoue. Un entier écrit avec un zéro en tête (`011`) n'est pas vérifiable et un tel opérande est refusé à la lecture : l'import lit le YAML 1.1, où `011` est octal (trouvé par la revue finale).
+- Valeurs par défaut du realm : `realm create` les posait déjà, typées (booléen, entier, texte, liste ; YAML et JSON), et vérifiait le realm avec elles ; des tests le prouvent désormais jusqu'à Keycloak (`RealmDefaultsKeycloakIT` : import puis dry-run sans changement). Aucun code de production n'a changé pour cette partie.
+- Documentation : `documentation/shell/rules.md` (opérateurs, clé absente, zéro en tête, exemple) et CHANGELOG.
+- Points reportés : le rédacteur des défauts écrit un défaut texte `"010"` sans guillemets (lu comme 8 à l'import), code antérieur ; la règle `realm.sso-session-lifespans` de l'ADR-011 couvre deux clés et devra être écrite en une règle par clé (une clé absente échoue).
