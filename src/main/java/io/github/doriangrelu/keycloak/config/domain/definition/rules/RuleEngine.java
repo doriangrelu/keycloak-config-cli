@@ -37,32 +37,31 @@ public final class RuleEngine {
 
     /**
      * The values the active rules propose for an element, without the keys it already has. For a same key the last
-     * rule in the order of the rule set wins. A rule whose condition holds only once another rule has proposed a key
-     * (a failure factor only matters when the brute force protection is on) applies in a further round, on the element
-     * with the keys proposed so far; a key already proposed is never replaced by a later round.
+     * rule in the order of the rule set wins (built-in, Java, organisation). A rule whose condition holds only once
+     * other defaults are proposed (a failure factor only matters when the brute force protection is on) is taken into
+     * account: the defaults are computed again, from the element completed with the previous round's defaults, until
+     * they no longer change. Each round applies every applying rule in the order of the rule set, last one wins, so
+     * the precedence is the same in every round; a default whose condition no longer holds is withdrawn. The rounds
+     * are bounded by the number of rules plus one: on a cycle (defaults that switch each other off), the result of the
+     * last round is kept.
      */
     public ElementKeys defaults(final RuleElement element, final ElementKeys keys) {
-        Map<KeyPath, KeyValue> proposed = new LinkedHashMap<>();
-        for (Rule rule : active(element, identifierOf(element, keys))) {
-            if (rule.appliesTo(keys)) {
-                proposed.putAll(rule.defaults().values());
-            }
-        }
-        proposed.keySet().removeAll(keys.values().keySet());
-        boolean grew = !proposed.isEmpty();
-        while (grew) {
+        List<Rule> active = active(element, identifierOf(element, keys));
+        Map<KeyPath, KeyValue> proposed = Map.of();
+        for (int round = 0; round <= active.size(); round++) {
             ElementKeys current = keys.with(new ElementKeys(proposed));
-            int before = proposed.size();
-            for (Rule rule : active(element, identifierOf(element, keys))) {
+            Map<KeyPath, KeyValue> next = new LinkedHashMap<>();
+            for (Rule rule : active) {
                 if (rule.appliesTo(current)) {
-                    rule.defaults().values().forEach((key, value) -> {
-                        if (!current.values().containsKey(key)) {
-                            proposed.putIfAbsent(key, value);
-                        }
-                    });
+                    next.putAll(rule.defaults().values());
                 }
             }
-            grew = proposed.size() > before;
+            next.keySet().removeAll(keys.values().keySet());
+            boolean stable = next.equals(proposed);
+            proposed = next;
+            if (stable) {
+                break;
+            }
         }
         return new ElementKeys(proposed);
     }

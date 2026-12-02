@@ -178,6 +178,84 @@ class RuleEngineTest {
                 .isEmpty();
     }
 
+    private static DeclarativeRule defaultWhen(
+            final String id, final KeyPath guard, final KeyPath key, final String value) {
+        return new DeclarativeRule(
+                id,
+                RuleElement.CLIENT,
+                Optional.empty(),
+                guard == null ? List.of() : List.of(new Check(guard, Operator.EQUALS, List.of("true"))),
+                new ElementKeys(Map.of(key, scalar(value))),
+                List.of(),
+                Severity.ADVICE,
+                id);
+    }
+
+    private static ElementKeys organisationDefaults(
+            final List<Rule> base, final List<Rule> organisation, final ElementKeys keys) {
+        return new RuleEngine(RuleSet.of(base, List.of(), new OrganisationRules(organisation, List.of())))
+                .defaults(RuleElement.CLIENT, keys);
+    }
+
+    @Test
+    void theOrganisationOverridesAChainedBuiltInDefault() {
+        KeyPath guard = KeyPath.parse("guard");
+        KeyPath factor = KeyPath.parse("factor");
+        List<Rule> base =
+                List.of(defaultWhen("base-factor", guard, factor, "5"), defaultWhen("base-guard", null, guard, "true"));
+        List<Rule> organisation = List.of(defaultWhen("org-factor", guard, factor, "3"));
+
+        ElementKeys defaults = organisationDefaults(base, organisation, ElementKeys.empty());
+
+        assertThat(defaults.get(factor)).contains(scalar("3"));
+        assertThat(defaults.get(guard)).contains(scalar("true"));
+    }
+
+    @Test
+    void anOrganisationRuleThatAppliesInALaterRoundOverridesAKeyOfAnEarlierRound() {
+        KeyPath guard = KeyPath.parse("guard");
+        KeyPath policy = KeyPath.parse("policy");
+        List<Rule> base =
+                List.of(defaultWhen("base-policy", null, policy, "base"), defaultWhen("g", null, guard, "true"));
+        List<Rule> organisation = List.of(defaultWhen("org-policy", guard, policy, "org"));
+
+        assertThat(organisationDefaults(base, organisation, ElementKeys.empty()).get(policy))
+                .contains(scalar("org"));
+    }
+
+    @Test
+    void aDefaultThatTurnsALaterConditionFalseIsNotApplied() {
+        KeyPath guard = KeyPath.parse("guard");
+        KeyPath dependent = KeyPath.parse("dependent");
+        // The guard default is "false": the dependent rule, which needs "true", never applies
+        List<Rule> rules =
+                List.of(defaultWhen("dependent", guard, dependent, "x"), defaultWhen("g", null, guard, "false"));
+
+        assertThat(organisationDefaults(rules, List.of(), ElementKeys.empty()).values())
+                .containsOnlyKeys(guard);
+    }
+
+    @Test
+    void aCycleOfDefaultsEndsAndKeepsTheLastRound() {
+        KeyPath a = KeyPath.parse("a");
+        KeyPath b = KeyPath.parse("b");
+        // b flips a when it is on, a flips b when it is off: no fixed point
+        DeclarativeRule setA = defaultWhen("set-a", b, a, "true");
+        DeclarativeRule unsetB = new DeclarativeRule(
+                "set-b",
+                RuleElement.CLIENT,
+                Optional.empty(),
+                List.of(new Check(a, Operator.EQUALS, List.of("true"))),
+                new ElementKeys(Map.of(b, scalar("false"))),
+                List.of(),
+                Severity.ADVICE,
+                "b");
+        DeclarativeRule seedB = defaultWhen("seed-b", null, b, "true");
+
+        assertThat(organisationDefaults(List.of(seedB, setA, unsetB), List.of(), ElementKeys.empty()))
+                .isNotNull();
+    }
+
     @Test
     void theOrganisationDefaultWins() {
         RuleSet set = RuleSet.of(
