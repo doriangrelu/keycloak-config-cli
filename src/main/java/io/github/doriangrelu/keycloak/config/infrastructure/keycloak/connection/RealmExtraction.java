@@ -245,11 +245,31 @@ final class RealmExtraction {
         }
         if (document.get("clients") instanceof ArrayNode clients) {
             clients.forEach(client -> {
-                if (client instanceof ObjectNode object
-                        && DEFAULT_PROTOCOL.equals(object.path("protocol").asText(null))) {
+                if (!(client instanceof ObjectNode object)) {
+                    return;
+                }
+                if (DEFAULT_PROTOCOL.equals(object.path("protocol").asText(null))) {
                     object.remove("protocol");
                 }
+                withoutRealmScopes(object, "defaultClientScopes", document.get("defaultDefaultClientScopes"));
+                withoutRealmScopes(object, "optionalClientScopes", document.get("defaultOptionalClientScopes"));
             });
+        }
+    }
+
+    /**
+     * Leaves out the scopes a client has when they are the default scopes the realm writes: Keycloak gives them to every
+     * client created without scopes, so a client of a hardened realm does not differ from its files for them.
+     */
+    private static void withoutRealmScopes(final ObjectNode client, final String key, final JsonNode realmScopes) {
+        if (client.get(key) instanceof ArrayNode scopes && realmScopes instanceof ArrayNode defaults) {
+            Set<String> own = new HashSet<>();
+            scopes.forEach(scope -> own.add(scope.asText()));
+            Set<String> fromRealm = new HashSet<>();
+            defaults.forEach(scope -> fromRealm.add(scope.asText()));
+            if (own.equals(fromRealm)) {
+                client.remove(key);
+            }
         }
     }
 

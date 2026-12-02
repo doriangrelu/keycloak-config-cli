@@ -276,4 +276,21 @@ class RealmExtractionTest {
 
         assertThat(document.toString()).isEqualTo("{\"realm\":\"demo\"}");
     }
+
+    @Test
+    void theDiffViewLeavesOutTheScopesAClientHasFromTheDefaultsOfTheRealm() throws Exception {
+        ObjectNode document = (ObjectNode) JSON.readTree("{\"realm\":\"demo\","
+                + "\"defaultDefaultClientScopes\":[\"profile\",\"email\"],"
+                + "\"defaultOptionalClientScopes\":[\"address\"],"
+                + "\"clients\":[{\"clientId\":\"same\",\"defaultClientScopes\":[\"email\",\"profile\"],"
+                + "\"optionalClientScopes\":[\"address\"]},"
+                + "{\"clientId\":\"other\",\"defaultClientScopes\":[\"profile\"],"
+                + "\"optionalClientScopes\":[\"address\"]}]}");
+
+        RealmExtraction.withoutReferenceDefaults(document, Map.of());
+
+        assertThat(document.at("/clients/0").toString()).isEqualTo("{\"clientId\":\"same\"}");
+        assertThat(document.at("/clients/1").toString())
+                .isEqualTo("{\"clientId\":\"other\",\"defaultClientScopes\":[\"profile\"]}");
+    }
 }
