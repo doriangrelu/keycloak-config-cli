@@ -168,4 +168,48 @@ class RealmCreateIT {
             assertThat(this.root.resolve("demo3/00-realm.yaml")).exists();
         });
     }
+
+    private ApplicationContextRunner contextsWithRealmDefaults() {
+        return contexts().withPropertyValues("shell.rules=src/test/resources/rules/realm-defaults.yaml");
+    }
+
+    @Test
+    void realmCreateWritesTypedDefaultsInYaml() {
+        contextsWithRealmDefaults().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            shell.sendCommand("realm create --folder typed --realm typed --format yaml");
+
+            String file = Files.readString(this.root.resolve("typed/00-realm.yaml"), StandardCharsets.UTF_8);
+            assertThat(file)
+                    .containsPattern("(?m)^bruteForceProtected: true$")
+                    .containsPattern("(?m)^failureFactor: 5$")
+                    .containsPattern("(?m)^passwordPolicy: ['\"]?length\\(12\\) and notUsername\\(undefined\\)['\"]?$")
+                    .containsPattern("(?s)defaultOptionalClientScopes:\\s*\\R\\s*- address\\s*\\R\\s*- phone");
+        });
+    }
+
+    @Test
+    void realmCreateWritesTypedDefaultsInJson() {
+        contextsWithRealmDefaults().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            shell.sendCommand("realm create --folder typedjson --realm typedjson --format json");
+
+            com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readTree(this.root.resolve("typedjson/00-realm.json").toFile());
+            assertThat(json.get("bruteForceProtected").isBoolean()).isTrue();
+            assertThat(json.get("bruteForceProtected").booleanValue()).isTrue();
+            assertThat(json.get("failureFactor").isIntegralNumber()).isTrue();
+            assertThat(json.get("failureFactor").intValue()).isEqualTo(5);
+            assertThat(json.get("passwordPolicy").textValue()).isEqualTo("length(12) and notUsername(undefined)");
+            assertThat(json.get("defaultOptionalClientScopes").isArray()).isTrue();
+            assertThat(json.get("defaultOptionalClientScopes").get(0).textValue())
+                    .isEqualTo("address");
+            assertThat(json.get("defaultOptionalClientScopes").get(1).textValue())
+                    .isEqualTo("phone");
+        });
+    }
 }

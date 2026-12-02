@@ -1,0 +1,12 @@
+rules:
+  - id: realm.test-defaults
+    element: realm
+    defaults:
+      bruteForceProtected: true
+      failureFactor: 5
+      passwordPolicy: "length(12) and notUsername(undefined)"
+      defaultOptionalClientScopes: [address, phone]
+    checks:
+      - key: failureFactor
+        at-most: 10
+    message: "Lock the account after at most 10 failures."

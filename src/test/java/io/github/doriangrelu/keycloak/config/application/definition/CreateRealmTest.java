@@ -131,4 +131,44 @@ class CreateRealmTest {
                 .hasMessageContaining("- realm.ssl: SSL is required.");
         assertThat(this.definitions.created).isEmpty();
     }
+
+    private static DeclarativeRule hardeningRule(final ElementKeys defaults, final Check check) {
+        return new DeclarativeRule(
+                "realm.hardening",
+                RuleElement.REALM,
+                Optional.empty(),
+                List.of(),
+                defaults,
+                List.of(check),
+                Severity.REQUIRED,
+                "Lock the account.");
+    }
+
+    @Test
+    void realmCreateChecksTheRealmWithItsDefaults() {
+        ElementKeys defaults = Rules.keys("failureFactor", "5");
+        CreateRealm satisfied = new CreateRealm(
+                this.definitions,
+                Rules.of(hardeningRule(
+                        defaults, new Check(KeyPath.parse("failureFactor"), Operator.AT_MOST, List.of("10")))));
+
+        satisfied.create("mon-realm", REALM, DefinitionFormat.YAML);
+
+        assertThat(this.definitions.created).containsExactly("mon-realm");
+        assertThat(this.definitions.createdKeys).containsExactly(defaults);
+    }
+
+    @Test
+    void realmCreateIsBlockedWhenTheDefaultsDoNotSatisfyARequiredRule() {
+        CreateRealm blocked = new CreateRealm(
+                this.definitions,
+                Rules.of(hardeningRule(
+                        Rules.keys("failureFactor", "50"),
+                        new Check(KeyPath.parse("failureFactor"), Operator.AT_MOST, List.of("10")))));
+
+        assertThatThrownBy(() -> blocked.create("mon-realm", REALM, DefinitionFormat.YAML))
+                .isInstanceOf(RuleViolationException.class)
+                .hasMessageContaining("- realm.hardening: Lock the account.");
+        assertThat(this.definitions.created).isEmpty();
+    }
 }
