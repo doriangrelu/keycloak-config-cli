@@ -35,7 +35,7 @@ export IMPORT_MUSTACHE_ENABLED=true
 export IMPORT_MUSTACHE_VARIABLES_HOST=sso.example.com
 ```
 
-Environment variable names are upper-case, so the variable is bound lower-cased: `IMPORT_MUSTACHE_VARIABLES_HOST` defines `{{host}}`. Use single-word, lower-case names with environment variables; when a name contains capitals, dashes or underscores (`realmName`, `realm-name`), give it as a command line argument or in a configuration file.
+Environment variable names are upper-case, so the variable is bound lower-cased: `IMPORT_MUSTACHE_VARIABLES_HOST` defines `{{host}}`. Use single-word, lower-case names with environment variables; when a name contains capitals, dashes or underscores (`realmName`, `realm-name`), give it as a command line argument, in a configuration file, or as `KCC_VAR_<name>` (see below).
 
 In a Spring configuration file (`application.yaml`):
 

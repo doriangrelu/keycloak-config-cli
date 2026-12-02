@@ -75,7 +75,7 @@ The `$(...)` substitution and its lookups (`env:`, `sys:`, `file:`...) are remov
 | 6.x | 7.0.0 |
 |-----|-------|
 | `--import.var-substitution.enabled=true` | `--import.mustache.enabled=true` |
-| `"$(env:CLIENT_SECRET)"` | `"{{clientSecret}}"` with `--import.mustache.variables.clientSecret=${CLIENT_SECRET}` |
+| `"$(env:CLIENT_SECRET)"` | `"{{clientSecret}}"` with the environment variable `KCC_VAR_clientSecret`, or `--import.mustache.variables.clientSecret=${CLIENT_SECRET}` |
 | `$(sys:realm.name)` | `{{realmName}}` with `--import.mustache.variables.realmName=...` |
 | `$(env:HOST:-localhost)` | `{{host:localhost}}` |
 | `$(file:UTF-8:/run/secrets/secret)` | `--import.mustache.variables.secret="$(cat /run/secrets/secret)"`, or Spring's `configtree:` |
