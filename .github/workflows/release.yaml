@@ -1,0 +1,72 @@
+---
+name: Release
+
+# A tag v<version> (v7.0.0, v7.0.0-rc.1...) builds the JAR at that version, runs every test, and publishes a GitHub
+# release with the JAR attached. A tag holding a hyphen (-rc.1, -beta.2...) is published as a pre-release.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_CLI_OPTS: "-ntp --batch-mode --errors --fail-at-end --show-version"
+
+jobs:
+  release:
+    name: Build and publish ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - name: Version of the tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in
+            *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Set the version of the project
+        run: ./mvnw ${MAVEN_CLI_OPTS} versions:set -DnewVersion=${{ steps.version.outputs.version }} -DgenerateBackupPoms=false
+
+      - name: Build, check format, run unit and integration tests
+        run: ./mvnw ${MAVEN_CLI_OPTS} verify
+
+      - name: Name the JAR after the version
+        run: cp target/keycloak-config-cli.jar "target/keycloak-config-cli-${{ steps.version.outputs.version }}.jar"
+
+      - name: Release notes from the changelog
+        run: |
+          # The section of this version, up to the next "## [" heading
+          awk -v version="${{ steps.version.outputs.version }}" '
+            index($0, "## [" version "]") == 1 { printing = 1; next }
+            printing && /^## \[/ { exit }
+            printing { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "See [CHANGELOG.md](CHANGELOG.md)." > release-notes.md
+          fi
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: release-notes.md
+          prerelease: ${{ steps.version.outputs.prerelease }}
+          files: target/keycloak-config-cli-${{ steps.version.outputs.version }}.jar
+          fail_on_unmatched_files: true

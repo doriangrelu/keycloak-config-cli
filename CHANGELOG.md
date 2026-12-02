@@ -4,7 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] (7.0.0)
+## [Unreleased]
+
+## [7.0.0-rc.1] - 2026-12-02
+
+First release candidate of 7.0.0.
 
 Version 7.0.0 makes the import files the only source of truth, like `kubectl apply` with manifests: what the files declare is created or updated, and what they no longer declare is deleted, except users, technical resources of Keycloak and protected resources. Read the [migration guide](documentation/getting-started/migration-7.md) and run a [dry run](documentation/advanced/dry-run.md) before the first import with this version.
 

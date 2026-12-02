@@ -12,7 +12,7 @@ This guide covers the different ways to install and run Keycloak Config CLI.
 
 ### 1. Download JAR (Recommended)
 
-Download the JAR of a release from the [releases page](https://github.com/doriangrelu/keycloak-config-cli/releases), and run it with `java -jar keycloak-config-cli.jar`, as shown in the [Quick Start Guide](quick-start.md).
+Download `keycloak-config-cli-<version>.jar` from the [releases page](https://github.com/doriangrelu/keycloak-config-cli/releases) (release candidates such as `7.0.0-rc.1` are marked as pre-releases), and run it with `java -jar keycloak-config-cli-<version>.jar`, as shown in the [Quick Start Guide](quick-start.md). Java 25 is required.
 
 ### 2. Docker
 

@@ -20,6 +20,7 @@ Like `kubectl apply`, every run compares the files with Keycloak. For each resou
 - [Compatibility with Keycloak](#compatibility-with-keycloak)
 - [Docker](#docker)
 - [Contributing](#contributing)
+- [Origins](#origins)
 - [License](#license)
 
 ## Features
@@ -166,6 +167,10 @@ docker run --rm \
 ## Contributing
 
 Issues and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) for the build, the tests and the conventions, and [AGENTS.md](AGENTS.md) for the architecture rules and the development workflow (also the entry point for AI coding agents). Report vulnerabilities privately, as explained in [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Origins
+
+This project started as a fork of [adorsys/keycloak-config-cli](https://github.com/adorsys/keycloak-config-cli), created by adorsys GmbH & Co. KG under the Apache License 2.0. It is now developed independently: version 7.0.0 rewrites it around a reconciliation engine, with files as the only source of truth, and adds the interactive shell. See [NOTICE.txt](NOTICE.txt).
 
 ## License
 
