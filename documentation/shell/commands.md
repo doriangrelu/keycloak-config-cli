@@ -153,6 +153,8 @@ The application type is the choice that matters: it sets the flows of the client
 ? Web origins [https://shop.example.com] (Enter keeps them, - for none):
 Client 'shop-web' written to shop/20-clients.yaml
   set by the rules: attributes."pkce.code.challenge.method" = S256
+  set by the rules: attributes."client.use.lightweight.access.token.enabled" = true
+  set by the rules: fullScopeAllowed = false
 ```
 
 A front-end application has no secret: `--secret` with a `spa` is refused (`A front-end application cannot keep a secret`). For the other types the secret is asked: a variable (recommended, the value is given at import) or none, in which case Keycloak generates it. A secret is always a variable without a default value: a value written in the file is refused. In a script, a client that is not a `spa` needs `--secret`.
@@ -161,7 +163,7 @@ The first client of a realm asks for a confirmation (`--declare-type` in a scrip
 
 ### `client edit <clientId>`
 
-Edits a client: every question proposes the current value. The options are those of `client create`, except `--id`, `--url` and `--declare-type`. Changing the type rewrites the flows of the client, and the defaults of the rules for the new type are applied to the keys the client does not write. A client whose flows match no type (`custom`) only has its name, description and URIs edited: `--type` and `--secret` are refused for it.
+Edits a client: every question proposes the current value. The options are those of `client create`, except `--id`, `--url` and `--declare-type`. Changing the type rewrites the flows of the client, and the defaults of the rules for the new type are applied to the keys the client does not write. This includes every default that applies, such as `fullScopeAllowed: false` and the lightweight access token for a client written by hand without them: the command lists them as `set by the rules:`. A client whose flows match no type (`custom`) only has its name, description and URIs edited: `--type` and `--secret` are refused for it.
 
 ### `client list`
 

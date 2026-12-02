@@ -49,14 +49,11 @@ class ClientRulesIT {
             clients:
               - clientId: legacy
                 directAccessGrantsEnabled: true
-                fullScopeAllowed: false
                 redirectUris:
                   - "http://app.example.org/*"
                 defaultClientScopes:
                   - profile
                   - offline_access
-                attributes:
-                  client.use.lightweight.access.token.enabled: "true"
             """;
 
     @TempDir
@@ -149,8 +146,32 @@ class ClientRulesIT {
             assertThat(edited.exitCode()).as(edited.output()).isZero();
             assertThat(edited.output())
                     .contains("Client 'legacy' written to demo/20-clients.yaml")
-                    .contains("still to fix client.password-grant.off");
+                    .contains("still to fix client.password-grant.off")
+                    .contains("still to fix client.lightweight-access-token");
             assertThat(clientsFile()).contains("Old client");
+        });
+    }
+
+    @Test
+    void aChangeOfTypeAppliesTheDefaultsOfTheRules() {
+        contexts().run(context -> {
+            handWrittenRealm("""
+                    clients:
+                      - clientId: worker
+                        serviceAccountsEnabled: true
+                        standardFlowEnabled: false
+                        directAccessGrantsEnabled: false
+                    """);
+
+            Outcome outcome = script(context, "realm open demo", "client edit worker --type api --secret none");
+
+            assertThat(outcome.exitCode()).as(outcome.output()).isZero();
+            assertThat(outcome.output())
+                    .contains("set by the rules: fullScopeAllowed = false")
+                    .contains("set by the rules: attributes.\"client.use.lightweight.access.token.enabled\" = true");
+            assertThat(clientsFile())
+                    .contains("fullScopeAllowed: false")
+                    .contains("client.use.lightweight.access.token.enabled");
         });
     }
 
