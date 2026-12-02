@@ -10,7 +10,7 @@ Mustache is the only template engine of keycloak-config-cli. The former `$(...)`
 |----------|---------------------|---------|-------------|
 | `import.mustache.enabled` | `IMPORT_MUSTACHE_ENABLED` | `false` | Render the import files as Mustache templates |
 | `import.mustache.variables.<name>` | `IMPORT_MUSTACHE_VARIABLES_<NAME>` | - | Value of the variable `{{name}}` |
-| - | `KCC_VAR_<name>` | - | Value of the variable `{{name}}` when `import.mustache.variables.<name>` is not given; the name keeps its case |
+| - | `KCC_VAR_<name>` | - | Value of the variable `{{name}}` when `import.mustache.variables.<name>` is not given; the name is matched as written on Linux and macOS (Windows ignores the case of environment names) |
 
 Templating is **disabled by default**: existing files may contain `{{`, for example in message bundles or themes, and must not be interpreted unless you ask for it.
 
@@ -61,7 +61,7 @@ java -jar keycloak-config-cli.jar \
 
 ### `KCC_VAR_<name>` environment variables
 
-A variable that is not given as `import.mustache.variables.<name>` is read from the environment variable `KCC_VAR_<name>`. The name is the one written in the placeholder, capitals included: `KCC_VAR_shopSecret` sets `{{shopSecret}}`, while `KCC_VAR_shopsecret` does not. This is the way to pass a camelCase variable, a secret for instance, from the environment (the `IMPORT_MUSTACHE_VARIABLES_<NAME>` form binds the name in lower case). The interactive shell reads the same variables.
+A variable that is not given as `import.mustache.variables.<name>` is read from the environment variable `KCC_VAR_<name>`. The name is the one written in the placeholder, capitals included: `KCC_VAR_shopSecret` sets `{{shopSecret}}`, while `KCC_VAR_shopsecret` does not on Linux and macOS (on Windows environment variable names ignore case, so it does there). This is the way to pass a camelCase variable, a secret for instance, from the environment (the `IMPORT_MUSTACHE_VARIABLES_<NAME>` form binds the name in lower case). The interactive shell reads the same variables.
 
 The order is: `import.mustache.variables.<name>` (arguments, configuration file, `IMPORT_MUSTACHE_VARIABLES_*`), then `KCC_VAR_<name>`, then the default value `{{name:default}}`. An empty value (`KCC_VAR_name=`) is a value. No other environment variable is read: `{{HOME}}` stays undefined. Without `import.mustache.enabled=true`, nothing is read.
 

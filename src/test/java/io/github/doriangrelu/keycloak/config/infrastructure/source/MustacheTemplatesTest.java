@@ -129,6 +129,25 @@ class MustacheTemplatesTest {
     }
 
     @Test
+    void aSectionRendersAsWithAGivenVariable() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_x", "v"));
+        assertThat(t.render("realm.json", "{{#x}}[{{x}}]{{/x}}{{^x}}none{{/x}}"))
+                .isEqualTo("[v]");
+    }
+
+    @Test
+    void anInvertedSectionIsSkippedWhenTheEnvironmentGivesTheVariable() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_x", "v"));
+        assertThat(t.render("realm.json", "{{^x}}none{{/x}}ok")).isEqualTo("ok");
+    }
+
+    @Test
+    void aTripleMustacheFromTheEnvironmentIsNotEscaped() {
+        MustacheTemplates t = withEnvironment(Map.of(), Map.of("KCC_VAR_x", "{\"a\": 1}"));
+        assertThat(t.render("realm.json", "{{{x}}}")).isEqualTo("{\"a\": 1}");
+    }
+
+    @Test
     void withoutEnvironmentNothingChanges() {
         assertThatThrownBy(() -> this.templates.render("realm.json", "{{HOME}}"))
                 .isInstanceOf(InvalidImportException.class);

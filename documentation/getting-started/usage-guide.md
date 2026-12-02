@@ -146,7 +146,7 @@ java -jar keycloak-config-cli.jar \
   --import.mustache.variables.shopUrl=https://shop.example.org
 ```
 
-**Secrets come from the environment, never from the files.** `KCC_VAR_shopApiSecret` gives `{{shopApiSecret}}` its value, so the secret appears neither in the files nor in the command line. The name after `KCC_VAR_` is the name of the placeholder, with the same capitals (`KCC_VAR_shopapisecret` does not set `{{shopApiSecret}}`), and no other environment variable is read. A value given as `import.mustache.variables.<name>` wins over `KCC_VAR_<name>`, which wins over the default value of the placeholder.
+**Secrets come from the environment, never from the files.** `KCC_VAR_shopApiSecret` gives `{{shopApiSecret}}` its value, so the secret appears neither in the files nor in the command line. The name after `KCC_VAR_` is the name of the placeholder, with the same capitals (on Linux and macOS `KCC_VAR_shopapisecret` does not set `{{shopApiSecret}}`; on Windows environment variable names ignore case), and no other environment variable is read. A value given as `import.mustache.variables.<name>` wins over `KCC_VAR_<name>`, which wins over the default value of the placeholder.
 
 Alternative: `--import.mustache.variables.shopApiSecret='${SHOP_API_SECRET}'`, in single quotes, is resolved by Spring from the environment variable `SHOP_API_SECRET`, which lets you choose its name. Avoid `IMPORT_MUSTACHE_VARIABLES_<NAME>` for a name with capitals: an environment variable binds the name in lower case, so `IMPORT_MUSTACHE_VARIABLES_SHOPAPISECRET` sets `{{shopapisecret}}`, not `{{shopApiSecret}}`.
 

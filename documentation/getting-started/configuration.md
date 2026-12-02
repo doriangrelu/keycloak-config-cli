@@ -155,7 +155,7 @@ With `SPRING_CONFIG_IMPORT=configtree:/run/secrets/`, each file of the folder se
 |----------|---------------------|---------|-------------|
 | `import.mustache.enabled` | `IMPORT_MUSTACHE_ENABLED` | `false` | Render the import files as Mustache templates |
 | `import.mustache.variables.*` | `IMPORT_MUSTACHE_VARIABLES_*` | - | Variables of the templates: `--import.mustache.variables.host=sso.example.com` sets `{{host}}` |
-| - | `KCC_VAR_<name>` | - | Environment variable giving `{{name}}` its value, the name as written (`KCC_VAR_shopSecret` sets `{{shopSecret}}`). Read after `import.mustache.variables.<name>` and before the default value; no other environment variable is read |
+| - | `KCC_VAR_<name>` | - | Environment variable giving `{{name}}` its value, the name as written (`KCC_VAR_shopSecret` sets `{{shopSecret}}`; matched case-sensitively on Linux and macOS, case-insensitively on Windows). Read after `import.mustache.variables.<name>` and before the default value; no other environment variable is read |
 
 `{{name}}` is replaced by the value and `{{name:default}}` falls back to a default. A variable is taken from `import.mustache.variables.<name>`, else from the environment variable `KCC_VAR_<name>`, else from its default. A variable that is neither defined nor given a default fails the import with exit code `2`. Mustache is the only template engine: the former `$(...)` substitution (`import.var-substitution.*`) has been removed. See [Templating with Mustache](../advanced/templating.md) for escaping, numbers and booleans, environment variables and the migration from `$(...)`.
 

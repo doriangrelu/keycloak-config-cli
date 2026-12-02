@@ -38,7 +38,8 @@ import java.util.function.Function;
  */
 public final class ResolveVariables {
 
-    private static final String ENVIRONMENT_PREFIX = "KCC_VAR_";
+    /** Prefix of the environment variables giving a variable its value, shared with the import. */
+    public static final String ENVIRONMENT_PREFIX = "KCC_VAR_";
 
     private final ListVariables variables;
     private final Function<String, Optional<String>> environment;
