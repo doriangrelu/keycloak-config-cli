@@ -217,6 +217,9 @@ final class RealmExtraction {
         return write(document);
     }
 
+    /** The default scopes of a realm that only a SAML client is given. */
+    private static final Set<String> SAML_SCOPES = Set.of("role_list", "saml_organization");
+
     /** The protocol a client has when none is written. */
     private static final String DEFAULT_PROTOCOL = "openid-connect";
 
@@ -267,7 +270,10 @@ final class RealmExtraction {
             scopes.forEach(scope -> own.add(scope.asText()));
             Set<String> fromRealm = new HashSet<>();
             defaults.forEach(scope -> fromRealm.add(scope.asText()));
-            if (own.equals(fromRealm)) {
+            Set<String> forOpenId = new HashSet<>(fromRealm);
+            forOpenId.removeAll(SAML_SCOPES);
+            boolean openId = client.path("protocol").isMissingNode();
+            if (own.equals(fromRealm) || openId && own.equals(forOpenId)) {
                 client.remove(key);
             }
         }

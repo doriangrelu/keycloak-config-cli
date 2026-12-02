@@ -293,4 +293,17 @@ class RealmExtractionTest {
         assertThat(document.at("/clients/1").toString())
                 .isEqualTo("{\"clientId\":\"other\",\"defaultClientScopes\":[\"profile\"]}");
     }
+
+    @Test
+    void anOpenIdClientDoesNotHaveTheSamlScopesOfTheRealmDefaults() throws Exception {
+        ObjectNode document = (ObjectNode) JSON.readTree("{\"realm\":\"demo\","
+                + "\"defaultDefaultClientScopes\":[\"role_list\",\"profile\"],"
+                + "\"clients\":[{\"clientId\":\"web\",\"defaultClientScopes\":[\"profile\"]},"
+                + "{\"clientId\":\"saml\",\"protocol\":\"saml\",\"defaultClientScopes\":[\"profile\"]}]}");
+
+        RealmExtraction.withoutReferenceDefaults(document, Map.of());
+
+        assertThat(document.at("/clients/0").toString()).isEqualTo("{\"clientId\":\"web\"}");
+        assertThat(document.at("/clients/1/defaultClientScopes").toString()).isEqualTo("[\"profile\"]");
+    }
 }
