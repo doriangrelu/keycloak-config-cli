@@ -252,8 +252,11 @@ class RuleEngineTest {
                 "b");
         DeclarativeRule seedB = defaultWhen("seed-b", null, b, "true");
 
-        assertThat(organisationDefaults(List.of(seedB, setA, unsetB), List.of(), ElementKeys.empty()))
-                .isNotNull();
+        // traced: the rounds go {b: true}, {b: true, a: true}, {b: false, a: true}, {b: false}; 3 rules, 3 rounds kept
+        ElementKeys defaults = organisationDefaults(List.of(seedB, setA, unsetB), List.of(), ElementKeys.empty());
+
+        assertThat(defaults.values()).containsOnlyKeys(b);
+        assertThat(defaults.get(b)).contains(scalar("false"));
     }
 
     @Test
