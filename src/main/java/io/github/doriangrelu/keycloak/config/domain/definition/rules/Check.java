@@ -35,12 +35,13 @@ import java.util.regex.PatternSyntaxException;
  *
  * @param key the key tested
  * @param operator the operator
- * @param operands one for equals, matches, none-matches, at-most and at-least; a list for one-of and not-one-of; none for present and
- *     absent
+ * @param operands one for equals, matches, none-matches, at-most and at-least; a list for one-of and not-one-of; none
+ *     for present and absent
  */
 public record Check(KeyPath key, Operator operator, List<String> operands) {
 
-    private static final Pattern INTEGER = Pattern.compile("-?[0-9]+");
+    private static final Pattern INTEGER = Pattern.compile("-?(0|[1-9][0-9]*)");
+    private static final Map<String, BigInteger> LIMITS = new ConcurrentHashMap<>();
     private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
 
     public Check {
@@ -50,7 +51,10 @@ public record Check(KeyPath key, Operator operator, List<String> operands) {
         limit(operator, operands);
     }
 
-    /** The integer written in a text (optionally negative), empty when the text is not one. */
+    /**
+     * The integer written in a text (optionally negative), empty when the text is not one. A leading zero is not
+     * accepted: YAML 1.1 reads {@code 011} as an octal number, so the value Keycloak receives is not the one written.
+     */
     public static Optional<BigInteger> integer(final String text) {
         return INTEGER.matcher(text).matches() ? Optional.of(new BigInteger(text)) : Optional.empty();
     }
@@ -61,9 +65,14 @@ public record Check(KeyPath key, Operator operator, List<String> operands) {
             return Optional.empty();
         }
         String text = operands.get(0);
-        return Optional.of(integer(text)
-                .orElseThrow(() ->
-                        new InvalidRulesException("The limit '" + text + "' of '" + operator + "' is not an integer")));
+        BigInteger known = LIMITS.get(text);
+        if (known == null) {
+            known = integer(text)
+                    .orElseThrow(() -> new InvalidRulesException(
+                            "The limit '" + text + "' of '" + operator + "' is not an integer"));
+            LIMITS.put(text, known);
+        }
+        return Optional.of(known);
     }
 
     private static void validate(final Operator operator, final List<String> operands) {
@@ -126,17 +135,17 @@ public record Check(KeyPath key, Operator operator, List<String> operands) {
         return value.raw().equals(this.operands.get(0)) ? Outcome.PASSED : Outcome.FAILED;
     }
 
-    /** A literal item that breaks the check decides FAILED; otherwise a templated item makes it unverifiable. */
+    /** A literal item that breaks the check decides FAILED; otherwise a templated item, or a non-integer one for at-most and at-least, makes it unverifiable. */
     private Outcome items(final List<TemplatedValue> values) {
-        boolean templated = false;
+        boolean unverifiable = false;
         for (TemplatedValue value : values) {
             if (value.isTemplated() || (isNumeric() && integer(value.raw()).isEmpty())) {
-                templated = true;
+                unverifiable = true;
             } else if (!itemPasses(value.raw())) {
                 return Outcome.FAILED;
             }
         }
-        return templated ? Outcome.UNVERIFIABLE : Outcome.PASSED;
+        return unverifiable ? Outcome.UNVERIFIABLE : Outcome.PASSED;
     }
 
     /** Only an integer value can be judged: the other texts are handled before, see {@link #items}. */

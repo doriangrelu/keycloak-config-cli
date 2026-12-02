@@ -184,8 +184,8 @@ A check has a `key` and exactly one operator.
 | `absent` | the key is absent | same |
 
 - Patterns are Java regular expressions applied to the whole value.
-- Values are compared as text: `true`, `S256` and `3600`, and the YAML `true` and `"true"` are equal.
-- `at-most` and `at-least` take one integer, possibly negative, written as a number or as a text (`at-most: 300` or `at-most: "300"`). Any other operand (`abc`, `3.5`, a list, nothing) refuses the file. The value is compared as an integer: `300` passes `at-most: 300`, `301` does not. A value that is not an integer (`5m`, `3.5`) is not verifiable.
+- Values are compared as text, except by `at-most` and `at-least`, which compare integers: `true`, `S256` and `3600`, and the YAML `true` and `"true"` are equal.
+- `at-most` and `at-least` take one integer, possibly negative, written as a number or as a text (`at-most: 300` or `at-most: "300"`). Any other operand (`abc`, `3.5`, `010`, a list, nothing) refuses the file: a number with a leading zero is refused because YAML 1.1 reads it as octal. The value is compared as an integer: `300` passes `at-most: 300`, `301` does not. A value that is not an integer (`5m`, `3.5`, `011`) is not verifiable.
 - `present` and `absent` take no value; `present: true` is accepted.
 - An empty text or an empty list is a present key. `null` is an absent key.
 

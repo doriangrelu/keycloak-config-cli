@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
+import org.keycloak.representations.idm.ClientScopeRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -137,7 +138,7 @@ class RealmDefaultsKeycloakIT {
             assertThat(realm.getFailureFactor()).isEqualTo(5);
             assertThat(realm.getPasswordPolicy()).isEqualTo("length(12) and notUsername(undefined)");
             assertThat(admin.realm(REALM).getDefaultOptionalClientScopes().stream()
-                            .map(org.keycloak.representations.idm.ClientScopeRepresentation::getName))
+                            .map(ClientScopeRepresentation::getName))
                     .contains("address", "phone");
         }
     }

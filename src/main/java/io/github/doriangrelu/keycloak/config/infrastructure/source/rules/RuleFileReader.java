@@ -285,7 +285,7 @@ public final class RuleFileReader {
             }
             case AT_MOST, AT_LEAST -> {
                 if (operand instanceof List) {
-                    throw new InvalidRulesException(what + " takes one integer, not a list");
+                    throw new InvalidRulesException(what + " takes one integer, not a list (" + operand + ")");
                 }
                 if (operand == null) {
                     throw new InvalidRulesException(what + " needs an integer");

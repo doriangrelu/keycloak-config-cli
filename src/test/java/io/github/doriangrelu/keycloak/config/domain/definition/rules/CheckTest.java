@@ -259,6 +259,15 @@ class CheckTest {
     }
 
     @Test
+    void aLeadingZeroValueIsUnverifiableAndZeroIsAnInteger() {
+        assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("011"))).isEqualTo(Outcome.UNVERIFIABLE);
+        assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("0400"))).isEqualTo(Outcome.UNVERIFIABLE);
+        assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("0"))).isEqualTo(Outcome.PASSED);
+        assertThat(check(Operator.AT_LEAST, "0").evaluate(scalar("0"))).isEqualTo(Outcome.PASSED);
+        assertThatThrownBy(() -> check(Operator.AT_MOST, "010")).isInstanceOf(InvalidRulesException.class);
+    }
+
+    @Test
     void aTemplatedValueIsUnverifiable() {
         assertThat(check(Operator.AT_MOST, "300").evaluate(scalar("{{ttl}}"))).isEqualTo(Outcome.UNVERIFIABLE);
     }

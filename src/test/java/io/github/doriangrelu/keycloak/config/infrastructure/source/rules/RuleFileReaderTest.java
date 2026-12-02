@@ -491,7 +491,7 @@ class RuleFileReaderTest {
 
     @Test
     void anInvalidAtMostOperandIsRefused() {
-        for (String operand : List.of("abc", "[1, 2]", "", "3.5")) {
+        for (String operand : List.of("abc", "[1, 2]", "3.5", "010")) {
             refused("""
                     rules:
                       - id: realm.x
@@ -500,7 +500,7 @@ class RuleFileReaderTest {
                           - key: accessTokenLifespan
                             at-most: %s
                         message: "x"
-                    """.formatted(operand), "rule 'realm.x'", "at-most", "accessTokenLifespan");
+                    """.formatted(operand), "rule 'realm.x'", "at-most", "accessTokenLifespan", operand);
         }
         refused("""
                 rules:
@@ -511,6 +511,34 @@ class RuleFileReaderTest {
                         at-least: abc
                     message: "x"
                 """, "rule 'realm.x'", "at-least", "accessTokenLifespan", "abc");
+    }
+
+    @Test
+    void anEmptyAtMostOperandIsRefused() {
+        refused("""
+                rules:
+                  - id: realm.x
+                    element: realm
+                    checks:
+                      - key: accessTokenLifespan
+                        at-most:
+                    message: "x"
+                """, "rule 'realm.x'", "at-most", "accessTokenLifespan", "integer");
+    }
+
+    @Test
+    void zeroIsAnAcceptedLimit() {
+        List<Rule> rules = RuleFileReader.rules(FILE, """
+                rules:
+                  - id: realm.x
+                    element: realm
+                    checks:
+                      - key: failureFactor
+                        at-most: 0
+                    message: "x"
+                """);
+
+        assertThat(((DeclarativeRule) only(rules)).checks().get(0).operands()).containsExactly("0");
     }
 
     @Test

@@ -24,6 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.shell.test.ShellInputProvider.providerFor;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.doriangrelu.keycloak.config.application.common.ApplicationException;
 import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
 import io.github.doriangrelu.keycloak.config.domain.definition.InvalidTemplatedValueException;
@@ -110,8 +113,7 @@ class RealmCreateIT {
 
             assertThatThrownBy(() -> shell.sendCommand("realm create --folder demo --realm demo --format xml"))
                     .hasRootCauseMessage("Unknown format 'xml': use yaml or json")
-                    .hasRootCauseInstanceOf(
-                            io.github.doriangrelu.keycloak.config.application.common.ApplicationException.class);
+                    .hasRootCauseInstanceOf(ApplicationException.class);
         });
     }
 
@@ -198,7 +200,7 @@ class RealmCreateIT {
 
             shell.sendCommand("realm create --folder typedjson --realm typedjson --format json");
 
-            com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper()
+            JsonNode json = new ObjectMapper()
                     .readTree(this.root.resolve("typedjson/00-realm.json").toFile());
             assertThat(json.get("bruteForceProtected").isBoolean()).isTrue();
             assertThat(json.get("bruteForceProtected").booleanValue()).isTrue();
