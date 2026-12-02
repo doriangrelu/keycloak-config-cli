@@ -1,0 +1,67 @@
+# EPIC-009 — Règles de durcissement intégrées
+
+**Statut :** À faire
+**ADR :** [ADR-011](../ADR-011-regles-de-durcissement.md), [ADR-009](../ADR-009-regles-de-configuration.md)
+
+Livrer dans le shell, actives pour tous, les bonnes pratiques générales de sécurité de Keycloak et d'OAuth 2.1 : 11 règles de clients, 14 règles de realm, avec des valeurs par défaut posées à la création, pour que tout realm et tout client créés par le shell soient durcis ; un écart se désactive dans le fichier `shell.rules`, avec une raison.
+
+## Exemple visé
+
+```text
+kcc> realm create --folder=shop --realm=shop
+Realm 'shop' created: shop/00-realm.yaml
+kcc:shop> client create --id=shop-web --type=web-application --url=https://shop.example.org
+Client 'shop-web' written to shop/20-clients.yaml
+kcc:shop> realm open legacy
+Elements that do not meet a rule:
+  realm legacy (00-realm.yaml)
+    still to fix  realm.brute-force: Turn on the brute force protection: without it, passwords can be guessed.
+    advice        realm.events: Record login and admin events, to investigate an incident.
+  client old-portal (20-clients.yaml:12)
+    still to fix  client.password-grant.off: The password grant hands the user's password to the client; OAuth 2.1 removed it.
+```
+
+## Stories
+
+Ordre proposé : le formalisme d'abord, puis les règles des clients, celles du realm, la règle Java, et la documentation.
+
+### US-009-01 — Opérateurs numériques et valeurs par défaut du realm
+
+**Statut :** À faire
+Opérateurs `at-most` et `at-least` dans le formalisme (valeur entière, clé absente fausse, valeur non numérique non vérifiable) ; `realm create` pose les `defaults` des règles `element: realm` dans le fichier `00-realm` créé. Tests sur le moteur et sur `realm create`.
+
+### US-009-02 — Règles des clients
+
+**Statut :** À faire
+Les 11 règles de clients de l'ADR-011 dans `rules/base-rules.yaml`, avec leurs défauts à la création (`client.web-application.pkce`, `client.full-scope.off`, `client.lightweight-access-token`). Chaque règle a un cas conforme et un cas refusé ou averti, à la création, à l'édition et à l'ouverture d'un realm ; un client existant non conforme est rappelé sans blocage.
+
+### US-009-03 — Règles du realm
+
+**Statut :** À faire
+Les règles de realm de l'ADR-011 (sauf le rôle par défaut), avec leurs défauts à `realm create` : force brute, politique de mots de passe, rotation des refresh tokens, sessions hors ligne, événements, scopes par défaut sans `offline_access` ni `web-origins`. Les règles dont le défaut de Keycloak est conforme ne signalent rien sur une clé absente. Un realm créé par le shell s'importe dans Keycloak 26.5.3 avec ces réglages (test d'intégration).
+
+### US-009-04 — Rôle par défaut sans `offline_access` ni `uma_authorization`
+
+**Statut :** À faire
+Règle Java `realm.default-roles.no-offline-access` sur les composites de `default-roles-<realm>` quand les fichiers l'écrivent ; `realm create` écrit ce rôle avec les composites de la référence, sans ces deux rôles. Test d'intégration : l'import applique les composites voulus et un second import n'annonce aucun changement.
+
+### US-009-05 — Documentation et sample
+
+**Statut :** À faire
+`documentation/shell/rules.md` : chaque règle, sa gravité, son défaut, ses conséquences (`allowed-origins` sans le scope `web-origins`, jeton d'accès léger), et comment désactiver une règle ; CHANGELOG ; un scénario du sample : un realm et un client créés par le shell, durcis, importés, puis un dry-run sans changement.
+
+## Hors périmètre
+
+- La vérification des règles par l'import en ligne de commande (une commande `rules check` pour la CI) : à cadrer si le besoin se confirme.
+- Les règles propres à une organisation : elles restent dans son fichier `shell.rules`.
+- L'édition des réglages du realm par le shell : les règles du realm sont vérifiées à l'ouverture et à la création.
+
+## Points de vigilance
+
+- Une règle `required` ne doit jamais bloquer un défaut déjà présent dans un fichier : seuls les changements qui l'introduisent sont refusés (ADR-009).
+- Les valeurs par défaut posées à la création doivent s'importer telles quelles dans Keycloak 26.5.3, et un dry-run juste après doit être vide.
+- Les noms exacts des clés et des attributs de Keycloak (jeton léger, grants device et CIBA, URI de redirection après déconnexion) sont vérifiés contre Keycloak 26.5.3 dans les tests d'intégration.
+
+## Réalisé
+
+(vide)

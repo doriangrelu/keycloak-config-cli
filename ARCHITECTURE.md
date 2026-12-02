@@ -26,6 +26,7 @@ infrastructure  ──▶  application  ──▶  domain
 | [ADR-008](documentation/architecture/ADR-008-shell-edition-des-definitions.md) | Shell interactif (Spring Shell) et édition guidée des définitions de realm, hors ligne, avec règles de configuration | Accepté |
 | [ADR-009](documentation/architecture/ADR-009-regles-de-configuration.md) | Règles de configuration : formalisme déclaratif sur les clés d'export, désactivation explicite, moteur du domaine | Accepté |
 | [ADR-010](documentation/architecture/ADR-010-shell-mode-connecte.md) | Shell en mode connecté : cibles nommées, connexion par cible, import et dry-run, extraction normalisée, comparaison | Accepté |
+| [ADR-011](documentation/architecture/ADR-011-regles-de-durcissement.md) | Règles de durcissement intégrées : bonnes pratiques générales de Keycloak et d'OAuth 2.1, actives pour tous, défauts posés à la création | Accepté |
 
 ## Décisions du 17/11/2026
 
@@ -50,6 +51,15 @@ infrastructure  ──▶  application  ──▶  domain
 |---|---|---|
 | Secrets que Keycloak masque (`smtpServer`, `config` d'un fournisseur d'identité ou d'un composant) | Non comparés : jamais un changement à eux seuls, envoyés quand l'élément est mis à jour pour une autre raison, notés par le dry-run (`notCompared`) | ADR-007 |
 | Secrets des clients après `realm extract` | Lus sur la cible et gardés en mémoire de la session (option A) | ADR-010 |
+
+## Décisions du 02/12/2026
+
+| Question | Décision | Où |
+|---|---|---|
+| Variables Mustache depuis l'environnement | `KCC_VAR_<nom>` (nom tel qu'écrit), entre `import.mustache.variables.<nom>` et la valeur par défaut ; aucune autre variable d'environnement | ADR-007 |
+| Règles de durcissement | Intégrées et actives pour tous (option A) ; un écart se désactive dans `shell.rules` avec une raison | ADR-011 |
+| URI de redirection | Pas de joker dans le nom d'hôte ; un `/*` en fin de chemin reste permis | ADR-011 |
+| Scopes `offline_access` et `web-origins`, jeton d'accès léger | Retirés des scopes par défaut et des clients ; jeton léger exigé sur chaque client | ADR-011 |
 
 ## Changements incompatibles de la 7.0.0
 
