@@ -17,3 +17,99 @@ rules:
       - key: redirectUris
         none-matches: '^\*$'
     message: "A redirect URI '*' lets any site receive the tokens. List the application's URIs."
+
+  - id: client.implicit-flow.off
+    element: client
+    checks:
+      - key: implicitFlowEnabled
+        equals: "false"
+    message: "The implicit flow puts tokens in the URL; OAuth 2.1 removed it. Use the standard flow with PKCE."
+
+  - id: client.password-grant.off
+    element: client
+    checks:
+      - key: directAccessGrantsEnabled
+        equals: "false"
+    message: "The password grant hands the user's password to the client; OAuth 2.1 removed it."
+
+  - id: client.web-application.pkce
+    element: client
+    when:
+      application-type: web-application
+    defaults:
+      attributes."pkce.code.challenge.method": S256
+    checks:
+      - key: attributes."pkce.code.challenge.method"
+        equals: S256
+    severity: advice
+    message: "OAuth 2.1 recommends PKCE with S256 for every client using the standard flow, confidential ones included."
+
+  - id: client.redirect-uris.no-wildcard-host
+    element: client
+    checks:
+      - key: redirectUris
+        none-matches: '^[A-Za-z][A-Za-z0-9+.-]*://[^/]*\*.*$'
+    message: "A wildcard in the host name of a redirect URI lets other hosts receive the tokens. A '/*' at the end of the path stays allowed."
+
+  - id: client.redirect-uris.https
+    element: client
+    when:
+      checks:
+        - key: redirectUris
+          present: true
+    checks:
+      - key: redirectUris
+        matches: '^(https://.+|http://(localhost|127\.0\.0\.1)(:[0-9]+)?(/.*)?|/.*|[A-Za-z][A-Za-z0-9+-]*\.[A-Za-z0-9+.-]+:.+)$'
+    message: "A redirect URI must use https (http is allowed for localhost and 127.0.0.1, and a private scheme such as com.example.app:/ for a mobile application)."
+
+  - id: client.web-origins.no-wildcard
+    element: client
+    checks:
+      - key: webOrigins
+        none-matches: '^\*$'
+    message: "A web origin '*' lets any site call Keycloak in the name of this client. List the origins, or use '+' for those of the redirect URIs."
+
+  - id: client.post-logout-redirect-uris.no-wildcard
+    element: client
+    checks:
+      - key: attributes."post.logout.redirect.uris"
+        none-matches: '^(.*##)?\*(##.*)?$'
+    message: "A post logout redirect URI '*' turns Keycloak into an open redirector. List the URIs, or use '+' for those of the redirect URIs."
+
+  - id: client.full-scope.off
+    element: client
+    defaults:
+      fullScopeAllowed: "false"
+    checks:
+      - key: fullScopeAllowed
+        equals: "false"
+    severity: advice
+    message: "With the full scope, the tokens carry every role of the user. Give the client the scope of the roles it needs."
+
+  - id: client.device-and-ciba-grants.off
+    element: client
+    checks:
+      - key: attributes."oauth2.device.authorization.grant.enabled"
+        not-one-of: ["true"]
+      - key: attributes."oidc.ciba.grant.enabled"
+        not-one-of: ["true"]
+    severity: advice
+    message: "Turn the device and CIBA grants on only for a client that needs them."
+
+  - id: client.lightweight-access-token
+    element: client
+    defaults:
+      attributes."client.use.lightweight.access.token.enabled": "true"
+    checks:
+      - key: attributes."client.use.lightweight.access.token.enabled"
+        equals: "true"
+    message: "Use a lightweight access token: the token then carries only what it needs, not every claim of the user."
+
+  - id: client.scopes.no-offline-or-web-origins
+    element: client
+    checks:
+      - key: defaultClientScopes
+        not-one-of: [offline_access, web-origins]
+      - key: optionalClientScopes
+        not-one-of: [offline_access, web-origins]
+    message: "The offline_access and web-origins scopes are not given to clients: offline tokens outlive the session, and allowed origins belong to the client's web origins."

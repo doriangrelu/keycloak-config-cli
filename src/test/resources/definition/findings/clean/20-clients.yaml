@@ -1,3 +1,6 @@
 clients:
   - clientId: batch
     serviceAccountsEnabled: true
+    fullScopeAllowed: false
+    attributes:
+      client.use.lightweight.access.token.enabled: "true"

@@ -18,12 +18,32 @@ The shell ships built-in rules, active for everybody. An organisation adds its o
 |------------|---------|----------|--------------|
 | `client.spa.pkce` | client | required | A front-end application (`spa`) uses PKCE with `S256`; this is also its default |
 | `client.redirect-uris.no-wildcard` | client | required | No redirect URI is `*` |
+| `client.implicit-flow.off` | client | required | The implicit flow is off |
+| `client.password-grant.off` | client | required | The direct access (password) grant is off |
+| `client.web-application.pkce` | client | advice | A web application uses PKCE with `S256`; this is also its default |
+| `client.redirect-uris.no-wildcard-host` | client | required | No wildcard in the host of a redirect URI; a `/*` at the end of the path stays allowed |
+| `client.redirect-uris.https` | client | required | A redirect URI uses `https` (`http` for `localhost` and `127.0.0.1`, a relative path or a private scheme allowed) |
+| `client.web-origins.no-wildcard` | client | required | No web origin is `*` (`+` is allowed) |
+| `client.post-logout-redirect-uris.no-wildcard` | client | required | No post logout redirect URI is `*` |
+| `client.full-scope.off` | client | advice | The full scope is off; this is also the default |
+| `client.device-and-ciba-grants.off` | client | advice | The device and CIBA grants are off |
+| `client.lightweight-access-token` | client | required | The client uses a lightweight access token; this is also the default |
+| `client.scopes.no-offline-or-web-origins` | client | required | No `offline_access` or `web-origins` scope, default or optional |
 | `client.unique-identifier` | client | required | The client id is unique in the realm |
 | `role.unique-identifier` | role | required | The role name is unique in the realm, or among the roles of its client |
 | `group.unique-identifier` | group | required | The group path is unique in the realm |
 | `group.defined-roles` | group | required | The roles of a group are defined in the realm files or created by Keycloak |
 
-The first two are written in the file `rules/base-rules.yaml` of the tool, in the format below. The others are written in Java. `rules list` shows them all.
+The rules of clients, except `client.unique-identifier`, are written in the file `rules/base-rules.yaml` of the tool, in the format below. The others are written in Java. `rules list` shows them all.
+
+### The hardening rules for clients
+
+These rules follow OAuth 2.1 and keep a client from being written with a known weak setting. They set the defaults of a **new** client: `fullScopeAllowed: false`, the lightweight access token (`attributes."client.use.lightweight.access.token.enabled": "true"`) and, for a web application, PKCE with `S256`. A required rule refuses a change that introduces a failure; a client that already fails is only reported as `still to fix` when the realm is opened and when it is edited, never blocked. A redirect URI that holds a placeholder (`{{appUrl}}/*`) is not judged: a [dry run](../advanced/dry-run.md) completes the verification.
+
+- **Redirect URIs.** `https://app.example.org/*`, `/*`, `http://localhost:8080/*` and `com.example.app:/callback` are accepted; `https://*.example.org/*`, `http://app.example.org/*` and `*` are refused. The `https` rule only judges the URIs a client writes, so a service or an API, which has none, is not concerned.
+- **Lightweight access token.** The access token then carries only what it needs: the claims that the mappers of the client add to the access token are left out, unless a mapper is set to add its claim to the lightweight access token. A resource server that reads such a claim must get it another way (the user info endpoint, token introspection), or the rule is switched off for that client.
+- **No `web-origins` scope.** Keycloak adds the allowed origins to the token through this scope; list the origins of the client in `webOrigins` (or `+`) instead. The `offline_access` scope gives offline tokens that outlive the session: give it only to a client that needs it, with the rule switched off for that client.
+- **Switching a rule off.** Use the `disable` section of `shell.rules`, with a reason and, when it concerns one client, `for: [<clientId>]` (see [The rules of your organisation](#the-rules-of-your-organisation)).
 
 `group.defined-roles` checks the groups written by hand in the files, when a realm is opened. The commands `group create` and `group edit` go further: they only accept a role defined in the realm files or created by Keycloak, and refuse any other with `Role 'x' is neither defined in the realm files nor created by Keycloak`, whether the rule is disabled or not. Disabling the rule only silences its findings on the groups already in the files.
 

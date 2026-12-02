@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Rules of the shell: the `at-most` and `at-least` operators compare a value with an integer limit (`at-most: 300`), for numeric settings such as token lifespans. A value that is not an integer, or holds a placeholder, is not verifiable; a missing key fails the check. See [Operators](documentation/shell/rules.md#operators).
 
+- Shell hardening rules for clients, built in and active for everybody: no implicit flow and no password grant (required), no wildcard in the host of a redirect URI, redirect URIs in `https` (`localhost`, `127.0.0.1` and private schemes allowed), no `*` in the web origins or the post logout redirect URIs, no `offline_access` or `web-origins` scope (required), a lightweight access token (required), PKCE with `S256` for a web application, no full scope, and the device and CIBA grants off (advice). A new client is created with `fullScopeAllowed: false`, the lightweight access token and, for a web application, PKCE with `S256`; a client that already exists is only reported (`still to fix`), never blocked. The lightweight token removes the claims of the user from the access token and `web-origins` leaves the scopes: read the consequences in [The hardening rules for clients](documentation/shell/rules.md#the-hardening-rules-for-clients), and switch a rule off with a reason in `shell.rules` if a client needs it.
+
 ## [7.0.0-rc.1] - 2026-12-02
 
 First release candidate of 7.0.0.

@@ -64,11 +64,12 @@ class RuleFileReaderTest {
     }
 
     @Test
-    void theBaseRulesAreTheTwoExamples() {
+    void theBaseRulesStartWithTheTwoExamples() {
         List<Rule> base = new RuleFilesOnDisk(Optional.empty()).base();
 
-        assertThat(base).extracting(Rule::id).containsExactly("client.spa.pkce", "client.redirect-uris.no-wildcard");
-        assertThat(base).extracting(Rule::severity).containsOnly(Severity.REQUIRED);
+        assertThat(base).hasSize(13);
+        assertThat(base).extracting(Rule::id).startsWith("client.spa.pkce", "client.redirect-uris.no-wildcard");
+        assertThat(base.subList(0, 2)).extracting(Rule::severity).containsOnly(Severity.REQUIRED);
         assertThat(base.get(0).message())
                 .isEqualTo("A front-end application must use PKCE with S256: the browser cannot keep a secret.");
         assertThat(base.get(1).message())
