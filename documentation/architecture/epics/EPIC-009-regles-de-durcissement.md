@@ -32,7 +32,7 @@ Opérateurs `at-most` et `at-least` dans le formalisme (valeur entière, clé ab
 
 ### US-009-02 — Règles des clients
 
-**Statut :** À faire
+**Statut :** Terminé
 Les 11 règles de clients de l'ADR-011 dans `rules/base-rules.yaml`, avec leurs défauts à la création (`client.web-application.pkce`, `client.full-scope.off`, `client.lightweight-access-token`). Chaque règle a un cas conforme et un cas refusé ou averti, à la création, à l'édition et à l'ouverture d'un realm ; un client existant non conforme est rappelé sans blocage.
 
 ### US-009-03 — Règles du realm
@@ -70,3 +70,12 @@ Règle Java `realm.default-roles.no-offline-access` sur les composites de `defau
 - Valeurs par défaut du realm : `realm create` les posait déjà, typées (booléen, entier, texte, liste ; YAML et JSON), et vérifiait le realm avec elles ; des tests le prouvent désormais jusqu'à Keycloak (`RealmDefaultsKeycloakIT` : import puis dry-run sans changement). Aucun code de production n'a changé pour cette partie.
 - Documentation : `documentation/shell/rules.md` (opérateurs, clé absente, zéro en tête, exemple) et CHANGELOG.
 - Points reportés : le rédacteur des défauts écrit un défaut texte `"010"` sans guillemets (lu comme 8 à l'import), code antérieur ; la règle `realm.sso-session-lifespans` de l'ADR-011 couvre deux clés et devra être écrite en une règle par clé (une clé absente échoue).
+
+### US-009-02
+
+- Les 11 règles de clients de l'ADR-011 dans `rules/base-rules.yaml`, avec leurs défauts à la création (`fullScopeAllowed: false`, jeton d'accès léger, PKCE `S256` pour une application web). Écart au plan : `client.redirect-uris.https` ne s'applique que si `redirectUris` est écrit (sinon tout client de service ou d'API était refusé).
+- Noms d'attributs confirmés contre Keycloak 26.5.3 (`client.use.lightweight.access.token.enabled`, `oauth2.device.authorization.grant.enabled`, `oidc.ciba.grant.enabled`, `post.logout.redirect.uris`) ; les clients créés par le shell s'importent et le dry-run suivant est vide.
+- Décisions de l'utilisateur (02/12/2026) : un changement de type d'application pose les défauts de toutes les règles qui s'appliquent (documenté, testé) ; le jeton d'accès léger vaut pour tous les clients, services compris : les jetons d'accès sont traités comme opaques et validés par introspection. Consignées dans l'ADR-011.
+- Tests : `BaseClientRulesTest`, `ClientRulesIT` (chaque type sans constat, client existant non conforme signalé sans blocage, changement qui introduit un défaut refusé, règle désactivée, changement de type), `ClientRulesKeycloakIT`.
+- Documentation : `documentation/shell/rules.md` (règles, défauts, conséquences : rôles absents du jeton léger, introspection, `allowed-origins`, scopes par défaut du realm jusqu'à l'US-009-03), `commands.md`, CHANGELOG.
+- Points reportés : la branche « schéma privé » de `client.redirect-uris.https` accepte tout `nom.pointé:reste` (sans risque de fuite de jeton) ; `RuleFileReaderTest` compte les règles de base (à revoir à chaque ajout).
