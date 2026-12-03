@@ -34,7 +34,9 @@ Lists the realm folders of the root.
 
 ### `realm create`
 
-Creates the folder of a realm with its `00-realm` file, and opens it.
+Creates the folder of a realm with its `00-realm` file, and opens it. It also writes the file `30-roles` with the default role of the realm, `default-roles-<realm>` without `offline_access` and `uma_authorization` (see [the default role of the realm](rules.md#the-default-role-of-the-realm)), unless the rule `realm.default-roles.no-offline-access` is switched off or the name of the realm has a placeholder.
+
+Since `30-roles` declares the realm roles, the next import deletes the realm roles of Keycloak that the files do not declare. That suits a new realm. For a realm that already exists in Keycloak, do not use `realm create`: use [`realm extract`](#realm-extract-realm), or check with `realm dry-run` what would be deleted.
 
 | Option | Description |
 |--------|-------------|
@@ -51,6 +53,7 @@ Creates the folder of a realm with its `00-realm` file, and opens it.
   2. JSON — no comment
   Number: 1
 Realm 'shop' created: shop/00-realm.yaml
+The realm roles are declared in 30-roles.yaml: an import deletes the realm roles the files do not declare.
 ```
 
 ### `realm open <folder>`

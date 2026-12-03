@@ -232,16 +232,26 @@ users:
 
 ### Default Roles
 
-Set roles that are automatically assigned to new users:
+Keycloak gives every new user the default role of the realm, a composite role named `default-roles-<realm>` (the realm name in lower case).
+
+The import does not apply the top-level `defaultRole` key of a realm export: it is ignored. To set what the default role contains, write the role under `roles.realm`, under its own name:
 
 ```yaml
 realm: my-realm
-defaultRole:
-  name: default-roles-my-realm
-  composites:
-    realm:
-      - user
+roles:
+  realm:
+    - name: default-roles-my-realm
+      description: "${role_default-roles}"
+      composites:
+        realm:
+          - user
+        client:
+          account:
+            - view-profile
+            - manage-account
 ```
+
+The composites are replaced per part: `realm` for the realm roles and `client` for the client roles. A part that the entry does not write is left as it is in Keycloak, and an empty list (`realm: []`) removes all the composites of that part. A new realm has `offline_access` and `uma_authorization` in the realm part: write `realm: []` (or a list without them) to remove them, as the shell rule [`realm.default-roles.no-offline-access`](../shell/rules.md#the-default-role-of-the-realm) advises.
 
 ## Cleanup
 

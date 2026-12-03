@@ -45,6 +45,7 @@ The shell ships built-in rules, active for everybody. An organisation adds its o
 | `realm.registration.off` | realm | advice | `registrationAllowed` is not true |
 | `realm.duplicate-emails.off` | realm | advice | `duplicateEmailsAllowed` is not true |
 | `realm.default-scopes.no-offline-or-web-origins` | realm | required | `defaultDefaultClientScopes` and `defaultOptionalClientScopes` are written, without `offline_access` or `web-origins` |
+| `realm.default-roles.no-offline-access` | role | advice | The default role of the realm (`default-roles-<realm>`, written under `roles.realm`) does not compose `offline_access` or `uma_authorization` |
 | `client.unique-identifier` | client | required | The client id is unique in the realm |
 | `role.unique-identifier` | role | required | The role name is unique in the realm, or among the roles of its client |
 | `group.unique-identifier` | group | required | The group path is unique in the realm |
@@ -84,11 +85,29 @@ The rules of the realm check the settings of the realm files (the top-level keys
 | `realm.registration.off` | none: the default of Keycloak is compliant |
 | `realm.duplicate-emails.off` | none: the default of Keycloak is compliant |
 | `realm.default-scopes.no-offline-or-web-origins` | the lists of Keycloak 26.5.3 without those two scopes |
+| `realm.default-roles.no-offline-access` | the role `default-roles-<realm>` in `30-roles`, without `offline_access` and `uma_authorization` (see below) |
 
 - **A key that is not written.** When Keycloak's default for a key meets the rule (`sslRequired`, the lifespans, the security headers, `registrationAllowed`, `duplicateEmailsAllowed`), a realm that does not write the key is not reported. When Keycloak's default does not meet it (brute force protection, refresh token rotation, offline sessions, events, password policy, default scopes), the realm must write the key: `realm create` writes it, and an existing realm that does not is reported.
 - **Thresholds.** `failureFactor` is judged only when `bruteForceProtected` is true; `realm create` writes `failureFactor: 5`, because Keycloak's own default is 30.
 - **Password policy.** The rule checks each part of the policy string, in any order; a longer length or a longer history passes.
 - **Placeholders.** A value that holds a placeholder (`{{ssl}}`) is not judged.
+
+### The default role of the realm
+
+`realm.default-roles.no-offline-access` is a Java rule on the element role, severity advice. It looks at the role named `default-roles-<realm>` (the realm name in lower case) written under `roles.realm`, and fails when its `composites.realm` holds `offline_access` or `uma_authorization`: every new user would then get offline tokens by default. A role without `composites.realm` is not checked, since Keycloak's own part then stays as it is. The rule cannot verify a role when the realm name, the role name or a composite is a placeholder, and a client role with the same name is not concerned.
+
+The rule looks at `roles.realm` because the import ignores the top-level `defaultRole` key (see [Default Roles](../configuration/roles.md#default-roles)). So `realm create` writes the role in the file `30-roles`, as the import will apply it: the description `${role_default-roles}`, `composites.realm: []` and, for the client `account`, `view-profile` and `manage-account`. It writes nothing when the rule is switched off, or when the name of the realm has a placeholder (the case of the final name is then unknown), and it says that the realm roles are declared in `30-roles` (see [The first declaration of a type](files.md#the-first-declaration-of-a-type)).
+
+To switch the rule off, for every realm or for the role of one realm only:
+
+```yaml
+disable:
+  - id: realm.default-roles.no-offline-access
+    reason: "The portal relies on offline tokens for every user."
+  - id: realm.default-roles.no-offline-access
+    for: [default-roles-shop]
+    reason: "The shop realm keeps the default composites of Keycloak."
+```
 
 `group.defined-roles` checks the groups written by hand in the files, when a realm is opened. The commands `group create` and `group edit` go further: they only accept a role defined in the realm files or created by Keycloak, and refuse any other with `Role 'x' is neither defined in the realm files nor created by Keycloak`, whether the rule is disabled or not. Disabling the rule only silences its findings on the groups already in the files.
 

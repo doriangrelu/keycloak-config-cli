@@ -120,6 +120,13 @@ realm: saas-platform
 
 roles:
   realm:
+    # Default role for new users (the top-level defaultRole key is not applied by the import)
+    - name: default-roles-saas-platform
+      description: "${role_default-roles}"
+      composites:
+        realm:
+          - user
+
     # Base roles
     - name: user
       description: "Standard platform user"
@@ -174,12 +181,6 @@ roles:
           - can-export
           - can-invite
           - can-integrate
-
-defaultRole:
-  name: "default-roles-saas-platform"
-  composites:
-    realm:
-      - user
 ```
 
 ### `02-client-scopes.yaml`

@@ -73,6 +73,12 @@ smtpServer:
 # ============================================
 roles:
   realm:
+    # Default role for new users (the top-level defaultRole key is not applied by the import)
+    - name: default-roles-my-company
+      description: "${role_default-roles}"
+      composites:
+        realm:
+          - user
     - name: user
       description: "Standard user with basic access"
     - name: admin
@@ -81,15 +87,6 @@ roles:
       composites:
         realm:
           - user
-
-# ============================================
-# DEFAULT ROLES FOR NEW USERS
-# ============================================
-defaultRole:
-  name: "default-roles-my-company"
-  composites:
-    realm:
-      - user
 
 # ============================================
 # GROUPS

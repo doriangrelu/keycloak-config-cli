@@ -245,16 +245,15 @@ eventsExpiration: 604800
 adminEventsEnabled: true
 adminEventsDetailsEnabled: true
 
-# Default roles for new users
-defaultRole:
-  name: "default-roles-production"
-  composites:
-    realm:
-      - user
-
 # Roles
 roles:
   realm:
+    # Default role for new users (the top-level defaultRole key is not applied by the import)
+    - name: default-roles-production
+      description: "${role_default-roles}"
+      composites:
+        realm:
+          - user
     - name: user
       description: "Standard user"
     - name: admin
