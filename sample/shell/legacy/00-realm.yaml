@@ -1,0 +1,3 @@
+realm: legacy
+enabled: true
+sslRequired: external

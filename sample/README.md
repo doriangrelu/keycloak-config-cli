@@ -37,7 +37,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 
 | Script | What it checks |
 |--------|----------------|
-| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade`, `diffed` and `fromenv` realms of a previous run, empties `shell/work` |
+| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade`, `diffed`, `fromenv` and `hardened` realms of a previous run, empties `shell/work` |
 | `01-dry-run-new-realm.sh` | A dry run on a missing realm plans everything as creations, exits with `10` and writes nothing |
 | `02-import.sh` | The first import creates clients, roles, a group and a user; template variables are rendered, default values included |
 | `03-idempotent.sh` | Importing the same files again: the dry run reports no change (`0`) |
@@ -54,6 +54,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 | `14-shell-extract.sh` | A realm `handmade` is made with the admin API (a confidential client with a secret, a public client, a realm role, a client role, a group with roles, `loginWithEmailAllowed` turned off); in one shell session, `realm extract handmade`, `realm dry-run` (the secret of the client comes from the memory of the session) reports no change, and `realm import --apply` has nothing to import; the secret of the client is in no extracted file and Keycloak keeps it |
 | `15-shell-diff.sh` | The realm `diffed`, created and imported by the shell, is changed in Keycloak (front-channel logout, a redirect URI); `client diff console` lists the change, `realm import --apply` brings the redirect URIs back to the files, and `client diff console` no longer lists a difference (the front-channel logout stays under `In Keycloak, not in the files`: the import keeps what the files do not write) |
 | `16-import-environment-variables.sh` | Template variables with no value in the files come from `KCC_VAR_<name>` environment variables, name kept as written (`KCC_VAR_appSecret` for `{{appSecret}}`): the import exits with `0` and Keycloak holds the redirect URI and the client secret; without `KCC_VAR_appSecret` it exits with `2` and the message names it |
+| `17-shell-hardened-realm.sh` | The shell creates the realm `hardened` and the client `portal` (type `spa`) in script mode (`shell/hardened.kcc`); `realm import --apply` imports them on the sample Keycloak, which then holds the values written by the built-in rules (brute force protection, password policy, refresh token rotation, events, default client scopes and default role without `offline_access`, `web-origins` and `uma_authorization`; for the client, no full scope, a lightweight access token, PKCE `S256`), and a dry run reports no change; `realm open legacy` on a realm written by hand (`shell/legacy`, never imported) lists the rules it still has to fix |
 | `99-down.sh` | Stops Keycloak and removes its data |
 
 ## Run the CLI by Hand
@@ -84,12 +85,14 @@ Mustache renders the whole file, comments included: a placeholder written in a Y
 
 ## The Shell Scenarios
 
-`shell/` is mounted in `/shell` in the CLI container. `shell/create-realm.kcc`, `shell/refused.kcc` and `shell/reorganize.kcc` are [shell scripts](../documentation/shell/README.md#script-mode); the shell writes the realms it creates in `shell/work` (the shell root, ignored by git, emptied by `00-up.sh`). Run the shell by hand with the same options:
+`shell/` is mounted in `/shell` in the CLI container. `shell/create-realm.kcc`, `shell/refused.kcc`, `shell/reorganize.kcc` and `shell/hardened.kcc` are [shell scripts](../documentation/shell/README.md#script-mode); the shell writes the realms it creates in `shell/work` (the shell root, ignored by git, emptied by `00-up.sh`). Run the shell by hand with the same options:
 
 ```bash
 cd sample
 docker compose run --rm cli --run.operation=SHELL --shell.root=/shell/work --shell.script=/shell/create-realm.kcc
 ```
+
+`shell/legacy` holds a realm file written by hand, copied in `shell/work/legacy` by scenario 17 to show what `realm open` reports on a realm that does not write the hardened values.
 
 The files written in `shell/work/shelled` contain template variables (`appUrl`, `shopSecret`) that the import of `10-shell-create-and-import.sh` gives.
 

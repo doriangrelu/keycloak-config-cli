@@ -1,0 +1,3 @@
+# Creates the realm 'hardened' with the shell: the built-in rules harden the realm and the client
+realm create --folder=hardened --realm=hardened --format=yaml
+client create --id=portal --type=spa --url=https://app.example.org --declare-type
