@@ -40,6 +40,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.Keycloa
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
 import io.github.doriangrelu.keycloak.config.application.definition.port.RuleFiles;
 import io.github.doriangrelu.keycloak.config.application.definition.port.Targets;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefaultRolesRule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefinedRolesRule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.UniqueIdentifierRule;
@@ -149,7 +150,8 @@ public class ShellAdaptersConfiguration {
                         new UniqueIdentifierRule(RuleElement.CLIENT),
                         new UniqueIdentifierRule(RuleElement.ROLE),
                         new UniqueIdentifierRule(RuleElement.GROUP),
-                        new DefinedRolesRule()),
+                        new DefinedRolesRule(),
+                        new DefaultRolesRule()),
                 keycloakBuiltIns);
     }
 
