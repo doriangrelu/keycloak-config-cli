@@ -36,7 +36,7 @@ L'ADR-011 dit que la règle vérifie le rôle « quand les fichiers l'écrivent 
 
 ---
 
-### Tâche 1 : la règle Java `realm.default-roles.no-offline-access`
+### Task 1: la règle Java `realm.default-roles.no-offline-access`
 
 **Fichiers :**
 - Créer : `src/main/java/io/github/doriangrelu/keycloak/config/domain/definition/rules/DefaultRolesRule.java`
@@ -63,7 +63,7 @@ L'ADR-011 dit que la règle vérifie le rôle « quand les fichiers l'écrivent 
 - [ ] **Étape 5 : vérifier** — même commande, puis `-Dtest='RuleSetTest,ArchitectureTest,RealmRulesIT'` → verts.
 - [ ] **Étape 6 : commit** — `feat(shell): advise against offline_access and uma_authorization in the default role of the realm`
 
-### Tâche 2 : `realm create` écrit le rôle par défaut durci
+### Task 2: `realm create` écrit le rôle par défaut durci
 
 **Fichiers :**
 - Modifier : `src/main/java/io/github/doriangrelu/keycloak/config/domain/definition/rules/RuleEngine.java` (ajout `public boolean isActive(String ruleId)` : la règle existe dans le jeu et n'est pas désactivée)
@@ -86,7 +86,7 @@ L'ADR-011 dit que la règle vérifie le rôle « quand les fichiers l'écrivent 
 - [ ] **Étape 4 : vérifier** — `./mvnw -B -q test -Dtest='RuleEngineTest,CreateRealmTest,ArchitectureTest'`, puis les IT `RealmCreateIT,RealmRulesIT,DefaultRoleKeycloakIT,RealmDefaultsKeycloakIT,RealmRulesKeycloakIT` (commande IT du tableau d'AGENTS.md, avec les options mémoire des contraintes globales) → verts.
 - [ ] **Étape 5 : commit** — `feat(shell): realm create writes the default role without offline_access and uma_authorization`
 
-### Tâche 3 : documentation
+### Task 3: documentation
 
 **Fichiers :**
 - Modifier : `documentation/shell/rules.md` (la règle, sa gravité `advice`, ce qu'elle vérifie, le rôle écrit par `realm create`, la désactivation), `documentation/shell/commands.md` (`realm create` écrit aussi `30-roles`), `documentation/configuration/roles.md` (section « Default Roles » : la clé `defaultRole` de premier niveau n'est pas appliquée par l'import ; écrire le rôle `default-roles-<realm>` sous `roles.realm`, composites remplacés par partie), `CHANGELOG.md` (`Unreleased`)
