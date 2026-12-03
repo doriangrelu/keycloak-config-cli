@@ -1,9 +1,9 @@
 # EPIC-009 — Règles de durcissement intégrées
 
-**Statut :** En cours
+**Statut :** Terminé
 **ADR :** [ADR-011](../ADR-011-regles-de-durcissement.md), [ADR-009](../ADR-009-regles-de-configuration.md)
 
-Livrer dans le shell, actives pour tous, les bonnes pratiques générales de sécurité de Keycloak et d'OAuth 2.1 : 11 règles de clients, 16 règles de realm, avec des valeurs par défaut posées à la création, pour que tout realm et tout client créés par le shell soient durcis ; un écart se désactive dans le fichier `shell.rules`, avec une raison.
+Livrer dans le shell, actives pour tous, les bonnes pratiques générales de sécurité de Keycloak et d'OAuth 2.1 : 11 règles de clients, 16 règles de realm et une règle Java pour le rôle par défaut, avec des valeurs par défaut posées à la création, pour que tout realm et tout client créés par le shell soient durcis ; un écart se désactive dans le fichier `shell.rules`, avec une raison.
 
 ## Exemple visé
 
@@ -17,7 +17,7 @@ Client 'shop-web' written to shop/20-clients.yaml
   set by the rules: attributes."client.use.lightweight.access.token.enabled" = true
   set by the rules: fullScopeAllowed = false
 kcc:shop> realm open legacy
-Realm 'legacy' opened (0 clients, 0 roles, 0 groups)
+Realm 'legacy' opened (1 clients, 0 roles, 0 groups)
 Rule findings:
   20-clients.yaml:12 old-portal
     [required] client.password-grant.off: The password grant hands the user's password to the client; OAuth 2.1 removed it.
@@ -52,7 +52,7 @@ Règle Java `realm.default-roles.no-offline-access` sur les composites de `defau
 
 ### US-009-05 — Documentation et sample
 
-**Statut :** À faire
+**Statut :** Terminé
 `documentation/shell/rules.md` : chaque règle, sa gravité, son défaut, ses conséquences (`allowed-origins` sans le scope `web-origins`, jeton d'accès léger), et comment désactiver une règle ; CHANGELOG ; un scénario du sample : un realm et un client créés par le shell, durcis, importés, puis un dry-run sans changement.
 
 ## Hors périmètre
@@ -102,3 +102,10 @@ Règle Java `realm.default-roles.no-offline-access` sur les composites de `defau
 - Tests : `DefaultRolesRuleTest`, `DefaultRoleBaselineTest`, `RealmCreateIT`, `DefaultRoleKeycloakIT` (realm créé par le shell importé : le rôle par défaut ne compose plus `offline_access` ni `uma_authorization`, dry-run suivant vide). Les tests du shell qui vérifient la première déclaration des rôles désactivent la règle (`rules/disable-default-roles.yaml`).
 - Documentation : `documentation/shell/rules.md`, `commands.md`, `files.md`, `documentation/configuration/roles.md`, `realms.md`, exemples, ADR-011, CHANGELOG.
 - Points reportés : le préfixe `default-roles-` est écrit à plusieurs endroits ; la branche du realm absent et un composite littéral à côté d'un composite variabilisé ne sont pas testés ; pas de test d'adaptateur pour l'écriture du rôle ; `00-realm` et `30-roles` sont écrits l'un après l'autre, sans atomicité.
+
+### US-009-05
+
+- Scénario 17 du sample (`17-shell-hardened-realm.sh`) : le shell crée le realm `hardened` et le client `spa` `portal`, les importe en mode connecté ; Keycloak 26.5.3 contient les réglages durcis (force brute et `failureFactor: 5`, politique de mots de passe, rotation des jetons de rafraîchissement, sessions hors ligne bornées, événements, scopes par défaut et optionnels du realm sans `offline_access` ni `web-origins`, rôle par défaut sans `offline_access` ni `uma_authorization`, client sans portée complète, avec jeton léger et PKCE `S256`, sans scope `web-origins`) ; le dry-run qui suit est vide ; un realm `legacy` écrit à la main est signalé à l'ouverture.
+- Le scénario a révélé une erreur de documentation : à l'ouverture d'un realm, le shell liste les constats sous `Rule findings:` avec `[required]` ou `[advice]` ; « still to fix » ne sert qu'aux résultats d'écriture. Corrigé dans `documentation/shell/rules.md`, l'ADR-011 et l'exemple de cette EPIC.
+- Documentation : section « A hardened realm, end to end » de `documentation/shell/rules.md`, README du sample, CHANGELOG.
+- Points reportés : contrôles du scénario par sous-chaîne non ancrée (`failureFactor` 5 accepterait 50) ; absence du realm `legacy` non distinguée d'une erreur de `kcadm` ; le scénario, comme les autres, ne se relance qu'après `00-up.sh` ; ordre des lignes `set by the rules` de l'exemple de l'EPIC non vérifié.
