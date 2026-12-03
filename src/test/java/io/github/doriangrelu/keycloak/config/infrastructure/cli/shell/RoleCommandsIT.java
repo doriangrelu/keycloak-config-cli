@@ -55,7 +55,8 @@ class RoleCommandsIT {
                         ShellAdaptersConfiguration.class)
                 .withPropertyValues(
                         "run.operation=SHELL",
-                        "shell.root=" + this.root.toString().replace('\\', '/'));
+                        "shell.root=" + this.root.toString().replace('\\', '/'),
+                        "shell.rules=src/test/resources/rules/disable-default-roles.yaml");
     }
 
     private static ShellTestClient shellOf(final AssertableApplicationContext context) throws Exception {

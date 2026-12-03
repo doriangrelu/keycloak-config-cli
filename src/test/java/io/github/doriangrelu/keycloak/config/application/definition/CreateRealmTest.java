@@ -23,11 +23,13 @@ package io.github.doriangrelu.keycloak.config.application.definition;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Check;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.DeclarativeRule;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefaultRolesRule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Operator;
@@ -170,5 +172,30 @@ class CreateRealmTest {
                 .isInstanceOf(RuleViolationException.class)
                 .hasMessageContaining("- realm.hardening: Lock the account.");
         assertThat(this.definitions.created).isEmpty();
+    }
+
+    private static final TemplatedValue SHOP = TemplatedValue.of("Shop");
+
+    @Test
+    void theDefaultRoleIsPassedWhenTheRuleIsActive() {
+        new CreateRealm(this.definitions, Rules.of(new DefaultRolesRule())).create("shop", SHOP, DefinitionFormat.YAML);
+
+        assertThat(this.definitions.createdDefaultRoles).containsExactly(Optional.of(DefaultRole.hardened("Shop")));
+    }
+
+    @Test
+    void noDefaultRoleWhenTheRuleIsDisabled() {
+        new CreateRealm(this.definitions, Rules.disabling(DefaultRolesRule.ID, new DefaultRolesRule()))
+                .create("shop", SHOP, DefinitionFormat.YAML);
+
+        assertThat(this.definitions.createdDefaultRoles).containsExactly(Optional.empty());
+    }
+
+    @Test
+    void noDefaultRoleForATemplatedRealm() {
+        new CreateRealm(this.definitions, Rules.of(new DefaultRolesRule()))
+                .create("shop", TemplatedValue.of("{{env}}-shop"), DefinitionFormat.YAML);
+
+        assertThat(this.definitions.createdDefaultRoles).containsExactly(Optional.empty());
     }
 }

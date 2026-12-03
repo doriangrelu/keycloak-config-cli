@@ -156,7 +156,9 @@ class ShellLauncherIT {
 
     private ApplicationContextRunner shellContexts() {
         return this.contexts.withPropertyValues(
-                "run.operation=SHELL", "shell.root=" + this.root.toString().replace('\\', '/'));
+                "run.operation=SHELL",
+                "shell.root=" + this.root.toString().replace('\\', '/'),
+                "shell.rules=src/test/resources/rules/disable-default-roles.yaml");
     }
 
     @Test

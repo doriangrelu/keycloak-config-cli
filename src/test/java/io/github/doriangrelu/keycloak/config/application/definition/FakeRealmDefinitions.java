@@ -2,6 +2,7 @@ package io.github.doriangrelu.keycloak.config.application.definition;
 
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
+import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
@@ -33,6 +34,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     final List<String> created = new ArrayList<>();
     final List<ElementKeys> savedKeys = new ArrayList<>();
     final List<ElementKeys> createdKeys = new ArrayList<>();
+    final List<Optional<DefaultRole>> createdDefaultRoles = new ArrayList<>();
     final Map<Origin, ElementKeys> elementKeys = new LinkedHashMap<>();
     ElementKeys realmKeys = ElementKeys.empty();
     /** The view of each element in the files. */
@@ -118,8 +120,13 @@ final class FakeRealmDefinitions implements RealmDefinitions {
 
     @Override
     public String createRealm(
-            final String folder, final TemplatedValue realm, final DefinitionFormat format, final ElementKeys added) {
+            final String folder,
+            final TemplatedValue realm,
+            final DefinitionFormat format,
+            final ElementKeys added,
+            final Optional<DefaultRole> defaultRole) {
         this.created.add(folder);
+        this.createdDefaultRoles.add(defaultRole);
         this.createdKeys.add(added);
         return "00-realm" + format.extension();
     }

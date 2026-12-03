@@ -280,4 +280,24 @@ class RuleEngineTest {
                 .containsExactly("required", "advice");
         assertThat(engine.report(RuleElement.CLIENT, uris("{{x}}"), CONTEXT)).isEmpty();
     }
+
+    @Test
+    void aRuleOfTheSetIsActive() {
+        assertThat(engine(noWildcard("r", Severity.REQUIRED)).isActive("r")).isTrue();
+    }
+
+    @Test
+    void anUnknownRuleIsNotActive() {
+        assertThat(engine(noWildcard("r", Severity.REQUIRED)).isActive("other")).isFalse();
+    }
+
+    @Test
+    void aDisabledRuleIsNotActive() {
+        OrganisationRules organisation =
+                new OrganisationRules(List.of(), List.of(new Disablement("r", Set.of(), "Managed elsewhere.")));
+        RuleEngine engine =
+                new RuleEngine(RuleSet.of(List.of(noWildcard("r", Severity.REQUIRED)), List.of(), organisation));
+
+        assertThat(engine.isActive("r")).isFalse();
+    }
 }

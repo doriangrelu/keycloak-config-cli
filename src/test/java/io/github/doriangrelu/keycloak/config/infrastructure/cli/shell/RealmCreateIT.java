@@ -214,4 +214,88 @@ class RealmCreateIT {
                     .isEqualTo("phone");
         });
     }
+
+    @Test
+    void aCreatedRealmWritesItsHardenedDefaultRole() {
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            shell.sendCommand("realm create --folder shop --realm Shop --format yaml");
+
+            String roles = Files.readString(this.root.resolve("shop/30-roles.yaml"), StandardCharsets.UTF_8);
+            assertThat(roles)
+                    .contains("name: default-roles-shop")
+                    .contains("description: ${role_default-roles}")
+                    .containsPattern("(?m)^\\s*realm: \\[\\]$")
+                    .containsPattern("(?s)account:\\s*\\R\\s*- view-profile\\s*\\R\\s*- manage-account");
+        });
+    }
+
+    @Test
+    void aCreatedRealmWritesItsHardenedDefaultRoleInJson() {
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            shell.sendCommand("realm create --folder shopjson --realm Shop --format json");
+
+            JsonNode role = new ObjectMapper()
+                    .readTree(this.root.resolve("shopjson/30-roles.json").toFile())
+                    .get("roles")
+                    .get("realm")
+                    .get(0);
+            assertThat(role.get("name").textValue()).isEqualTo("default-roles-shop");
+            assertThat(role.get("composites").get("realm").isArray()).isTrue();
+            assertThat(role.get("composites").get("realm")).isEmpty();
+            assertThat(role.get("composites").get("client").get("account"))
+                    .extracting(JsonNode::textValue)
+                    .containsExactly("view-profile", "manage-account");
+        });
+    }
+
+    @Test
+    void noRolesFileWhenTheDefaultRoleRuleIsDisabled() {
+        contexts()
+                .withPropertyValues("shell.rules=src/test/resources/rules/disable-default-roles.yaml")
+                .run(context -> {
+                    ShellTestClient shell = new ShellTestClient(
+                            context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+                    shell.sendCommand("realm create --folder shop --realm Shop --format yaml");
+
+                    assertThat(this.root.resolve("shop/00-realm.yaml")).exists();
+                    assertThat(this.root.resolve("shop/30-roles.yaml")).doesNotExist();
+                });
+    }
+
+    @Test
+    void noRolesFileForATemplatedRealmName() {
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            shell.sendCommand("realm create --folder tpl --realm \"{{env}}-shop\" --format yaml");
+
+            assertThat(this.root.resolve("tpl/30-roles.yaml")).doesNotExist();
+        });
+    }
+
+    @Test
+    void theHardenedDefaultRoleOfACreatedRealmRaisesNoFindingOnReopening() {
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            shell.sendCommand("realm create --folder shop --realm Shop --format yaml");
+            String shown =
+                    String.join("\n", shell.sendCommand("realm open shop").lines())
+                            + String.join("\n", shell.sendCommand("realm show").lines());
+
+            assertThat(shown)
+                    .doesNotContain("realm.default-roles.no-offline-access")
+                    .doesNotContain("group.defined-roles")
+                    .doesNotContain("role.unique-identifier");
+        });
+    }
 }

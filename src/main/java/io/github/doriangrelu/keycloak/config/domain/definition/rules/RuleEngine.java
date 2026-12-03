@@ -35,6 +35,12 @@ public final class RuleEngine {
         this.rules = rules;
     }
 
+    /** Whether the rule is part of the rule set and not switched off, whatever the element. */
+    public boolean isActive(final String ruleId) {
+        return this.rules.rules().stream().anyMatch(rule -> rule.id().equals(ruleId))
+                && !this.rules.isDisabled(ruleId, Optional.empty());
+    }
+
     /**
      * The values the active rules propose for an element, without the keys it already has. For a same key the last
      * rule in the order of the rule set wins (built-in, Java, organisation). A rule whose condition holds only once

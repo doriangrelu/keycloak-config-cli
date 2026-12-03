@@ -29,6 +29,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDe
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.domain.common.DomainException;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
+import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
@@ -441,7 +442,11 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
 
     @Override
     public String createRealm(
-            final String folder, final TemplatedValue realm, final DefinitionFormat format, final ElementKeys added) {
+            final String folder,
+            final TemplatedValue realm,
+            final DefinitionFormat format,
+            final ElementKeys added,
+            final Optional<DefaultRole> defaultRole) {
         String name = "00-realm" + format.extension();
         DocumentTree tree = DocumentTrees.parse(name, "");
         tree.root().setText("realm", realm);
@@ -456,7 +461,32 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             throw new UncheckedIOException(e);
         }
         writeFile(this.root.resolve(folder).resolve(name), tree.render());
+        defaultRole.ifPresent(role -> writeDefaultRole(folder, realm, format, role));
         return name;
+    }
+
+    /** The default role in {@code roles.realm}, as {@code role create} writes a role, with its composites. */
+    private void writeDefaultRole(
+            final String folder, final TemplatedValue realm, final DefinitionFormat format, final DefaultRole role) {
+        String name = ElementType.ROLE.fileName() + format.extension();
+        DocumentTree tree = DocumentTrees.parse(name, "");
+        tree.root().setText("realm", realm);
+        TreeObject object = RoleKeys.write(
+                new RoleDefinition(
+                        TemplatedValue.of(role.name()),
+                        Optional.empty(),
+                        Optional.of(TemplatedValue.of("${role_default-roles}"))),
+                tree.root().objectOrCreate(ElementType.ROLE.key()),
+                Optional.empty());
+        TreeObject composites = object.objectOrCreate("composites");
+        composites.setTexts("realm", templated(role.realmComposites()));
+        TreeObject clients = composites.objectOrCreate("client");
+        role.clientComposites().forEach((clientId, roles) -> clients.setTexts(clientId, templated(roles)));
+        writeFile(this.root.resolve(folder).resolve(name), tree.render());
+    }
+
+    private static List<TemplatedValue> templated(final List<String> values) {
+        return values.stream().map(TemplatedValue::of).toList();
     }
 
     @Override

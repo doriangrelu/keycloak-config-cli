@@ -21,9 +21,11 @@
 package io.github.doriangrelu.keycloak.config.application.definition;
 
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
+import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefaultRolesRule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
@@ -39,7 +41,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Creates the folder of a new realm, with its realm file. */
+/** Creates the folder of a new realm, with its realm file and, when the rules ask for it, its default role. */
 public final class CreateRealm {
 
     private static final Pattern FOLDER = Pattern.compile("[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9_-])?");
@@ -91,6 +93,10 @@ public final class CreateRealm {
         if (!verdict.allowsWriting()) {
             throw new RuleViolationException(verdict.blocking());
         }
-        return this.definitions.createRealm(folder, realm, format, added);
+        // The final case of the realm name is unknown when it holds a placeholder: no role is written then
+        Optional<DefaultRole> defaultRole = engine.isActive(DefaultRolesRule.ID) && !realm.isTemplated()
+                ? Optional.of(DefaultRole.hardened(realm.raw()))
+                : Optional.empty();
+        return this.definitions.createRealm(folder, realm, format, added, defaultRole);
     }
 }

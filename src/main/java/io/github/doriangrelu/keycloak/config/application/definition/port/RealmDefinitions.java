@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.application.definition.port;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.InvalidImportException;
+import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
@@ -114,11 +115,16 @@ public interface RealmDefinitions {
 
     /**
      * Creates the folder of a new realm and its {@code 00-realm} file, with the {@code realm} key and {@code enabled},
-     * then the keys {@code added}.
+     * then the keys {@code added}. With a default role, the {@code 30-roles} file declares it in {@code roles.realm}.
      *
-     * @return the name of the file written
+     * @return the name of the realm file written
      */
-    String createRealm(String folder, TemplatedValue realm, DefinitionFormat format, ElementKeys added);
+    String createRealm(
+            String folder,
+            TemplatedValue realm,
+            DefinitionFormat format,
+            ElementKeys added,
+            Optional<DefaultRole> defaultRole);
 
     /**
      * Creates the folder of a realm extracted from Keycloak, split by the standard layout: {@code 00-realm} with the

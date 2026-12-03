@@ -60,7 +60,8 @@ class RoleCommandsScriptIT {
                         ShellAdaptersConfiguration.class)
                 .withPropertyValues(
                         "run.operation=SHELL",
-                        "shell.root=" + this.root.toString().replace('\\', '/'));
+                        "shell.root=" + this.root.toString().replace('\\', '/'),
+                        "shell.rules=src/test/resources/rules/disable-default-roles.yaml");
     }
 
     /** What a script command gave: the exit code and what it printed. */

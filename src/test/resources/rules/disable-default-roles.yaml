@@ -1,0 +1,3 @@
+disable:
+  - id: realm.default-roles.no-offline-access
+    reason: The default role is managed elsewhere.

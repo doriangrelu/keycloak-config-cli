@@ -193,7 +193,8 @@ class BuiltInsCompletionIT {
             assertThat(offered)
                     .contains(TARGET_ROLE + " — realm (Keycloak)")
                     .contains(TARGET_CLIENT_ROLE + " — client realm-management (Keycloak)")
-                    .contains("default-roles-demo — realm (Keycloak)")
+                    .contains("default-roles-demo — realm")
+                    .doesNotContain("default-roles-demo — realm (Keycloak)")
                     .contains("offline_access — realm (Keycloak)")
                     .doesNotContain("realm_name_placeholder")
                     .doesNotContain("reference realm");
@@ -297,7 +298,8 @@ class BuiltInsCompletionIT {
 
             assertThat(offered)
                     .contains("offline_access — realm (Keycloak)")
-                    .contains("default-roles-demo — realm (Keycloak)")
+                    .contains("default-roles-demo — realm")
+                    .doesNotContain("default-roles-demo — realm (Keycloak)")
                     .contains("realm-management/view-users — client realm-management (Keycloak)")
                     .doesNotContain(TARGET_ROLE);
             assertThat(this.reads).isEmpty();
