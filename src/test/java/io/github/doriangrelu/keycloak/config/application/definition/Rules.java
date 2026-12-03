@@ -105,6 +105,10 @@ final class Rules {
         return book(new OrganisationRules(List.of(), List.of(new Disablement(id, java.util.Set.of(), "why"))), rules);
     }
 
+    static RuleBook of(final OrganisationRules organisation, final Rule... rules) {
+        return book(organisation, rules);
+    }
+
     private static RuleBook book(final OrganisationRules organisation, final Rule... rules) {
         RuleFiles files = new RuleFiles() {
             @Override

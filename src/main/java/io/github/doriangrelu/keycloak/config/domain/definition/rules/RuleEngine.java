@@ -35,10 +35,10 @@ public final class RuleEngine {
         this.rules = rules;
     }
 
-    /** Whether the rule is part of the rule set and not switched off, whatever the element. */
-    public boolean isActive(final String ruleId) {
+    /** Whether the rule is part of the rule set and not switched off for the element. */
+    public boolean isActive(final String ruleId, final String elementId) {
         return this.rules.rules().stream().anyMatch(rule -> rule.id().equals(ruleId))
-                && !this.rules.isDisabled(ruleId, Optional.empty());
+                && !this.rules.isDisabled(ruleId, elementId);
     }
 
     /**

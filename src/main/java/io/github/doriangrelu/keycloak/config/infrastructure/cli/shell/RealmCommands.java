@@ -22,6 +22,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import io.github.doriangrelu.keycloak.config.application.definition.Choice;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRealm;
+import io.github.doriangrelu.keycloak.config.application.definition.CreatedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.FormatRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
@@ -101,9 +102,13 @@ public class RealmCommands {
                         new Choice<>(DefinitionFormat.YAML, "YAML", "readable, accepts comments"),
                         new Choice<>(DefinitionFormat.JSON, "JSON", "no comment")),
                 Optional.empty()));
-        String file = this.createRealm.create(folder, realm, chosen);
+        CreatedRealm created = this.createRealm.create(folder, realm, chosen);
         this.session.open(folder);
-        return "Realm '%s' created: %s/%s".formatted(folder, folder, file);
+        String message = "Realm '%s' created: %s/%s".formatted(folder, folder, created.realmFile());
+        return created.rolesFile()
+                .map(roles -> message + "\nThe realm roles are declared in " + roles
+                        + ": an import deletes the realm roles the files do not declare.")
+                .orElse(message);
     }
 
     private String folderOf(final String option, final Questions questions, final PrintWriter writer) {

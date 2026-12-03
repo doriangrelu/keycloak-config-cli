@@ -30,9 +30,11 @@ import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Check;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.DeclarativeRule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefaultRolesRule;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Disablement;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Operator;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.OrganisationRules;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.util.List;
@@ -53,9 +55,10 @@ class CreateRealmTest {
 
     @Test
     void aNewFolderIsCreatedThroughThePort() {
-        String file = this.createRealm.create("mon-realm", REALM, DefinitionFormat.YAML);
+        CreatedRealm file = this.createRealm.create("mon-realm", REALM, DefinitionFormat.YAML);
 
-        assertThat(file).isEqualTo("00-realm.yaml");
+        assertThat(file.realmFile()).isEqualTo("00-realm.yaml");
+        assertThat(file.rolesFile()).isEmpty();
         assertThat(this.definitions.created).containsExactly("mon-realm");
     }
 
@@ -189,6 +192,28 @@ class CreateRealmTest {
                 .create("shop", SHOP, DefinitionFormat.YAML);
 
         assertThat(this.definitions.createdDefaultRoles).containsExactly(Optional.empty());
+    }
+
+    @Test
+    void noDefaultRoleWhenTheRuleIsDisabledForThatRole() {
+        OrganisationRules organisation = new OrganisationRules(
+                List.of(), List.of(new Disablement(DefaultRolesRule.ID, Set.of("default-roles-shop"), "Managed.")));
+        CreatedRealm created = new CreateRealm(this.definitions, Rules.of(organisation, new DefaultRolesRule()))
+                .create("shop", SHOP, DefinitionFormat.YAML);
+
+        assertThat(this.definitions.createdDefaultRoles).containsExactly(Optional.empty());
+        assertThat(created.rolesFile()).isEmpty();
+    }
+
+    @Test
+    void theDefaultRoleIsWrittenWhenTheRuleIsDisabledForAnotherRole() {
+        OrganisationRules organisation = new OrganisationRules(
+                List.of(), List.of(new Disablement(DefaultRolesRule.ID, Set.of("default-roles-other"), "Managed.")));
+        CreatedRealm created = new CreateRealm(this.definitions, Rules.of(organisation, new DefaultRolesRule()))
+                .create("shop", SHOP, DefinitionFormat.JSON);
+
+        assertThat(this.definitions.createdDefaultRoles).containsExactly(Optional.of(DefaultRole.hardened("Shop")));
+        assertThat(created.rolesFile()).contains("30-roles.json");
     }
 
     @Test

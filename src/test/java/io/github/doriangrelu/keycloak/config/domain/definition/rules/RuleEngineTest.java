@@ -283,12 +283,14 @@ class RuleEngineTest {
 
     @Test
     void aRuleOfTheSetIsActive() {
-        assertThat(engine(noWildcard("r", Severity.REQUIRED)).isActive("r")).isTrue();
+        assertThat(engine(noWildcard("r", Severity.REQUIRED)).isActive("r", "x"))
+                .isTrue();
     }
 
     @Test
     void anUnknownRuleIsNotActive() {
-        assertThat(engine(noWildcard("r", Severity.REQUIRED)).isActive("other")).isFalse();
+        assertThat(engine(noWildcard("r", Severity.REQUIRED)).isActive("other", "x"))
+                .isFalse();
     }
 
     @Test
@@ -298,6 +300,17 @@ class RuleEngineTest {
         RuleEngine engine =
                 new RuleEngine(RuleSet.of(List.of(noWildcard("r", Severity.REQUIRED)), List.of(), organisation));
 
-        assertThat(engine.isActive("r")).isFalse();
+        assertThat(engine.isActive("r", "x")).isFalse();
+    }
+
+    @Test
+    void aRuleDisabledForAnElementIsInactiveForThatElementOnly() {
+        OrganisationRules organisation =
+                new OrganisationRules(List.of(), List.of(new Disablement("r", Set.of("legacy"), "Legacy.")));
+        RuleEngine engine =
+                new RuleEngine(RuleSet.of(List.of(noWildcard("r", Severity.REQUIRED)), List.of(), organisation));
+
+        assertThat(engine.isActive("r", "legacy")).isFalse();
+        assertThat(engine.isActive("r", "other")).isTrue();
     }
 }

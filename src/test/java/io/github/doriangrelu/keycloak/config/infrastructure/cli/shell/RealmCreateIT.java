@@ -298,4 +298,79 @@ class RealmCreateIT {
                     .doesNotContain("role.unique-identifier");
         });
     }
+
+    @Test
+    void realmCreateSaysTheRealmRolesAreDeclared() {
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            String output = String.join(
+                    "\n",
+                    shell.sendCommand("realm create --folder shop --realm Shop --format yaml")
+                            .lines());
+
+            assertThat(output)
+                    .contains("The realm roles are declared in 30-roles.yaml:"
+                            + " an import deletes the realm roles the files do not declare.");
+        });
+    }
+
+    @Test
+    void realmCreateDoesNotMentionDeclaredRolesWhenNoRoleIsWritten() {
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            String output = String.join(
+                    "\n",
+                    shell.sendCommand("realm create --folder tpl --realm \"{{env}}-shop\" --format yaml")
+                            .lines());
+
+            assertThat(output).doesNotContain("realm roles are declared");
+        });
+    }
+
+    @Test
+    void aRealmRoleIsCreatedOnAFreshRealmWithoutDeclareTypeNorWarning() {
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+            shell.sendCommand("realm create --folder shop --realm Shop --format yaml");
+
+            String output = String.join(
+                    "\n",
+                    shell.sendCommand("role create --name admin --description d")
+                            .lines());
+
+            assertThat(output).contains("Role 'admin' written to shop/30-roles.yaml");
+            assertThat(output).doesNotContain("--declare-type").doesNotContain("will be deleted");
+        });
+    }
+
+    @Test
+    void openingARealmWhoseDefaultRoleHoldsOfflineAccessShowsTheFinding() throws Exception {
+        Files.createDirectory(this.root.resolve("shop"));
+        Files.writeString(this.root.resolve("shop/00-realm.yaml"), "realm: Shop\nenabled: true\n");
+        Files.writeString(this.root.resolve("shop/30-roles.yaml"), """
+                realm: Shop
+                roles:
+                  realm:
+                    - name: default-roles-shop
+                      description: ${role_default-roles}
+                      composites:
+                        realm:
+                          - offline_access
+                """);
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            String output =
+                    String.join("\n", shell.sendCommand("realm open shop").lines())
+                            + String.join("\n", shell.sendCommand("realm show").lines());
+
+            assertThat(output).contains("realm.default-roles.no-offline-access");
+        });
+    }
 }

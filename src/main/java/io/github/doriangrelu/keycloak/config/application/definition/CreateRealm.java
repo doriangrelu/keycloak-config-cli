@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.application.definition;
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
+import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.DefaultRolesRule;
@@ -71,12 +72,12 @@ public final class CreateRealm {
     }
 
     /**
-     * @return the name of the realm file written, in the folder
+     * @return the files written in the folder: the realm file, and the roles file when the default role is written
      * @throws InvalidRealmFolderException when the folder is not a plain name
      * @throws RealmFolderExistsException when the folder exists already
      * @throws RuleViolationException when the new realm fails a required rule: nothing is written
      */
-    public String create(final String folder, final TemplatedValue realm, final DefinitionFormat format) {
+    public CreatedRealm create(final String folder, final TemplatedValue realm, final DefinitionFormat format) {
         checkFolder(folder);
         RuleEngine engine = this.rules.engine();
         ElementKeys base = new ElementKeys(Map.of(
@@ -94,9 +95,11 @@ public final class CreateRealm {
             throw new RuleViolationException(verdict.blocking());
         }
         // The final case of the realm name is unknown when it holds a placeholder: no role is written then
-        Optional<DefaultRole> defaultRole = engine.isActive(DefaultRolesRule.ID) && !realm.isTemplated()
-                ? Optional.of(DefaultRole.hardened(realm.raw()))
-                : Optional.empty();
-        return this.definitions.createRealm(folder, realm, format, added, defaultRole);
+        Optional<DefaultRole> defaultRole = Optional.of(realm)
+                .filter(name -> !name.isTemplated())
+                .map(name -> DefaultRole.hardened(name.raw()))
+                .filter(role -> engine.isActive(DefaultRolesRule.ID, role.name()));
+        String realmFile = this.definitions.createRealm(folder, realm, format, added, defaultRole);
+        return new CreatedRealm(realmFile, defaultRole.map(role -> ElementType.ROLE.fileName() + format.extension()));
     }
 }
