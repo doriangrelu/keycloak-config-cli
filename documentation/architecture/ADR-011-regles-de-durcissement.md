@@ -28,7 +28,7 @@ Valeurs par défaut de Keycloak 26.5.3 (realm de référence) qui comptent pour 
 
 ### Des règles intégrées, actives pour tous (option A, choisie par l'utilisateur)
 
-Les règles rejoignent les règles de base de l'outil (`rules/base-rules.yaml`, et une règle Java pour le rôle par défaut). Une organisation qui a besoin d'un écart désactive la règle dans son fichier `shell.rules`, avec une raison, visible à chaque ouverture de realm (ADR-009). Rien ne bloque l'existant : une règle `required` ne refuse que ce qu'un changement introduit ; un défaut déjà présent dans un fichier est rappelé (`still to fix`).
+Les règles rejoignent les règles de base de l'outil (`rules/base-rules.yaml`, et une règle Java pour le rôle par défaut). Une organisation qui a besoin d'un écart désactive la règle dans son fichier `shell.rules`, avec une raison, visible à chaque ouverture de realm (ADR-009). Rien ne bloque l'existant : une règle `required` ne refuse que ce qu'un changement introduit ; un défaut déjà présent dans un fichier est signalé à l'ouverture du realm (`Rule findings:`) et rappelé (`still to fix`) à l'écriture.
 
 Options écartées : un profil optionnel activé par une propriété (qui ne l'active pas n'a aucune protection, le cas le plus fréquent) ; des règles données seulement en exemple dans la documentation (personne ne les aurait).
 
@@ -81,7 +81,7 @@ La règle existante `client.redirect-uris.no-wildcard` (URI `*` seule) reste.
 Une clé absente du fichier prend, à l'import, la valeur de Keycloak. Deux cas :
 
 - **défaut de Keycloak conforme** (`sslRequired`, durées, en-têtes, inscription, e-mails) : la règle n'est vérifiée que si la clé est écrite (`when` sur la présence de la clé, ou un opérateur vrai sur une clé absente comme `not-one-of`). Un realm qui n'écrit rien n'est pas signalé ;
-- **défaut non conforme** (force brute, rotation, événements, politique de mots de passe, scopes par défaut) : la règle exige que la clé soit écrite, et `realm create` l'écrit par défaut. Un realm existant qui ne l'écrit pas est signalé à l'ouverture (`still to fix`). Exception, le rôle par défaut : `realm create` l'écrit, mais la règle ne vérifie que le rôle écrit avec `composites.realm` ; un realm qui ne l'écrit pas n'est pas signalé (voir la règle Java du rôle par défaut ci-dessous).
+- **défaut non conforme** (force brute, rotation, événements, politique de mots de passe, scopes par défaut) : la règle exige que la clé soit écrite, et `realm create` l'écrit par défaut. Un realm existant qui ne l'écrit pas est signalé à l'ouverture (`Rule findings:`, `[required]`). Exception, le rôle par défaut : `realm create` l'écrit, mais la règle ne vérifie que le rôle écrit avec `composites.realm` ; un realm qui ne l'écrit pas n'est pas signalé (voir la règle Java du rôle par défaut ci-dessous).
 
 ### Extensions du formalisme
 

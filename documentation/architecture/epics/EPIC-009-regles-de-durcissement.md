@@ -3,22 +3,27 @@
 **Statut :** En cours
 **ADR :** [ADR-011](../ADR-011-regles-de-durcissement.md), [ADR-009](../ADR-009-regles-de-configuration.md)
 
-Livrer dans le shell, actives pour tous, les bonnes pratiques générales de sécurité de Keycloak et d'OAuth 2.1 : 11 règles de clients, 14 règles de realm, avec des valeurs par défaut posées à la création, pour que tout realm et tout client créés par le shell soient durcis ; un écart se désactive dans le fichier `shell.rules`, avec une raison.
+Livrer dans le shell, actives pour tous, les bonnes pratiques générales de sécurité de Keycloak et d'OAuth 2.1 : 11 règles de clients, 16 règles de realm, avec des valeurs par défaut posées à la création, pour que tout realm et tout client créés par le shell soient durcis ; un écart se désactive dans le fichier `shell.rules`, avec une raison.
 
 ## Exemple visé
 
 ```text
 kcc> realm create --folder=shop --realm=shop
 Realm 'shop' created: shop/00-realm.yaml
+The realm roles are declared in 30-roles.yaml: an import deletes the realm roles the files do not declare.
 kcc:shop> client create --id=shop-web --type=web-application --url=https://shop.example.org
 Client 'shop-web' written to shop/20-clients.yaml
+  set by the rules: attributes."pkce.code.challenge.method" = S256
+  set by the rules: attributes."client.use.lightweight.access.token.enabled" = true
+  set by the rules: fullScopeAllowed = false
 kcc:shop> realm open legacy
-Elements that do not meet a rule:
-  realm legacy (00-realm.yaml)
-    still to fix  realm.brute-force: Turn on the brute force protection: without it, passwords can be guessed.
-    advice        realm.events: Record login and admin events, to investigate an incident.
-  client old-portal (20-clients.yaml:12)
-    still to fix  client.password-grant.off: The password grant hands the user's password to the client; OAuth 2.1 removed it.
+Realm 'legacy' opened (0 clients, 0 roles, 0 groups)
+Rule findings:
+  20-clients.yaml:12 old-portal
+    [required] client.password-grant.off: The password grant hands the user's password to the client; OAuth 2.1 removed it.
+  realm
+    [required] realm.brute-force: Turn the brute force protection on: without it, passwords can be guessed.
+    [advice] realm.events: Record login and admin events, to investigate an incident.
 ```
 
 ## Stories
@@ -37,12 +42,12 @@ Les 11 règles de clients de l'ADR-011 dans `rules/base-rules.yaml`, avec leurs 
 
 ### US-009-03 — Règles du realm
 
-**Statut :** À faire
+**Statut :** Terminé
 Les règles de realm de l'ADR-011 (sauf le rôle par défaut), avec leurs défauts à `realm create` : force brute, politique de mots de passe, rotation des refresh tokens, sessions hors ligne, événements, scopes par défaut sans `offline_access` ni `web-origins`. Les règles dont le défaut de Keycloak est conforme ne signalent rien sur une clé absente. Un realm créé par le shell s'importe dans Keycloak 26.5.3 avec ces réglages (test d'intégration).
 
 ### US-009-04 — Rôle par défaut sans `offline_access` ni `uma_authorization`
 
-**Statut :** À faire
+**Statut :** Terminé
 Règle Java `realm.default-roles.no-offline-access` sur les composites de `default-roles-<realm>` quand les fichiers l'écrivent ; `realm create` écrit ce rôle avec les composites de la référence, sans ces deux rôles. Test d'intégration : l'import applique les composites voulus et un second import n'annonce aucun changement.
 
 ### US-009-05 — Documentation et sample

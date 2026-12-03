@@ -55,7 +55,7 @@ The rules of clients and of the realm are written in the file `rules/base-rules.
 
 ### The hardening rules for clients
 
-These rules follow OAuth 2.1 and keep a client from being written with a known weak setting. They set defaults, written when a client is created and listed on the command as `set by the rules:` lines: `fullScopeAllowed: false`, the lightweight access token (`attributes."client.use.lightweight.access.token.enabled": "true"`) and, for a web application, PKCE with `S256`. Changing the type of a client (`client edit --type`) applies the defaults of every rule that applies to the keys the client does not write, so it also adds `fullScopeAllowed: false` and the lightweight access token to a client written by hand. A required rule refuses a change that introduces a failure; a client that already fails is only reported as `still to fix` when the realm is opened and when it is edited, and is not blocked for what it already fails. A redirect URI that holds a placeholder (`{{appUrl}}/*`) is not judged: a [dry run](../advanced/dry-run.md) completes the verification.
+These rules follow OAuth 2.1 and keep a client from being written with a known weak setting. They set defaults, written when a client is created and listed on the command as `set by the rules:` lines: `fullScopeAllowed: false`, the lightweight access token (`attributes."client.use.lightweight.access.token.enabled": "true"`) and, for a web application, PKCE with `S256`. Changing the type of a client (`client edit --type`) applies the defaults of every rule that applies to the keys the client does not write, so it also adds `fullScopeAllowed: false` and the lightweight access token to a client written by hand. A required rule refuses a change that introduces a failure; a client that already fails is not blocked for what it already fails: it is listed under `Rule findings:` when the realm is opened (each finding starts with its severity, `[required]` or `[advice]`), and recalled as `still to fix` when the client is written again. A redirect URI that holds a placeholder (`{{appUrl}}/*`) is not judged: a [dry run](../advanced/dry-run.md) completes the verification.
 
 - **Redirect URIs.** `https://app.example.org/*`, `/*`, `http://localhost:8080/*` and `com.example.app:/callback` are accepted; `https://*.example.org/*`, `http://app.example.org/*` and `*` are refused. The `https` rule only judges the URIs a client writes, so a service or an API, which has none, is not concerned.
 - **Lightweight access token.** It applies to every client, a service included. Access tokens are then treated as opaque: the token carries the minimum, and the resource servers validate it through the token introspection endpoint, service-to-service calls included. The lightweight token drops the role claims (`realm_access`, `resource_access`) and most of the claims of the user; when a claim must stay in the token, set its mapper to "Add to lightweight access token". Do not read the roles from the user info endpoint: use the introspection. A client that needs a full token has the rule switched off, with a reason.
@@ -65,7 +65,7 @@ These rules follow OAuth 2.1 and keep a client from being written with a known w
 
 ### The hardening rules for the realm
 
-The rules of the realm check the settings of the realm files (the top-level keys of all the files of the folder). They block nothing: they are reported when the realm is opened (`still to fix` for a required rule, a warning for advice).
+The rules of the realm check the settings of the realm files (the top-level keys of all the files of the folder). They block nothing: they are listed under `Rule findings:` when the realm is opened, in a `realm` entry where each finding starts with its severity, `[required]` or `[advice]`.
 
 | Id | Default written by `realm create` |
 |----|-----------------------------------|
@@ -112,6 +112,33 @@ disable:
 `group.defined-roles` checks the groups written by hand in the files, when a realm is opened. The commands `group create` and `group edit` go further: they only accept a role defined in the realm files or created by Keycloak, and refuse any other with `Role 'x' is neither defined in the realm files nor created by Keycloak`, whether the rule is disabled or not. Disabling the rule only silences its findings on the groups already in the files.
 
 The roles and clients "created by Keycloak" are, offline, those of the reference realm of the Keycloak version of the tool; connected with a realm opened, those of that realm on the target that the import never deletes (Keycloak's own clients and their roles, the default roles of the realm, the roles with a translated `${role_…}` description), read once and kept for the session (the reference realm when the target has no such realm yet, or cannot be read, which is said once). Any other role made by hand in the console is not one of them: the rule refuses it until the realm files define it. See [Where the roles and clients of Keycloak come from](commands.md#where-the-roles-and-clients-of-keycloak-come-from).
+
+### A hardened realm, end to end
+
+`realm create` writes the values of the rules above into the files, and `client create --type=spa` does the same for a client. The scenario [`17-shell-hardened-realm.sh`](../../sample/scripts/17-shell-hardened-realm.sh) of the sample runs this against a real Keycloak, with the script [`hardened.kcc`](../../sample/shell/hardened.kcc):
+
+```text
+realm create --folder=hardened --realm=hardened --format=yaml
+client create --id=portal --type=spa --url=https://app.example.org --declare-type
+```
+
+- The realm files write: `bruteForceProtected: true`, `failureFactor: 5`, the password policy, `revokeRefreshToken: true`, `offlineSessionMaxLifespanEnabled: true`, `eventsEnabled: true` and `adminEventsEnabled: true`, the default client scopes of the realm without `offline_access` and `web-origins`, and the default role of the realm without `offline_access` and `uma_authorization`.
+- The client `portal` writes: `fullScopeAllowed: false`, the lightweight access token and PKCE with `S256`.
+- After `realm import --apply`, Keycloak holds these values, and a `realm dry-run` reports `Dry run: no change pending.`
+
+A realm written by hand does not write them. Opening it lists what its files still lack:
+
+```text
+Realm 'legacy' opened (0 clients, 0 roles, 0 groups)
+Rule findings:
+  realm
+    [required] realm.brute-force: Turn the brute force protection on: without it, passwords can be guessed.
+    [required] realm.default-scopes.no-offline-or-web-origins: Write the default client scopes of the realm without offline_access and web-origins: otherwise Keycloak gives them to every new client.
+    [advice] realm.password-policy: Require passwords of at least 12 characters with upper and lower case letters, digits and special characters, different from the username, the email and the last 3 passwords.
+    [advice] realm.refresh-token-rotation: Revoke refresh tokens on use: a stolen refresh token then works at most once.
+    [advice] realm.offline-session-lifespan: Bound the lifespan of offline sessions: otherwise an offline token never expires.
+    [advice] realm.events: Record login and admin events, to investigate an incident.
+```
 
 ## The format of a rules file
 
