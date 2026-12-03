@@ -79,3 +79,12 @@ Règle Java `realm.default-roles.no-offline-access` sur les composites de `defau
 - Tests : `BaseClientRulesTest`, `ClientRulesIT` (chaque type sans constat, client existant non conforme signalé sans blocage, changement qui introduit un défaut refusé, règle désactivée, changement de type), `ClientRulesKeycloakIT`.
 - Documentation : `documentation/shell/rules.md` (règles, défauts, conséquences : rôles absents du jeton léger, introspection, `allowed-origins`, scopes par défaut du realm jusqu'à l'US-009-03), `commands.md`, CHANGELOG.
 - Points reportés : la branche « schéma privé » de `client.redirect-uris.https` accepte tout `nom.pointé:reste` (sans risque de fuite de jeton) ; `RuleFileReaderTest` compte les règles de base (à revoir à chaque ajout).
+
+### US-009-03
+
+- Les règles de realm de l'ADR-011 dans `rules/base-rules.yaml`, une règle par clé (16 règles) : SSL, protection contre la force brute et son facteur d'échec (`at-most: 10`), politique de mots de passe (8 conditions `matches`, dont `passwordHistory(3)`), durées des jetons et des sessions (`when present`, `at-most`), rotation des jetons de rafraîchissement, sessions hors ligne, en-têtes de sécurité, événements, inscription et e-mails en double désactivés, scopes par défaut sans `offline_access` ni `web-origins`. Le découpage en une règle par clé est consigné dans l'ADR-011.
+- Correction du moteur (`RuleEngine.defaults`) : les défauts se calculent en passes successives jusqu'à un point fixe, pour qu'une règle dont le `when` dépend d'un défaut (facteur d'échec, sous `bruteForceProtected`) s'applique dès `realm create` ; à chaque passe, la dernière règle l'emporte (base, Java, organisation), et un défaut dont le `when` ne tient plus est retiré (trouvé par la revue de la tâche 1).
+- Correction du diff connecté : `client diff` ne signale plus les scopes par défaut et optionnels du realm qu'un client reçoit de Keycloak à sa création ; seuls ceux du protocole du client sont retirés, d'après `clientScopes[].protocol` (trouvé par le sample, puis par la revue finale pour les clients SAML).
+- Tests : `BaseRealmRulesTest`, `RuleEngineTest` (passes, précédence, cycle), `RealmRulesIT`, `RealmRulesKeycloakIT` (realm créé par le shell importé puis dry-run vide), `RealmExtractionTest`.
+- Documentation : `documentation/shell/rules.md`, `commands.md`, ADR-010, ADR-011, CHANGELOG.
+- Points reportés : un cas d'intégration avec un objet `browserSecurityHeaders` imbriqué ; les cas limites optionnels de la politique de mots de passe.
