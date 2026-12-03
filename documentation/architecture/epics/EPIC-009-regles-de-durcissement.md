@@ -88,3 +88,12 @@ Règle Java `realm.default-roles.no-offline-access` sur les composites de `defau
 - Tests : `BaseRealmRulesTest`, `RuleEngineTest` (passes, précédence, cycle), `RealmRulesIT`, `RealmRulesKeycloakIT` (realm créé par le shell importé puis dry-run vide), `RealmExtractionTest`.
 - Documentation : `documentation/shell/rules.md`, `commands.md`, ADR-010, ADR-011, CHANGELOG.
 - Points reportés : un cas d'intégration avec un objet `browserSecurityHeaders` imbriqué ; les cas limites optionnels de la politique de mots de passe.
+
+### US-009-04
+
+- Règle Java `realm.default-roles.no-offline-access` (`DefaultRolesRule`, gravité `advice`, élément `role`) : le rôle `default-roles-<realm en minuscules>` écrit sous `roles.realm` ne compose ni `offline_access` ni `uma_authorization` dans `composites.realm`. La clé `defaultRole` de premier niveau n'est pas vérifiée : l'import en ligne de commande l'ignore. Un rôle sans `composites.realm` n'est pas vérifié ; un nom de realm, de rôle ou un composite variabilisé n'est pas vérifiable.
+- `realm create` écrit ce rôle dans `30-roles` (description `${role_default-roles}`, `composites.realm: []`, `composites.client.account: [view-profile, manage-account]`), sauf si la règle est désactivée (globalement ou avec `for` sur ce rôle, `RuleEngine.isActive(ruleId, elementId)`) ou si le nom du realm est une variable, et indique que les rôles du realm sont déclarés (`CreatedRealm`).
+- Décision de l'utilisateur (03/12/2026) : les rôles du realm sont déclarés dès `realm create` ; `role create` ne demande plus la confirmation de première déclaration pour les rôles de realm d'un realm créé par le shell, les suppressions restant visibles dans `realm dry-run`. Consignée dans l'ADR-011.
+- Tests : `DefaultRolesRuleTest`, `DefaultRoleBaselineTest`, `RealmCreateIT`, `DefaultRoleKeycloakIT` (realm créé par le shell importé : le rôle par défaut ne compose plus `offline_access` ni `uma_authorization`, dry-run suivant vide). Les tests du shell qui vérifient la première déclaration des rôles désactivent la règle (`rules/disable-default-roles.yaml`).
+- Documentation : `documentation/shell/rules.md`, `commands.md`, `files.md`, `documentation/configuration/roles.md`, `realms.md`, exemples, ADR-011, CHANGELOG.
+- Points reportés : le préfixe `default-roles-` est écrit à plusieurs endroits ; la branche du realm absent et un composite littéral à côté d'un composite variabilisé ne sont pas testés ; pas de test d'adaptateur pour l'écriture du rôle ; `00-realm` et `30-roles` sont écrits l'un après l'autre, sans atomicité.
