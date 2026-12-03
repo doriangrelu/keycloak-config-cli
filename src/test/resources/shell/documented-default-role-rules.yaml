@@ -1,0 +1,6 @@
+disable:
+  - id: realm.default-roles.no-offline-access
+    reason: "The portal relies on offline tokens for every user."
+  - id: realm.default-roles.no-offline-access
+    for: [default-roles-shop]
+    reason: "The shop realm keeps the default composites of Keycloak."

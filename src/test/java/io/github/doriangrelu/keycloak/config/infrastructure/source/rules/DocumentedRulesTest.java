@@ -40,6 +40,7 @@ class DocumentedRulesTest {
     private static final Path PAGE = Path.of("documentation/shell/rules.md");
     private static final Path RULES = Path.of("src/test/resources/shell/documented-rules.yaml");
     private static final Path ORGANISATION = Path.of("src/test/resources/shell/documented-organisation-rules.yaml");
+    private static final Path DEFAULT_ROLE = Path.of("src/test/resources/shell/documented-default-role-rules.yaml");
     private static final Pattern YAML_BLOCK = Pattern.compile("```yaml\\R(.*?)```", Pattern.DOTALL);
 
     @Test
@@ -59,6 +60,13 @@ class DocumentedRulesTest {
     }
 
     @Test
+    void theDocumentedDisablementsOfTheDefaultRoleRuleAreRead() throws IOException {
+        OrganisationRules organisation = RuleFileReader.organisation(DEFAULT_ROLE.toString(), read(DEFAULT_ROLE));
+
+        assertThat(organisation.disablements()).hasSize(2);
+    }
+
+    @Test
     void thePageShowsTheseFilesAndNothingElse() throws IOException {
         List<String> blocks = new ArrayList<>();
         Matcher matcher = YAML_BLOCK.matcher(normalized(Files.readString(PAGE, StandardCharsets.UTF_8)));
@@ -66,7 +74,7 @@ class DocumentedRulesTest {
             blocks.add(matcher.group(1));
         }
 
-        assertThat(blocks).containsExactly(read(RULES), read(ORGANISATION));
+        assertThat(blocks).containsExactly(read(DEFAULT_ROLE), read(RULES), read(ORGANISATION));
     }
 
     private static String read(final Path file) throws IOException {
