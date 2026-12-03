@@ -236,7 +236,7 @@ Group '/customers' written to shop/40-groups.yaml
 
 #### Where the roles and clients of Keycloak come from
 
-The roles and clients Keycloak creates in every realm (`offline_access`, `default-roles-<realm>`, `realm-management` and its roles, `account`...) are not in the realm files. The shell takes them from:
+The roles and clients Keycloak creates in every realm (`offline_access`, `default-roles-<realm>`, `realm-management` and its roles, `account`...) are not in the realm files, except `default-roles-<realm>`, which `realm create` writes in `30-roles`. The shell takes them from:
 
 - **the target**, when the shell is connected and a realm is opened: the roles and clients of that realm on the target that the import never deletes (see below). The name of the realm is its `realm` key, rendered with the values the session knows, `KCC_VAR_<name>` or the default value of the placeholder; nothing is asked. They are read once, when a question or a rule first needs them, and kept until `connect`, `disconnect`, `realm open`, `realm create`, `realm extract` or a `realm import` that applied changes. This way a version of Keycloak with roles of its own, or with no reference realm shipped in the tool, is offered what it really has;
 - **the reference realm** of the Keycloak version of the tool, offline, connected without an opened realm, or when the target has no such realm yet (it is created at the first import).
@@ -458,6 +458,7 @@ kcc:shop@dev> group create --name team --realm-roles none --client-roles none
 - The dry run uses only the values the session already knows, for the variables of the files and of the new element: the session (a value given earlier with `--var`), then `KCC_VAR_<name>`, then the default value of the placeholder. Nothing is asked and nothing is remembered. When it cannot run, the general warning is shown with the reason, such as `(dry run on dev not possible: variable 'shopSecret' has no value)`; the other reasons are `Keycloak unreachable`, `Keycloak refused the dry run`, `a file is invalid` and `the dry run failed`. A value is never shown.
 - In a script, without `--declare-type`, the command fails with exit code `2` and the same text followed by `In a script, add --declare-type.`; with `--declare-type`, the list is printed for information and the element is written.
 - The dry run runs only for the first element of a type, once per command. Offline, the general warning is unchanged.
+- A realm created by `realm create` already declares its realm roles (the default role, in `30-roles`), so `role create` asks nothing and lists nothing for them: run `realm dry-run` to see which realm roles of the target the next import would delete.
 
 ### `realm import`
 
