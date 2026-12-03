@@ -1,6 +1,6 @@
 # EPIC-001 — Socle
 
-**Statut :** Terminé (tests d'intégration à confirmer en CI)
+**Statut :** Terminé (tests d'intégration verts en CI le 2026-12-03)
 **ADR :** [ADR-001](../ADR-001-architecture-en-couches.md), [ADR-003](../ADR-003-acces-keycloak-sdk.md), [ADR-005](../ADR-005-erreurs-et-codes-de-sortie.md)
 
 Poser l'outillage et les fondations de la nouvelle architecture, sans changer le comportement de l'import.
@@ -16,7 +16,7 @@ Ajouter le wrapper Maven (`mvnw`), le formatage automatique (Spotless) vérifié
 
 ### US-001-02 — Alignement des dépendances
 
-**Statut :** Terminé (tests d'intégration à confirmer en CI)
+**Statut :** Terminé (tests d'intégration verts en CI le 2026-12-03)
 `keycloak-admin-client` monté à 26.0.13 (dernière version de la ligne qui sert les serveurs 26.x). Jackson 2 suit la version gérée par Spring Boot (2.20.2) au lieu d'être figé en 2.17.2. Testcontainers passe en 2.0.3, la version gérée par Spring Boot. Les BOM JUnit et Testcontainers sont importés avant celui de Keycloak, qui imposait sinon des versions plus anciennes.
 
 ### US-001-03 — Sel de chiffrement de l'état distant
