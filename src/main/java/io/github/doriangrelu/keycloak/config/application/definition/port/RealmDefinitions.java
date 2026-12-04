@@ -42,8 +42,23 @@ import java.util.Optional;
 /** The definitions of the realms: one folder per realm under a root (ADR-008). */
 public interface RealmDefinitions {
 
-    /** The folders of the realms, sorted. */
+    /**
+     * The folders of the realms, sorted: the sub-folders of the root that hold a realm file, or the root itself when it
+     * is the folder of a single realm.
+     *
+     * @throws io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException when the root holds
+     *     both realm files and realm folders
+     */
     List<String> folders();
+
+    /**
+     * The name of the root folder when it is the folder of a single realm ({@code "."} designates it too), empty
+     * otherwise.
+     *
+     * @throws io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException when the root holds
+     *     both realm files and realm folders
+     */
+    Optional<String> singleRealmFolder();
 
     /** Every file of the folder of a realm, read before rendering; empty when the folder does not exist. */
     Optional<RealmDefinition> load(String folder);

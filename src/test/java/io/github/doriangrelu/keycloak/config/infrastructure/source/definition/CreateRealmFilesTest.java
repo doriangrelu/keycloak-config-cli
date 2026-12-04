@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
+import io.github.doriangrelu.keycloak.config.application.definition.SingleRealmFolderException;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
@@ -107,5 +108,22 @@ class CreateRealmFilesTest {
                 .isInstanceOf(RealmFolderExistsException.class);
 
         assertThat(Files.readString(existing, StandardCharsets.UTF_8)).isEqualTo("realm: kept\n");
+    }
+
+    @Test
+    void theFolderOfASingleRealmRefusesAnotherRealmAndWritesNothing() throws IOException {
+        Files.writeString(this.root.resolve("00-realm.yaml"), "realm: solo\n", StandardCharsets.UTF_8);
+        String name = this.root.toAbsolutePath().normalize().getFileName().toString();
+        RealmDefinitionFiles files = new RealmDefinitionFiles(this.root);
+
+        assertThatThrownBy(() ->
+                        files.createRealm("other", REALM, DefinitionFormat.YAML, ElementKeys.empty(), Optional.empty()))
+                .isInstanceOf(SingleRealmFolderException.class)
+                .hasMessage("The root of the shell is the folder of the realm '" + name
+                        + "': start the shell on its parent folder to create or extract another realm");
+        assertThat(this.root.resolve("other")).doesNotExist();
+        try (var children = Files.list(this.root)) {
+            assertThat(children.count()).isEqualTo(1);
+        }
     }
 }

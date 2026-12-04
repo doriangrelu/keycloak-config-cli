@@ -23,7 +23,9 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealmFolderException;
+import io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
+import io.github.doriangrelu.keycloak.config.application.definition.SingleRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.UnknownRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
@@ -105,7 +107,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         Objects.requireNonNull(element, "element");
         Objects.requireNonNull(values, "values");
         Objects.requireNonNull(selection, "selection");
-        Path directory = this.root.resolve(folder);
+        Path directory = directoryOf(folder);
         requireFolder(folder, directory);
         // The same edit as save, kept in memory
         Edit edit = edit(folder, element, Optional.empty(), ElementKeys.empty(), true);
@@ -121,7 +123,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     private record Written(Path file, String content) {}
 
     private void requireFolder(final String folder, final Path directory) {
-        if (!Files.isDirectory(directory) || !folders().contains(folder)) {
+        if (!Files.isDirectory(directory) || !isRealmFolder(folder)) {
             throw new UnknownRealmFolderException(folder);
         }
     }
@@ -135,7 +137,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final Map<String, String> values,
             final Optional<EnvironmentSelection> selection,
             final Optional<Written> written) {
-        Path directory = this.root.resolve(folder);
+        Path directory = directoryOf(folder);
         requireFolder(folder, directory);
         // The import defaults: no exclusion, hidden files ignored
         FileLocations locations = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false);
@@ -190,14 +192,32 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     }
 
     @Override
+    public Optional<String> singleRealmFolder() {
+        List<String> realmFolders = realmFolderNames();
+        if (!rootDeclaresRealm()) {
+            return Optional.empty();
+        }
+        if (!realmFolders.isEmpty()) {
+            throw new MixedRealmLayoutException(realmFolders);
+        }
+        return Optional.of(rootName());
+    }
+
+    @Override
     public List<String> folders() {
+        return singleRealmFolder().map(List::of).orElseGet(this::realmFolderNames);
+    }
+
+    /** The sub-folders of the root that hold a realm file, sorted. */
+    private List<String> realmFolderNames() {
         if (!Files.isDirectory(this.root)) {
             return List.of();
         }
         try (Stream<Path> children = Files.list(this.root)) {
             return children.filter(Files::isDirectory)
+                    .filter(path -> !path.getFileName().toString().startsWith("."))
+                    .filter(path -> !RealmFiles.realmFiles(path).isEmpty())
                     .map(path -> path.getFileName().toString())
-                    .filter(name -> !name.startsWith("."))
                     .sorted()
                     .toList();
         } catch (IOException e) {
@@ -205,10 +225,54 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         }
     }
 
+    /** The names of every entry of the root, realm folder or not: a new realm folder must not collide with one. */
+    private List<String> existingNames() {
+        if (!Files.isDirectory(this.root)) {
+            return List.of();
+        }
+        try (Stream<Path> children = Files.list(this.root)) {
+            return children.map(path -> path.getFileName().toString()).toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private boolean rootDeclaresRealm() {
+        return Files.isDirectory(this.root) && !RealmFiles.realmFiles(this.root).isEmpty();
+    }
+
+    /** The name of the root folder, which identifies it when it is the folder of a single realm. */
+    private String rootName() {
+        Path name = this.root.toAbsolutePath().normalize().getFileName();
+        return name == null ? "." : name.toString();
+    }
+
+    /** The folder a realm name designates: the root for the folder of a single realm (by its name or {@code "."}). */
+    private Path directoryOf(final String folder) {
+        if (singleRealmFolder()
+                .filter(single -> single.equals(folder) || ".".equals(folder))
+                .isPresent()) {
+            return this.root;
+        }
+        return this.root.resolve(folder);
+    }
+
+    /** A realm is created as a sub-folder of the root, which the folder of a single realm does not allow. */
+    private void refuseSingleRealmFolder() {
+        singleRealmFolder().ifPresent(name -> {
+            throw new SingleRealmFolderException(name);
+        });
+    }
+
+    private boolean isRealmFolder(final String folder) {
+        return folders().contains(folder)
+                || (".".equals(folder) && singleRealmFolder().isPresent());
+    }
+
     @Override
     public Optional<RealmDefinition> load(final String folder) {
-        Path directory = this.root.resolve(folder);
-        if (!Files.isDirectory(directory) || !folders().contains(folder)) {
+        Path directory = directoryOf(folder);
+        if (!Files.isDirectory(directory) || !isRealmFolder(folder)) {
             return Optional.empty();
         }
         Optional<TemplatedValue> realm = Optional.empty();
@@ -265,7 +329,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public List<String> unformattedFiles(final String folder) {
         List<String> unformatted = new ArrayList<>();
-        for (Path file : definitionFiles(this.root.resolve(folder))) {
+        for (Path file : definitionFiles(directoryOf(folder))) {
             String name = file.getFileName().toString();
             String content = readFile(file);
             if (!DocumentTrees.parse(name, content).render().equals(content)) {
@@ -278,7 +342,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public List<String> format(final String folder) {
         List<String> changed = new ArrayList<>();
-        for (Path file : definitionFiles(this.root.resolve(folder))) {
+        for (Path file : definitionFiles(directoryOf(folder))) {
             String name = file.getFileName().toString();
             String original = readFile(file);
             String formatted = formatted(name, original);
@@ -293,7 +357,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public Map<String, String> sources(final String folder) {
         Map<String, String> sources = new LinkedHashMap<>();
-        for (Path file : definitionFiles(this.root.resolve(folder))) {
+        for (Path file : definitionFiles(directoryOf(folder))) {
             sources.put(file.getFileName().toString(), readFile(file));
         }
         return sources;
@@ -302,7 +366,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public Map<String, String> sourcesWith(final String folder, final ElementDefinition element) {
         Objects.requireNonNull(element, "element");
-        requireFolder(folder, this.root.resolve(folder));
+        requireFolder(folder, directoryOf(folder));
         // The same edit as save, kept in memory
         Edit edit = edit(folder, element, Optional.empty(), ElementKeys.empty(), true);
         Map<String, String> sources = new LinkedHashMap<>(sources(folder));
@@ -312,7 +376,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
 
     @Override
     public Optional<String> fileOf(final String folder, final ElementType type) {
-        for (Path file : definitionFiles(this.root.resolve(folder))) {
+        for (Path file : definitionFiles(directoryOf(folder))) {
             String name = file.getFileName().toString();
             try {
                 if (declares(DocumentTrees.parse(name, readFile(file)).root(), type)) {
@@ -332,7 +396,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final Optional<Origin> existing,
             final ElementKeys added) {
         Edit edit = edit(folder, definition, existing, added, true);
-        writeFile(this.root.resolve(folder).resolve(edit.name()), edit.tree().render());
+        writeFile(directoryOf(folder).resolve(edit.name()), edit.tree().render());
         return edit.name();
     }
 
@@ -354,7 +418,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public Map<Origin, ElementKeys> elementKeys(final String folder) {
         Map<Origin, ElementKeys> keys = new LinkedHashMap<>();
-        for (Path file : definitionFiles(this.root.resolve(folder))) {
+        for (Path file : definitionFiles(directoryOf(folder))) {
             String name = file.getFileName().toString();
             try {
                 keys.putAll(KeyViews.elements(
@@ -369,7 +433,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public ElementKeys realmKeys(final String folder) {
         Map<KeyPath, KeyValue> keys = new LinkedHashMap<>();
-        for (Path file : definitionFiles(this.root.resolve(folder))) {
+        for (Path file : definitionFiles(directoryOf(folder))) {
             String name = file.getFileName().toString();
             try {
                 KeyViews.realm(DocumentTrees.parse(name, readFile(file)).root()).forEach(keys::putIfAbsent);
@@ -385,7 +449,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final String folder, final ElementRef ref, final Map<String, String> values) {
         Objects.requireNonNull(ref, "ref");
         Objects.requireNonNull(values, "values");
-        Path directory = this.root.resolve(folder);
+        Path directory = directoryOf(folder);
         requireFolder(folder, directory);
         ComparableViews.Side side = new ComparableViews.Side.Files(values);
         Map<KeyPath, KeyViews.Flat> realm = new LinkedHashMap<>();
@@ -431,7 +495,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final Optional<Origin> existing,
             final ElementKeys added,
             final boolean requireRealm) {
-        Path directory = this.root.resolve(folder);
+        Path directory = directoryOf(folder);
         String name = existing.map(Origin::file)
                 .or(() -> fileOf(folder, definition.type()))
                 .orElseGet(
@@ -471,6 +535,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final DefinitionFormat format,
             final ElementKeys added,
             final Optional<DefaultRole> defaultRole) {
+        refuseSingleRealmFolder();
         String name = "00-realm" + format.extension();
         DocumentTree tree = DocumentTrees.parse(name, "");
         tree.root().setText("realm", realm);
@@ -517,6 +582,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     public List<String> createExtractedRealm(
             final String folder, final DefinitionFormat format, final String document) {
         Objects.requireNonNull(format, "format");
+        refuseSingleRealmFolder();
         Map<String, Object> keys = parseDocument(document);
         if (folder == null
                 || folder.isEmpty()
@@ -525,7 +591,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
                 || !this.root.equals(this.root.resolve(folder).getParent())) {
             throw new InvalidRealmFolderException(folder);
         }
-        if (folders().stream().anyMatch(existing -> existing.equalsIgnoreCase(folder))
+        if (existingNames().stream().anyMatch(existing -> existing.equalsIgnoreCase(folder))
                 || Files.exists(this.root.resolve(folder))) {
             throw new RealmFolderExistsException(folder);
         }
@@ -686,11 +752,11 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
 
     @Override
     public ReorganizationPlan planReorganization(final String folder) {
-        return new Reorganization(this.root.resolve(folder)).plan();
+        return new Reorganization(directoryOf(folder)).plan();
     }
 
     @Override
     public List<String> reorganize(final String folder, final ReorganizationPlan plan) {
-        return new Reorganization(this.root.resolve(folder)).apply(plan);
+        return new Reorganization(directoryOf(folder)).apply(plan);
     }
 }

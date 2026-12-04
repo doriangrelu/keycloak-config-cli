@@ -79,6 +79,19 @@ final class FakeRealmDefinitions implements RealmDefinitions {
         return List.copyOf(this.importFiles);
     }
 
+    private Optional<String> singleRealmFolder = Optional.empty();
+
+    /** Makes the root the folder of a single realm, named so. */
+    FakeRealmDefinitions singleRealmFolder(final String name) {
+        this.singleRealmFolder = Optional.of(name);
+        return this;
+    }
+
+    @Override
+    public Optional<String> singleRealmFolder() {
+        return this.singleRealmFolder;
+    }
+
     @Override
     public List<String> folders() {
         return List.of(this.realm.folder());

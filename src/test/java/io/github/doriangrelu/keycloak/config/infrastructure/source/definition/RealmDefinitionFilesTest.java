@@ -21,7 +21,9 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
@@ -142,5 +144,53 @@ class RealmDefinitionFilesTest {
         assertThat(realm.isReadOnly()).isFalse();
         assertThat(realm.clients()).hasSize(1);
         assertThat(definitions.sources("shop").keySet()).containsExactly("00-realm.yaml", "20-clients.yaml");
+    }
+
+    @Test
+    void onlyTheFoldersThatHoldARealmFileAreRealms(@TempDir final Path root) throws IOException {
+        Files.createDirectories(root.resolve("bin"));
+        Files.writeString(root.resolve("bin/tool.jar"), "");
+        Files.createDirectories(root.resolve("docs"));
+        Files.writeString(root.resolve("docs/package.json"), "{\"name\": \"docs\"}\n");
+        Files.createDirectories(root.resolve("shop"));
+        Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: shop\n");
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.folders()).containsExactly("shop");
+        assertThat(definitions.singleRealmFolder()).isEmpty();
+        assertThat(definitions.load("bin")).isEmpty();
+        assertThat(definitions.load("docs")).isEmpty();
+        assertThat(definitions.load("shop")).isPresent();
+    }
+
+    @Test
+    void aRootThatHoldsARealmFileIsTheFolderOfASingleRealm(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.json"), "{\"realm\": \"solo\"}\n");
+        Files.writeString(root.resolve("kcc-targets.yaml"), "targets: {}\n");
+        String name = root.toAbsolutePath().normalize().getFileName().toString();
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.folders()).containsExactly(name);
+        assertThat(definitions.singleRealmFolder()).contains(name);
+        assertThat(definitions.load(".")).isPresent();
+        assertThat(definitions.load(name).orElseThrow().realm())
+                .map(TemplatedValue::raw)
+                .contains("solo");
+        assertThat(definitions.sources(".")).containsOnlyKeys("00-realm.json");
+        assertThat(definitions.load("other")).isEmpty();
+    }
+
+    @Test
+    void aRootThatHoldsBothRealmFilesAndRealmFoldersIsRefused(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: solo\n");
+        Files.createDirectories(root.resolve("shop"));
+        Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: shop\n");
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThatThrownBy(definitions::folders)
+                .isInstanceOf(MixedRealmLayoutException.class)
+                .hasMessage("The root of the shell holds both realm files and realm folders (shop): keep one layout,"
+                        + " one folder per realm or the files of a single realm");
+        assertThatThrownBy(definitions::singleRealmFolder).isInstanceOf(MixedRealmLayoutException.class);
     }
 }

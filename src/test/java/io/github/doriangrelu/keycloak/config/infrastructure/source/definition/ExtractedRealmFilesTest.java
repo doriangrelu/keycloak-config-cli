@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
+import io.github.doriangrelu.keycloak.config.application.definition.SingleRealmFolderException;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import java.io.IOException;
@@ -163,11 +164,12 @@ class ExtractedRealmFilesTest {
     @Test
     void aFolderDifferingByCaseIsRefused() throws IOException {
         Files.createDirectories(this.root.resolve("Demo"));
+        Files.writeString(this.root.resolve("Demo/00-realm.yaml"), "realm: demo", StandardCharsets.UTF_8);
 
         assertThatThrownBy(() -> files().createExtractedRealm("demo", DefinitionFormat.YAML, DOCUMENT))
                 .isInstanceOf(RealmFolderExistsException.class);
 
-        assertThat(names("Demo")).isEmpty();
+        assertThat(names("Demo")).containsExactly("00-realm.yaml");
         assertThat(files().folders()).containsExactly("Demo");
     }
 
@@ -231,5 +233,20 @@ class ExtractedRealmFilesTest {
         assertThat(realm.roles()).hasSize(2);
         assertThat(realm.groups()).hasSize(1);
         assertThat(realm.unreadableFiles()).isEmpty();
+    }
+
+    @Test
+    void theFolderOfASingleRealmRefusesAnExtractionAndWritesNothing(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: solo\n", StandardCharsets.UTF_8);
+        String name = root.toAbsolutePath().normalize().getFileName().toString();
+        RealmDefinitionFiles files = new RealmDefinitionFiles(root);
+
+        assertThatThrownBy(() -> files.createExtractedRealm("demo", DefinitionFormat.YAML, DOCUMENT))
+                .isInstanceOf(SingleRealmFolderException.class)
+                .hasMessage("The root of the shell is the folder of the realm '" + name
+                        + "': start the shell on its parent folder to create or extract another realm");
+        try (Stream<Path> children = Files.list(root)) {
+            assertThat(children.map(path -> path.getFileName().toString())).containsExactly("00-realm.yaml");
+        }
     }
 }
