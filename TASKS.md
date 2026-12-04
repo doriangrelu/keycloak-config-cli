@@ -15,7 +15,7 @@
 | [EPIC-007](documentation/architecture/epics/EPIC-007-shell-edition.md) | Shell interactif : édition guidée des définitions de realm (clients, rôles, groupes), hors ligne | Terminé |
 | [EPIC-008](documentation/architecture/epics/EPIC-008-shell-connecte.md) | Shell en mode connecté : connexion, dry-run et import, extraction d'un realm, comparaison, complétion depuis Keycloak | Terminé |
 | [EPIC-009](documentation/architecture/epics/EPIC-009-regles-de-durcissement.md) | Règles de durcissement intégrées : clients, realm, rôle par défaut, défauts posés à la création | Terminé |
-| [EPIC-010](documentation/architecture/epics/EPIC-010-fichiers-par-environnement.md) | Fichiers propres à un environnement : sélection à l'import et dans le shell (lot A, 7.0.0-rc.3), écriture par le shell (lot B) | En cours (US-010-01, US-010-02 terminées) |
+| [EPIC-010](documentation/architecture/epics/EPIC-010-fichiers-par-environnement.md) | Fichiers propres à un environnement : sélection à l'import et dans le shell (lot A, 7.0.0-rc.3), écriture par le shell (lot B) | En cours (lot A terminé, US-010-04 à cadrer) |
 
 ## Après la refonte
 

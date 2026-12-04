@@ -39,7 +39,7 @@ Règle du domaine : environnement d'un fichier (segment avant l'extension `.json
 
 ### US-010-03 — Documentation et sample (lot A)
 
-**Statut :** À faire
+**Statut :** Terminé
 Page de documentation (convention de nommage, propriété, message, piège du nettoyage d'un type déclaré seulement par des fichiers d'environnement), `configuration.md`, CHANGELOG ; un scénario du sample : même dossier importé en `qua` puis en `prod`.
 
 ### US-010-04 — Écriture de fichiers d'environnement par le shell (lot B)
@@ -102,3 +102,21 @@ Mineurs reportés :
 - `DeclarationDeletionsTest` n'affirme que la sélection.
 
 Note pour le lot B (US-010-04) : `fileOf` prend le premier fichier d'un type dans l'ordre trié, et `20-clients.qa.yaml` précède `20-clients.yaml` ; `client create` pourrait écrire dans un fichier d'environnement.
+
+### US-010-03
+
+Branche `feature/US-010-03-environment-files-docs`, plan [2026-12-04-epic-010-documentation-sample](../plans/2026-12-04-epic-010-documentation-sample.md).
+
+- Page [Environment-Specific Files](../../advanced/environment-files.md) : nommage, propriété, origine de la valeur, fichiers écartés (tous écartés : code `0` ; `20-app.v2.json`), valeur absente ou vide (code `2`, messages exacts), shell, ce que la fonction ne fait pas, piège du nettoyage (`clients: []`). Renvois depuis l'index, `configuration.md`, `templating.md`, `managed-resources.md`, le guide d'usage et `shell/commands.md` (« The files of an environment »). Entrée `Added` du CHANGELOG (`Unreleased`).
+- Sample : `18-import-environment-files.sh` et `realms/environment-files` (un fichier commun, un `.qua`, un `.qa` mal orthographié volontairement) : `qua-store` reçoit le client de test, `prod-store` le seul client commun, les fichiers écartés sont affichés, code `2` sans valeur, `realm dry-run --var env=prod` du shell connecté affiche le fichier écarté et aucun changement. `run-all.sh` : 209 vérifications passées.
+- Décision : chaque fichier du dossier du sample nomme son realm (`{{env}}-store`), oubli du plan.
+- Revue finale : prête à fusionner après corrections ; corrigé ensuite : les réglages du realm lui-même (clés de premier niveau, liaisons de flux) ne sont pas rejetés quand deux fichiers les posent, le dernier fichier l'emporte (page et ADR-012 précisés) ; l'exemple du shell nomme le dossier ; le script `18` est exécutable.
+- Pas de `./mvnw verify` : aucune ligne de Java ; le build du JAR et le sample en tiennent lieu.
+
+Mineurs reportés :
+- la phrase sur la première déclaration omet `KCC_VAR_<variable>` et le repli « not possible » ;
+- « empty » devrait dire « empty or blank » ;
+- les lignes `Skipped` sont des journaux INFO, masquées si le groupe `realm-config` est abaissé ;
+- le scénario 4 ne vérifie pas la copie du dossier, le titre du scénario 3 dit « changes nothing » sans le vérifier.
+
+Constat hors périmètre : un fichier d'import sans `realm` finit en `NullPointerException` (code `1`) au lieu d'un message et du code `2` (antérieur à l'EPIC).
