@@ -30,11 +30,14 @@ import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class RealmDefinitionFilesTest {
 
@@ -124,5 +127,20 @@ class RealmDefinitionFilesTest {
 
         assertThat(sources).hasSize(4);
         assertThat(sources.get("00-realm.yaml")).startsWith("# The realm and its settings");
+    }
+
+    @Test
+    void aFileThatDeclaresNoRealmIsNotLoaded(@TempDir final Path root) throws IOException {
+        Path folder = Files.createDirectory(root.resolve("shop"));
+        Files.writeString(folder.resolve("00-realm.yaml"), "realm: shop\n");
+        Files.writeString(folder.resolve("20-clients.yaml"), "realm: shop\nclients:\n  - clientId: web\n");
+        Files.writeString(folder.resolve("kcc-targets.yaml"), "targets:\n  local:\n    url: http://example.org\n");
+
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+        RealmDefinition realm = definitions.load("shop").orElseThrow();
+
+        assertThat(realm.isReadOnly()).isFalse();
+        assertThat(realm.clients()).hasSize(1);
+        assertThat(definitions.sources("shop").keySet()).containsExactly("00-realm.yaml", "20-clients.yaml");
     }
 }

@@ -712,4 +712,17 @@ class ReorganizeFilesTest {
                 .isInstanceOf(ReorganizationRefusedException.class)
                 .hasMessageContaining("displayName");
     }
+
+    @Test
+    void aFileThatDeclaresNoRealmIsNeitherFormattedNorReorganized() throws IOException {
+        copy("already-standard");
+        String targets = "targets:\n    local:\n        url:   http://example.org\n";
+        Files.writeString(folder().resolve("kcc-targets.yaml"), targets);
+
+        assertThat(this.files.format("demo")).doesNotContain("kcc-targets.yaml");
+        assertThat(this.files.planReorganization("demo").toString()).doesNotContain("kcc-targets");
+        apply();
+
+        assertThat(read("kcc-targets.yaml")).isEqualTo(targets);
+    }
 }

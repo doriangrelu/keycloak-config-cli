@@ -113,7 +113,7 @@ class RenderTest {
     void jsonArraysAreOnePerLine() throws IOException {
         Files.writeString(
                 this.realm.resolve("20-clients.json"),
-                "{\"clients\": [{\"clientId\": \"app\", \"redirectUris\": [\"a\", \"b\"]}]}",
+                "{\"realm\": \"demo\", \"clients\": [{\"clientId\": \"app\", \"redirectUris\": [\"a\", \"b\"]}]}",
                 StandardCharsets.UTF_8);
 
         this.files.format("demo");

@@ -139,22 +139,28 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         requireFolder(folder, directory);
         // The import defaults: no exclusion, hidden files ignored
         FileLocations locations = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false);
+        // Only the files that declare the realm: the others (the targets of the shell) are no import file
+        List<String> fileLocations = RealmFiles.realmFiles(directory).stream()
+                .filter(file -> !isHidden(file))
+                .map(file -> file.toUri().toString())
+                .toList();
+        // The files are read one by one, and all come from the folder
         String location = directory.toUri() + "*";
         MustacheTemplates templates = new MustacheTemplates(values);
         if (written.isEmpty()) {
-            return new ImportFileReader(locations, Optional.of(templates)).readQuietly(List.of(location), selection);
+            return new ImportFileReader(locations, Optional.of(templates))
+                    .readQuietly(fileLocations, selection).stream()
+                            .map(file -> new ImportFile(location, file.name(), file.content()))
+                            .toList();
         }
         List<ImportFile> files = new ArrayList<>(
-                new ImportFileReader(locations, Optional.empty()).readQuietly(List.of(location), selection));
+                new ImportFileReader(locations, Optional.empty()).readQuietly(fileLocations, selection));
         String name = written.get().file().getFileName().toString();
         boolean replaced = false;
         for (int i = 0; i < files.size(); i++) {
             ImportFile file = files.get(i);
             if (fileName(file).equals(name)) {
-                files.set(
-                        i,
-                        new ImportFile(
-                                file.location(), file.name(), written.get().content()));
+                files.set(i, new ImportFile(location, file.name(), written.get().content()));
                 replaced = true;
             }
         }
@@ -166,9 +172,16 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             files.sort(Comparator.comparing(ImportFile::name));
         }
         return files.stream()
-                .map(file ->
-                        new ImportFile(file.location(), file.name(), templates.render(file.name(), file.content())))
+                .map(file -> new ImportFile(location, file.name(), templates.render(file.name(), file.content())))
                 .toList();
+    }
+
+    private static boolean isHidden(final Path file) {
+        try {
+            return file.getFileName().toString().startsWith(".") || Files.isHidden(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** The name of the file, decoded: the name of an import file is a URI, where a space is {@code %20}. */
@@ -668,16 +681,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     }
 
     static List<Path> definitionFiles(final Path directory) {
-        try (Stream<Path> files = Files.list(directory)) {
-            return files.filter(Files::isRegularFile)
-                    .filter(file -> DefinitionFormat.ofFileName(
-                                    file.getFileName().toString())
-                            .isPresent())
-                    .sorted()
-                    .toList();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return RealmFiles.realmFiles(directory);
     }
 
     @Override

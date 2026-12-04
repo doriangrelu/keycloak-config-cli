@@ -157,4 +157,18 @@ class RealmImportFilesTest {
 
         assertThat(this.files.importFiles("master", Map.of())).hasSize(3);
     }
+
+    @Test
+    void aFileThatDeclaresNoRealmIsNotImported() throws IOException {
+        write("00-realm.yaml", "realm: master\n");
+        write("20-clients.yaml", "realm: master\nclients: []\n");
+        write("kcc-targets.yaml", "targets:\n  local:\n    url: http://example.org\n");
+
+        List<ImportFile> read = this.files.importFiles("master", Map.of());
+
+        assertThat(read)
+                .extracting(file ->
+                        Path.of(java.net.URI.create(file.name())).getFileName().toString())
+                .containsExactly("00-realm.yaml", "20-clients.yaml");
+    }
 }
