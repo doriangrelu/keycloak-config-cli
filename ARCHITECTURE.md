@@ -27,6 +27,7 @@ infrastructure  ──▶  application  ──▶  domain
 | [ADR-009](documentation/architecture/ADR-009-regles-de-configuration.md) | Règles de configuration : formalisme déclaratif sur les clés d'export, désactivation explicite, moteur du domaine | Accepté |
 | [ADR-010](documentation/architecture/ADR-010-shell-mode-connecte.md) | Shell en mode connecté : cibles nommées, connexion par cible, import et dry-run, extraction normalisée, comparaison | Accepté |
 | [ADR-011](documentation/architecture/ADR-011-regles-de-durcissement.md) | Règles de durcissement intégrées : bonnes pratiques générales de Keycloak et d'OAuth 2.1, actives pour tous, défauts posés à la création | Accepté |
+| [ADR-012](documentation/architecture/ADR-012-fichiers-par-environnement.md) | Fichiers propres à un environnement : suffixe `.<env>.json`, environnement porté par une variable Mustache désignée, fichiers écartés affichés | Accepté |
 
 ## Décisions du 17/11/2026
 
@@ -60,6 +61,15 @@ infrastructure  ──▶  application  ──▶  domain
 | Règles de durcissement | Intégrées et actives pour tous (option A) ; un écart se désactive dans `shell.rules` avec une raison | ADR-011 |
 | URI de redirection | Pas de joker dans le nom d'hôte ; un `/*` en fin de chemin reste permis | ADR-011 |
 | Scopes `offline_access` et `web-origins`, jeton d'accès léger | Retirés des scopes par défaut et des clients ; jeton léger exigé sur chaque client | ADR-011 |
+
+## Décisions du 04/12/2026
+
+| Question | Décision | Où |
+|---|---|---|
+| Fichiers propres à un environnement | Suffixe `<nom>.<env>.json` (le `:` est interdit sous Windows) ; contenu jamais filtré, pas de surcharge | ADR-012 |
+| Source de l'environnement | La variable Mustache désignée par `import.environment.variable`, depuis `import.mustache.variables` ou `KCC_VAR_`, jamais d'un défaut de placeholder | ADR-012 |
+| Liste des environnements | Libre ; chaque fichier écarté est affiché avec l'environnement attendu et celui de l'exécution | ADR-012 |
+| Shell | Lot A (rc.3) : dry-run et import filtrent ; lot B : écriture de fichiers d'environnement, à cadrer | ADR-012 |
 
 ## Changements incompatibles de la 7.0.0
 
