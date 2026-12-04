@@ -30,6 +30,7 @@ import io.github.doriangrelu.keycloak.config.application.importation.InvalidImpo
 import io.github.doriangrelu.keycloak.config.domain.definition.GrantType;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,8 +62,9 @@ class ImportOpenedRealmTest {
     void theDryRunUsesTheRenderedFiles() {
         ImportOpenedRealm importOpenedRealm = importOpenedRealm();
 
-        ImportReport report =
-                importOpenedRealm.dryRun("demo", this.connection, Map.of("shopUrl", "https://shop"), this.remembered);
+        ImportReport report = importOpenedRealm
+                .dryRun("demo", this.connection, Map.of("shopUrl", "https://shop"), this.remembered)
+                .report();
 
         assertThat(report).isSameAs(this.connection.report);
         assertThat(this.definitions.importedWith).containsExactly(Map.entry("shopUrl", "https://shop"));
@@ -130,6 +132,53 @@ class ImportOpenedRealmTest {
                 .hasMessageContaining("'demo'")
                 .hasMessageNotContaining("s3cr3t-marker")
                 .hasNoCause();
+    }
+
+    private ImportOpenedRealm importOpenedRealmWithEnvironment() {
+        this.definitions.sources = Map.of(
+                "00-realm.yaml", "realm: demo\n",
+                "20-clients.qa.yaml", "clients: []\n",
+                "30-roles.qua.yaml", "roles: []\n");
+        this.definitions.importFiles.add(RENDERED);
+        return new ImportOpenedRealm(
+                new ResolveVariables(
+                        new ListVariables(this.definitions),
+                        name -> Optional.empty(),
+                        new ScriptedQuestions(),
+                        Optional.of("env")),
+                this.definitions);
+    }
+
+    @Test
+    void onlyTheFilesOfTheEnvironmentAreImported() {
+        ImportOpenedRealm importOpenedRealm = importOpenedRealmWithEnvironment();
+
+        importOpenedRealm.dryRun("demo", this.connection, Map.of("env", "qua"), this.remembered);
+
+        assertThat(this.definitions.selections).containsExactly(Optional.of(new EnvironmentSelection("qua")));
+        assertThat(this.connection.dryRuns).containsExactly(List.of(RENDERED));
+    }
+
+    @Test
+    void theSkippedFilesAreListed() {
+        ImportOpenedRealm importOpenedRealm = importOpenedRealmWithEnvironment();
+
+        PreparedImport prepared =
+                importOpenedRealm.prepare("demo", this.connection, Map.of("env", "qua"), this.remembered);
+
+        assertThat(prepared.skipped())
+                .isEqualTo(List.of("Skipped for environment 'qua': 20-clients.qa.yaml (environment 'qa')"));
+    }
+
+    @Test
+    void withoutEnvironmentVariableNothingIsSkipped() {
+        ImportOpenedRealm importOpenedRealm = importOpenedRealm();
+
+        PreparedImport prepared =
+                importOpenedRealm.prepare("demo", this.connection, Map.of("shopUrl", "https://shop"), this.remembered);
+
+        assertThat(prepared.skipped()).isEmpty();
+        assertThat(this.definitions.selections).containsExactly(Optional.empty());
     }
 
     /** Records the files it is given, and answers an empty report. */

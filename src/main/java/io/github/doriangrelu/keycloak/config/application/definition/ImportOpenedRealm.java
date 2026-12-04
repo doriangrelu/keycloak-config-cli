@@ -24,9 +24,11 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDe
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportReport;
 import io.github.doriangrelu.keycloak.config.application.importation.InvalidImportException;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -45,19 +47,20 @@ public final class ImportOpenedRealm {
     }
 
     /**
-     * What importing the realm would change on the target, without writing anything.
+     * What importing the realm would change on the target, without writing anything: the prepared import holds the
+     * report and the files left out for the environment.
      *
      * @param given the values given with the command
      * @param remembered the values of the session; the given values and the answers are added to it
      * @throws MissingVariableException when a variable has no value and no answer can be asked
      * @throws InvalidImportException when a rendered file is not a valid import file; the message never quotes it
      */
-    public ImportReport dryRun(
+    public PreparedImport dryRun(
             final String folder,
             final Connection connection,
             final Map<String, String> given,
             final VariableValues remembered) {
-        return prepare(folder, connection, given, remembered).report();
+        return prepare(folder, connection, given, remembered);
     }
 
     /**
@@ -77,11 +80,23 @@ public final class ImportOpenedRealm {
         Objects.requireNonNull(connection, "connection");
         Objects.requireNonNull(given, "given");
         Objects.requireNonNull(remembered, "remembered");
-        Map<String, String> values = this.resolveVariables.resolve(folder, given, remembered);
+        Optional<EnvironmentSelection> selection = this.resolveVariables.selection(given, remembered);
+        Map<String, String> values = this.resolveVariables.resolve(folder, given, remembered, selection);
         // one immutable list, given to the dry run and kept for the import
-        List<ImportFile> files = List.copyOf(this.definitions.importFiles(folder, values));
+        List<ImportFile> files = List.copyOf(this.definitions.importFiles(folder, values, selection));
         ImportReport report = safely(folder, () -> connection.dryRun(files));
-        return new PreparedImport(folder, connection, files, report);
+        return new PreparedImport(folder, connection, files, report, skipped(folder, selection));
+    }
+
+    private List<String> skipped(final String folder, final Optional<EnvironmentSelection> selection) {
+        if (selection.isEmpty()) {
+            return List.of();
+        }
+        EnvironmentSelection chosen = selection.get();
+        return this.definitions.sources(folder).keySet().stream()
+                .filter(name -> !chosen.retains(name))
+                .map(chosen::skippedMessage)
+                .toList();
     }
 
     /**

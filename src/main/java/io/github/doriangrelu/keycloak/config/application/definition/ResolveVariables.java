@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.application.definition;
 import io.github.doriangrelu.keycloak.config.application.definition.port.Questions;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.VariableUse;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +31,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Finds the value of each variable of a realm for an import. A variable takes, in this order: the value given with
@@ -44,14 +46,27 @@ public final class ResolveVariables {
     private final ListVariables variables;
     private final Function<String, Optional<String>> environment;
     private final Questions questions;
+    private final Optional<String> environmentVariable;
 
     public ResolveVariables(
             final ListVariables variables,
             final Function<String, Optional<String>> environment,
             final Questions questions) {
+        this(variables, environment, questions, Optional.empty());
+    }
+
+    /**
+     * @param environmentVariable the variable whose value is the environment of the import, when one is configured
+     */
+    public ResolveVariables(
+            final ListVariables variables,
+            final Function<String, Optional<String>> environment,
+            final Questions questions,
+            final Optional<String> environmentVariable) {
         this.variables = Objects.requireNonNull(variables, "variables");
         this.environment = Objects.requireNonNull(environment, "environment");
         this.questions = Objects.requireNonNull(questions, "questions");
+        this.environmentVariable = Objects.requireNonNull(environmentVariable, "environmentVariable");
     }
 
     /**
@@ -81,7 +96,18 @@ public final class ResolveVariables {
      */
     public Map<String, String> resolve(
             final String folder, final Map<String, String> given, final VariableValues remembered) {
-        List<VariableUse> uses = this.variables.list(folder);
+        return resolve(folder, given, remembered, Optional.empty());
+    }
+
+    /**
+     * Like {@link #resolve(String, Map, VariableValues)}, for the variables of the files the selection retains only.
+     */
+    public Map<String, String> resolve(
+            final String folder,
+            final Map<String, String> given,
+            final VariableValues remembered,
+            final Optional<EnvironmentSelection> selection) {
+        List<VariableUse> uses = this.variables.list(folder, retained(selection));
         given.forEach(remembered::remember);
         Map<String, String> values = new LinkedHashMap<>();
         for (VariableUse use : uses) {
@@ -132,7 +158,49 @@ public final class ResolveVariables {
      */
     public Map<String, String> resolveKnown(
             final String folder, final ElementDefinition element, final VariableValues remembered) {
-        return known(this.variables.listWith(folder, element), remembered);
+        return resolveKnown(folder, element, remembered, Optional.empty());
+    }
+
+    /** Like {@link #resolveKnown(String, ElementDefinition, VariableValues)}, for the files the selection retains. */
+    public Map<String, String> resolveKnown(
+            final String folder,
+            final ElementDefinition element,
+            final VariableValues remembered,
+            final Optional<EnvironmentSelection> selection) {
+        return known(this.variables.listWith(folder, element, retained(selection)), remembered);
+    }
+
+    /**
+     * The environment of the import: the value of the configured variable, from the command, the session, then
+     * {@code KCC_VAR_<name>}, then the answer to a question; the default value of a placeholder never counts. The
+     * given values and the answer are remembered by the session.
+     *
+     * @return empty when no environment variable is configured
+     * @throws MissingVariableException when there is no value and no answer can be asked
+     */
+    public Optional<EnvironmentSelection> selection(final Map<String, String> given, final VariableValues remembered) {
+        given.forEach(remembered::remember);
+        return this.environmentVariable.map(name ->
+                new EnvironmentSelection(valueOf(new VariableUse(name, List.of(), List.of(), true), given, remembered)
+                        .orElseThrow(() -> new MissingVariableException(name))));
+    }
+
+    /**
+     * The environment of the import from the session and {@code KCC_VAR_<name>} only: nothing is asked, nothing is
+     * remembered.
+     *
+     * @return empty when no environment variable is configured
+     * @throws MissingVariableException when the environment has no known value
+     */
+    public Optional<EnvironmentSelection> knownSelection(final VariableValues remembered) {
+        return this.environmentVariable.map(name -> new EnvironmentSelection(remembered
+                .get(name)
+                .or(() -> this.environment.apply(ENVIRONMENT_PREFIX + name))
+                .orElseThrow(() -> new MissingVariableException(name))));
+    }
+
+    private static Predicate<String> retained(final Optional<EnvironmentSelection> selection) {
+        return name -> selection.map(chosen -> chosen.retains(name)).orElse(true);
     }
 
     private Map<String, String> known(final List<VariableUse> uses, final VariableValues remembered) {

@@ -37,6 +37,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import io.github.doriangrelu.keycloak.config.domain.reconcile.ResourceType;
 import io.github.doriangrelu.keycloak.config.domain.role.model.RoleKey;
 import java.lang.reflect.Proxy;
@@ -132,6 +133,31 @@ class DeclarationDeletionsTest {
                 name -> Optional.ofNullable(this.environment.get(name)),
                 noQuestion());
         return new DeclarationDeletions(resolver, this.definitions);
+    }
+
+    private DeclarationDeletions deletionsWithEnvironment() {
+        ResolveVariables resolver = new ResolveVariables(
+                new ListVariables(this.definitions),
+                name -> Optional.ofNullable(this.environment.get(name)),
+                noQuestion(),
+                Optional.of("env"));
+        return new DeclarationDeletions(resolver, this.definitions);
+    }
+
+    @Test
+    void theFirstDeclarationDryRunUsesTheEnvironment() {
+        this.environment.put("KCC_VAR_env", "qua");
+
+        deletionsWithEnvironment().warning("demo", client("web"), this.connection, this.remembered);
+
+        assertThat(this.definitions.selections).containsExactly(Optional.of(new EnvironmentSelection("qua")));
+    }
+
+    @Test
+    void anUnknownEnvironmentGivesTheUsualFallback() {
+        assertThat(deletionsWithEnvironment().warning("demo", client("web"), this.connection, this.remembered))
+                .contains("variable 'env' has no value");
+        assertThat(this.simulated).isEmpty();
     }
 
     private static ClientDefinition client(final String clientId) {

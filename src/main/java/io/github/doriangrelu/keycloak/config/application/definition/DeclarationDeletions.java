@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.application.reconcile.PlannedChange
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import io.github.doriangrelu.keycloak.config.domain.reconcile.ResourceType;
 import io.github.doriangrelu.keycloak.config.domain.role.model.RoleKey;
 import java.util.ArrayList;
@@ -100,8 +101,10 @@ public final class DeclarationDeletions {
         String target = connection.target().name();
         String reason;
         try {
-            Map<String, String> values = this.variables.resolveKnown(folder, element, remembered);
-            ImportReport report = connection.dryRun(this.definitions.importFilesWith(folder, element, values));
+            Optional<EnvironmentSelection> selection = this.variables.knownSelection(remembered);
+            Map<String, String> values = this.variables.resolveKnown(folder, element, remembered, selection);
+            ImportReport report =
+                    connection.dryRun(this.definitions.importFilesWith(folder, element, values, selection));
             return deletions(element, values, report, target, ending);
         } catch (MissingVariableException e) {
             reason = "variable '" + e.variable() + "' has no value";

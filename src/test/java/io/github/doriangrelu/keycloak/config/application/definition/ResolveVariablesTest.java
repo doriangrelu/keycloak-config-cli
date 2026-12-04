@@ -34,6 +34,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +56,100 @@ class ResolveVariablesTest {
                 new ListVariables(this.definitions),
                 name -> Optional.ofNullable(this.environment.get(name)),
                 questions);
+    }
+
+    private ResolveVariables environmentResolver(final Questions questions) {
+        return new ResolveVariables(
+                new ListVariables(this.definitions),
+                name -> Optional.ofNullable(this.environment.get(name)),
+                questions,
+                Optional.of("env"));
+    }
+
+    @Test
+    void theEnvironmentComesFromTheGivenValue() {
+        this.environment.put("KCC_VAR_env", "from-env");
+        this.remembered.remember("env", "from-memory");
+
+        Optional<EnvironmentSelection> selection =
+                environmentResolver(new ScriptedQuestions()).selection(Map.of("env", "qa"), this.remembered);
+
+        assertThat(selection).contains(new EnvironmentSelection("qa"));
+        assertThat(this.remembered.get("env")).contains("qa");
+    }
+
+    @Test
+    void theEnvironmentComesFromTheSession() {
+        this.environment.put("KCC_VAR_env", "from-env");
+        this.remembered.remember("env", "qa");
+
+        assertThat(environmentResolver(new ScriptedQuestions()).selection(Map.of(), this.remembered))
+                .contains(new EnvironmentSelection("qa"));
+    }
+
+    @Test
+    void theEnvironmentComesFromKccVar() {
+        this.environment.put("KCC_VAR_env", "qa");
+
+        assertThat(environmentResolver(new ScriptedQuestions()).selection(Map.of(), this.remembered))
+                .contains(new EnvironmentSelection("qa"));
+    }
+
+    @Test
+    void theEnvironmentIsAskedAndRemembered() {
+        ScriptedQuestions questions = new ScriptedQuestions("qa");
+        ResolveVariables resolver = environmentResolver(questions);
+
+        assertThat(resolver.selection(Map.of(), this.remembered)).contains(new EnvironmentSelection("qa"));
+        assertThat(resolver.selection(Map.of(), this.remembered)).contains(new EnvironmentSelection("qa"));
+
+        assertThat(questions.asked()).containsExactly("Value of 'env'");
+    }
+
+    @Test
+    void theDefaultOfAPlaceholderIsNeverTheEnvironment() {
+        realmUses("env: {{env:dev}}");
+        ScriptedQuestions questions = new ScriptedQuestions("qa");
+
+        assertThat(environmentResolver(questions).selection(Map.of(), this.remembered))
+                .contains(new EnvironmentSelection("qa"));
+        assertThat(questions.asked()).containsExactly("Value of 'env'");
+    }
+
+    @Test
+    void aScriptWithoutEnvironmentFails() {
+        assertThatThrownBy(() -> environmentResolver(new ScriptedQuestions()).selection(Map.of(), this.remembered))
+                .isInstanceOf(MissingVariableException.class)
+                .satisfies(e ->
+                        assertThat(((MissingVariableException) e).variable()).isEqualTo("env"));
+    }
+
+    @Test
+    void noSelectionWithoutEnvironmentVariable() {
+        assertThat(resolver(new ScriptedQuestions()).selection(Map.of(), this.remembered))
+                .isEmpty();
+        assertThat(resolver(new ScriptedQuestions()).knownSelection(this.remembered))
+                .isEmpty();
+    }
+
+    @Test
+    void anUnknownEnvironmentFailsWhenKnownOnly() {
+        assertThatThrownBy(() -> environmentResolver(new ScriptedQuestions()).knownSelection(this.remembered))
+                .isInstanceOf(MissingVariableException.class);
+    }
+
+    @Test
+    void theVariablesOfSkippedFilesAreNotAsked() {
+        this.definitions.sources = Map.of(
+                "00-realm.yaml", "realm: demo",
+                "20-clients.qa.yaml", "url: {{perfOnly}}");
+        ScriptedQuestions questions = new ScriptedQuestions();
+
+        Map<String, String> values = environmentResolver(questions)
+                .resolve("demo", Map.of(), this.remembered, Optional.of(new EnvironmentSelection("qua")));
+
+        assertThat(values).isEmpty();
+        assertThat(questions.asked()).isEmpty();
     }
 
     private void realmUses(final String... lines) {

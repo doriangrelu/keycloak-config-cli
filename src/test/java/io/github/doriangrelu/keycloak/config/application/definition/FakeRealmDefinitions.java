@@ -28,6 +28,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     final List<ImportFile> importFiles = new ArrayList<>();
     final List<ElementDefinition> importedWithElement = new ArrayList<>();
     Map<String, String> importedWith = Map.of();
+    final List<Optional<EnvironmentSelection>> selections = new ArrayList<>();
     final List<String> unformatted = new ArrayList<>();
     final Map<ElementType, String> files = new EnumMap<>(ElementType.class);
     final List<String> formatted = new ArrayList<>();
@@ -62,6 +63,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     public List<ImportFile> importFiles(
             final String folder, final Map<String, String> values, final Optional<EnvironmentSelection> selection) {
         this.importedWith = Map.copyOf(values);
+        this.selections.add(selection);
         return List.copyOf(this.importFiles);
     }
 
@@ -73,6 +75,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
             final Optional<EnvironmentSelection> selection) {
         this.importedWithElement.add(element);
         this.importedWith = Map.copyOf(values);
+        this.selections.add(selection);
         return List.copyOf(this.importFiles);
     }
 

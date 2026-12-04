@@ -76,8 +76,9 @@ public class RealmImportCommands {
         PrintWriter writer = context.outputWriter();
         writer.println("Dry run of '%s' on %s".formatted(folder, where(connection.target())));
         writer.flush();
-        ImportReport plan =
-                importer(context.inputReader(), writer).dryRun(folder, connection, given, this.session.variables());
+        ImportReport plan = importer(context.inputReader(), writer)
+                .dryRun(folder, connection, given, this.session.variables())
+                .report();
         DryRunReport report = DryRunReport.of(plan);
         if (report.pendingChanges() > 0) {
             this.session.notePendingChanges();

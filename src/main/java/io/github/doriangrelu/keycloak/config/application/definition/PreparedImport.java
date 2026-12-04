@@ -33,14 +33,22 @@ import java.util.Objects;
  * @param connection the target the changes were computed on
  * @param files the files rendered with the values of the variables
  * @param report the changes the files make on the target
+ * @param skipped the messages telling the files left out for the environment, in the order of the files
  */
-public record PreparedImport(String folder, Connection connection, List<ImportFile> files, ImportReport report) {
+public record PreparedImport(
+        String folder, Connection connection, List<ImportFile> files, ImportReport report, List<String> skipped) {
+
+    public PreparedImport(
+            final String folder, final Connection connection, final List<ImportFile> files, final ImportReport report) {
+        this(folder, connection, files, report, List.of());
+    }
 
     public PreparedImport {
         Objects.requireNonNull(folder, "folder");
         Objects.requireNonNull(connection, "connection");
         files = List.copyOf(files);
         Objects.requireNonNull(report, "report");
+        skipped = List.copyOf(skipped);
     }
 
     /** Shows no file content: the rendered files may hold secrets. */
