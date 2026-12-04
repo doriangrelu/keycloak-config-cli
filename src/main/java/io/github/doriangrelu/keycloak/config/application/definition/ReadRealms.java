@@ -52,6 +52,29 @@ public final class ReadRealms {
         return this.definitions.folders();
     }
 
+    /**
+     * The realm folder to open at start: the folder of a single realm, whatever the mode; otherwise the only realm
+     * folder of the root, in an interactive session only.
+     *
+     * @throws MixedRealmLayoutException when the root holds both realm files and realm folders
+     */
+    public Optional<StartingFolder> startingFolder(final boolean interactive) {
+        Optional<String> single = this.definitions.singleRealmFolder();
+        if (single.isPresent()) {
+            return Optional.of(new StartingFolder(
+                    single.get(),
+                    "Opened the realm folder '" + single.get()
+                            + "': the root of the shell is the folder of a single realm"));
+        }
+        List<String> folders = this.definitions.folders();
+        if (interactive && folders.size() == 1) {
+            return Optional.of(new StartingFolder(
+                    folders.get(0),
+                    "Opened the realm folder '" + folders.get(0) + "': the only realm folder of the root"));
+        }
+        return Optional.empty();
+    }
+
     /** @throws UnknownRealmFolderException when no folder has this name */
     public RealmDefinition open(final String folder) {
         return this.definitions.load(folder).orElseThrow(() -> new UnknownRealmFolderException(folder));

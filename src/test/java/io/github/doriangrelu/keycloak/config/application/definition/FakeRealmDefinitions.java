@@ -89,11 +89,35 @@ final class FakeRealmDefinitions implements RealmDefinitions {
 
     @Override
     public Optional<String> singleRealmFolder() {
+        if (this.mixedWith != null) {
+            throw new MixedRealmLayoutException(this.mixedWith);
+        }
         return this.singleRealmFolder;
+    }
+
+    private List<String> folders;
+    private List<String> mixedWith;
+
+    /** The realm folders of the root, when it holds other ones than the realm. */
+    FakeRealmDefinitions folders(final String... names) {
+        this.folders = List.of(names);
+        return this;
+    }
+
+    /** Makes the root hold both realm files and these realm folders. */
+    FakeRealmDefinitions mixedWith(final String... names) {
+        this.mixedWith = List.of(names);
+        return this;
     }
 
     @Override
     public List<String> folders() {
+        if (this.mixedWith != null) {
+            throw new MixedRealmLayoutException(this.mixedWith);
+        }
+        if (this.folders != null) {
+            return this.folders;
+        }
         return List.of(this.realm.folder());
     }
 

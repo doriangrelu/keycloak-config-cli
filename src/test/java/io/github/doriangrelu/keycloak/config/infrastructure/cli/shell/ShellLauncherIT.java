@@ -278,6 +278,84 @@ class ShellLauncherIT {
         });
     }
 
+    private void realmFile(final Path directory, final String realm) throws Exception {
+        Files.createDirectories(directory);
+        Files.writeString(directory.resolve("00-realm.yaml"), "realm: " + realm + "\n", StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void theRootOfASingleRealmIsOpenedAtStart() {
+        shellContexts().run(context -> {
+            realmFile(this.root, "demo");
+            String name = this.root.getFileName().toString();
+
+            Outcome outcome = launch(context, "realm show", null, null);
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(outcome.output())
+                    .startsWith("Opened the realm folder '" + name
+                            + "': the root of the shell is the folder of a single realm");
+            assertThat(context.getBean(ShellSession.class).openedRealm()).contains(name);
+        });
+    }
+
+    @Test
+    void shellRealmTakesPriorityOverTheAutomaticOpening() {
+        shellContexts().run(context -> {
+            realmFile(this.root, "demo");
+            String name = this.root.getFileName().toString();
+
+            Outcome outcome = launch(context, "realm show", name, null);
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(outcome.output()).doesNotContain("Opened the realm folder");
+        });
+    }
+
+    @Test
+    void theOnlyRealmFolderIsNotOpenedByACommand() {
+        shellContexts().run(context -> {
+            realmFile(this.root.resolve("demo"), "demo");
+
+            Outcome outcome = launch(context, "realm list", null, null);
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(outcome.output()).doesNotContain("Opened the realm folder");
+            assertThat(context.getBean(ShellSession.class).openedRealm()).isEmpty();
+        });
+    }
+
+    @Test
+    void aMixedRootStopsTheLaunchEvenWithShellRealm() {
+        shellContexts().run(context -> {
+            realmFile(this.root, "demo");
+            realmFile(this.root.resolve("other"), "other");
+
+            for (String realm : new String[] {null, "other"}) {
+                Outcome outcome = launch(context, "help", realm, null);
+
+                assertThat(outcome.exitCode()).isEqualTo(2);
+                assertThat(outcome.output())
+                        .contains("The root of the shell holds both realm files and realm folders (other): "
+                                + "keep one layout, one folder per realm or the files of a single realm");
+            }
+        });
+    }
+
+    @Test
+    void onlyTheRealmFoldersAreListedNextToOtherFolders() {
+        shellContexts().run(context -> {
+            realmFile(this.root.resolve("realm"), "demo");
+            Files.createDirectories(this.root.resolve("bin"));
+            Files.writeString(this.root.resolve("bin/run.sh"), "echo\n", StandardCharsets.UTF_8);
+
+            Outcome outcome = launch(context, "realm list", "realm", null);
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(outcome.output().strip()).isEqualTo("realm");
+        });
+    }
+
     private static ShellLauncher launcher(
             final ApplicationContext context, final String command, final StringWriter output) {
         ShellProperties properties = new ShellProperties(null, null, command, null, null, null);

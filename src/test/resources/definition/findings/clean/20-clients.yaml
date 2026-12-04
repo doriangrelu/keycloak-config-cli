@@ -4,3 +4,4 @@ clients:
     fullScopeAllowed: false
     attributes:
       client.use.lightweight.access.token.enabled: "true"
+realm: clean

@@ -112,4 +112,38 @@ class ReadRealmsTest {
                 .containsExactly("realm.ssl");
         assertThat(check.disabled()).extracting(d -> d.id()).containsExactly("client.described");
     }
+
+    @Test
+    void theFolderOfASingleRealmIsOpenedWhateverTheMode() {
+        ReadRealms single = new ReadRealms(new FakeRealmDefinitions(DEMO).singleRealmFolder("demo"), Rules.none());
+
+        StartingFolder expected = new StartingFolder(
+                "demo", "Opened the realm folder 'demo': the root of the shell is the folder of a single realm");
+        assertThat(single.startingFolder(true)).contains(expected);
+        assertThat(single.startingFolder(false)).contains(expected);
+    }
+
+    @Test
+    void theOnlyRealmFolderIsOpenedInAnInteractiveSessionOnly() {
+        assertThat(this.readRealms.startingFolder(true))
+                .contains(new StartingFolder(
+                        "demo", "Opened the realm folder 'demo': the only realm folder of the root"));
+        assertThat(this.readRealms.startingFolder(false)).isEmpty();
+    }
+
+    @Test
+    void nothingIsOpenedWhenSeveralRealmFoldersExist() {
+        ReadRealms several = new ReadRealms(new FakeRealmDefinitions(DEMO).folders("demo", "other"), Rules.none());
+
+        assertThat(several.startingFolder(true)).isEmpty();
+        assertThat(several.startingFolder(false)).isEmpty();
+    }
+
+    @Test
+    void aMixedRootIsRefused() {
+        ReadRealms mixed = new ReadRealms(new FakeRealmDefinitions(DEMO).mixedWith("a", "b"), Rules.none());
+
+        assertThatThrownBy(() -> mixed.startingFolder(true)).isInstanceOf(MixedRealmLayoutException.class);
+        assertThatThrownBy(mixed::list).isInstanceOf(MixedRealmLayoutException.class);
+    }
 }

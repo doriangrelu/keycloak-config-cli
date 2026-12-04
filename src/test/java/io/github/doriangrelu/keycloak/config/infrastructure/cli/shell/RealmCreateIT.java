@@ -143,19 +143,23 @@ class RealmCreateIT {
     @Test
     void anExistingFolderOptionFailsBeforeTheOtherQuestionsAndWritesNothing() throws Exception {
         Files.createDirectory(this.root.resolve("demo"));
+        Files.writeString(this.root.resolve("demo/00-realm.yaml"), "realm: demo\n", StandardCharsets.UTF_8);
         contexts().run(context -> {
             ShellTestClient shell =
                     new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
 
             assertThatThrownBy(() -> shell.sendCommand("realm create --folder DEMO"))
                     .hasRootCauseInstanceOf(RealmFolderExistsException.class);
-            assertThat(this.root.resolve("demo")).isEmptyDirectory();
+            try (var written = Files.list(this.root.resolve("demo"))) {
+                assertThat(written.map(file -> file.getFileName().toString())).containsExactly("00-realm.yaml");
+            }
         });
     }
 
     @Test
     void anInvalidOrExistingFolderAnswerIsAskedAgain() throws Exception {
         Files.createDirectory(this.root.resolve("demo"));
+        Files.writeString(this.root.resolve("demo/00-realm.yaml"), "realm: demo\n", StandardCharsets.UTF_8);
         contexts().run(context -> {
             ShellTestClient shell =
                     new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));

@@ -2,3 +2,4 @@ clients:
   - clientId: open-door
     redirectUris:
       - "*"
+realm: wildcard

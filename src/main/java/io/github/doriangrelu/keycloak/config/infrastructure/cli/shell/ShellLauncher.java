@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import io.github.doriangrelu.keycloak.config.application.common.ApplicationException;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
+import io.github.doriangrelu.keycloak.config.application.definition.StartingFolder;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.InvalidRulesException;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ExitCode;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ExitCodeResolver;
@@ -188,18 +189,34 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
         }
     }
 
-    /** The realm of {@code shell.realm} is opened before the first command; an unknown one stops the launch. */
+    /**
+     * The realm of {@code shell.realm} is opened before the first command; an unknown one stops the launch. Without it,
+     * the folder that leaves no doubt is opened (the root of a single realm, or the only realm folder in an interactive
+     * session) and said. A root that mixes realm files and realm folders stops the launch, whatever
+     * {@code shell.realm} says.
+     */
     private void openRealm() {
-        Optional<String> realm = this.properties.getRealm();
-        if (realm.isPresent()) {
-            try {
+        try {
+            this.readRealms.list();
+            Optional<String> realm = this.properties.getRealm();
+            if (realm.isPresent()) {
                 this.readRealms.open(realm.get());
-            } catch (ApplicationException e) {
-                this.output.println(e.getMessage());
-                this.output.flush();
-                throw e;
+                this.session.open(realm.get());
+                return;
             }
-            this.session.open(realm.get());
+            boolean interactive = this.properties.getCommand().isEmpty()
+                    && this.properties.getScript().isEmpty();
+            Optional<StartingFolder> starting = this.readRealms.startingFolder(interactive);
+            if (starting.isPresent()) {
+                this.readRealms.open(starting.get().folder());
+                this.session.open(starting.get().folder());
+                this.output.println(starting.get().message());
+                this.output.flush();
+            }
+        } catch (ApplicationException e) {
+            this.output.println(e.getMessage());
+            this.output.flush();
+            throw e;
         }
     }
 
