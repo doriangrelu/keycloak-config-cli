@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [7.0.0-rc.4] - 2026-12-04
+
+Fourth release candidate of 7.0.0: the shell recognises realm folders on its own (one folder per realm, or a root that is the folder of a single realm), and each release holds the checksum and the provenance attestation of the JAR.
+
 ### Added
 
 - Each release holds the SHA-256 checksum of the JAR (`keycloak-config-cli-<version>.jar.sha256`), and the JAR has a build provenance attestation, signed with Sigstore by the release workflow: `gh attestation verify keycloak-config-cli-<version>.jar --repo doriangrelu/keycloak-config-cli` proves it was built from this repository. See [Verifying the download](documentation/getting-started/installation.md#verifying-the-download).
