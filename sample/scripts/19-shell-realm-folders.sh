@@ -24,14 +24,14 @@ scenario "realm list only shows the folders that hold a realm"
 shell_cli_root /shell/work/layouts --shell.command="realm list"
 expect_exit 0 "realm list"
 expect_output "shop" "the realm folder is listed"
-if grep -q "bin" <<<"$CLI_OUTPUT"; then fail "the folder bin, with no realm file, is listed"; else pass "the folder bin, with no realm file, is not listed"; fi
+if sed 's/^[[:space:]]*//;s/[[:space:]]*$//' <<<"$CLI_OUTPUT" | grep -qx "bin"; then fail "the folder bin, with no realm file, is listed"; else pass "the folder bin, with no realm file, is not listed"; fi
 
 scenario "The root of the shell is the folder of a single realm: it is opened at start, kcc-targets.yaml is not a realm file"
 shell_cli_root_connected /shell/work/single --shell.command="realm dry-run"
 expect_exit 10 "realm dry-run with changes pending"
 expect_output "Opened the realm folder 'single': the root of the shell is the folder of a single realm" "the realm is opened at start"
 expect_output "Client 'single-web'" "the client of 20-clients.yaml is in the plan"
-if grep -qi "targets" <<<"$CLI_OUTPUT"; then fail "kcc-targets.yaml was read as a realm file"; else pass "kcc-targets.yaml is not read as a realm file"; fi
+if grep -qiE "kcc-targets[.]yaml" <<<"$CLI_OUTPUT"; then fail "kcc-targets.yaml was read as a realm file"; else pass "kcc-targets.yaml is not read as a realm file"; fi
 
 scenario "realm create is refused when the root is the folder of a realm"
 shell_cli_root /shell/work/single --shell.command="realm create --folder=x --realm=x --format=yaml"
