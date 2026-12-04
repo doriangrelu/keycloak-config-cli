@@ -37,7 +37,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 
 | Script | What it checks |
 |--------|----------------|
-| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade`, `diffed`, `fromenv` and `hardened` realms of a previous run, empties `shell/work` |
+| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade`, `diffed`, `fromenv`, `hardened`, `qua-store` and `prod-store` realms of a previous run, empties `shell/work` |
 | `01-dry-run-new-realm.sh` | A dry run on a missing realm plans everything as creations, exits with `10` and writes nothing |
 | `02-import.sh` | The first import creates clients, roles, a group and a user; template variables are rendered, default values included |
 | `03-idempotent.sh` | Importing the same files again: the dry run reports no change (`0`) |
@@ -55,6 +55,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 | `15-shell-diff.sh` | The realm `diffed`, created and imported by the shell, is changed in Keycloak (front-channel logout, a redirect URI); `client diff console` lists the change, `realm import --apply` brings the redirect URIs back to the files, and `client diff console` no longer lists a difference (the front-channel logout stays under `In Keycloak, not in the files`: the import keeps what the files do not write) |
 | `16-import-environment-variables.sh` | Template variables with no value in the files come from `KCC_VAR_<name>` environment variables, name kept as written (`KCC_VAR_appSecret` for `{{appSecret}}`): the import exits with `0` and Keycloak holds the redirect URI and the client secret; without `KCC_VAR_appSecret` it exits with `2` and the message names it |
 | `17-shell-hardened-realm.sh` | The shell creates the realm `hardened` and the client `portal` (type `spa`) in script mode (`shell/hardened.kcc`); `realm import --apply` imports them on the sample Keycloak, which then holds the values written by the built-in rules (brute force protection, password policy, refresh token rotation, events, default client scopes and default role without `offline_access`, `web-origins` and `uma_authorization`; for the client, no full scope, a lightweight access token, PKCE `S256`), and a dry run reports no change; `realm open legacy` on a realm written by hand (`shell/legacy`, never imported) lists the rules it still has to fix |
+| `18-import-environment-files.sh` | The same folder (`realms/environment-files`) is imported with `import.environment.variable=env`: in `qua`, the realm `qua-store` gets the client of `20-clients.qua.yaml` and the misspelled `20-clients.qa.yaml` is shown as skipped; in `prod`, the realm `prod-store` gets only the common client and both environment files are shown as skipped; without a value for `env` the import exits with `2` and names `KCC_VAR_env`; the connected shell's `realm dry-run --var env=prod` shows the skipped file and no change |
 | `99-down.sh` | Stops Keycloak and removes its data |
 
 ## Run the CLI by Hand
@@ -80,6 +81,7 @@ On Git Bash, set `MSYS_NO_PATHCONV=1` first, or `/config/...` is turned into a W
 | `realms/cleanup` | Second version: a client, a role and a user are no longer declared |
 | `realms/undefined-variable` | Uses a template variable without value nor default |
 | `realms/invalid-protection` | A protection rule with an invalid regular expression |
+| `realms/environment-files` | One realm for every environment (`{{env}}-store`): a common clients file, a `qua` file and a misspelled `qa` file |
 
 Mustache renders the whole file, comments included: a placeholder written in a YAML comment must be defined too.
 

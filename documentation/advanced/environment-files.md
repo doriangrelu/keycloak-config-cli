@@ -91,5 +91,6 @@ To have a type cleaned everywhere, declare it in a common file, with an empty li
 
 ```yaml
 # 20-clients.yaml: every environment
+realm: "{{env}}-shop"
 clients: []
 ```

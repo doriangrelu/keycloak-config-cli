@@ -1,0 +1,7 @@
+# qua only: imported when env is qua, skipped otherwise.
+realm: "{{env}}-store"
+clients:
+  - clientId: store-test
+    publicClient: true
+    redirectUris:
+      - "https://store-test.example.org/*"

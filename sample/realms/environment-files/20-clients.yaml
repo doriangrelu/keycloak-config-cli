@@ -1,0 +1,7 @@
+# Every environment. The clients are declared here, so they are cleaned in every environment.
+realm: "{{env}}-store"
+clients:
+  - clientId: store-web
+    publicClient: true
+    redirectUris:
+      - "https://store.example.org/*"

@@ -1,0 +1,7 @@
+# A deliberate typing error: 'qa' instead of 'qua'. Skipped in every environment, and each run says so.
+realm: "{{env}}-store"
+clients:
+  - clientId: store-typo
+    publicClient: true
+    redirectUris:
+      - "https://store-typo.example.org/*"
