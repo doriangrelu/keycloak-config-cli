@@ -171,6 +171,24 @@ class ImportOpenedRealmTest {
     }
 
     @Test
+    void aBlankEnvironmentGivenWithTheCommandIsReplacedByTheAnswer() {
+        this.definitions.sources = Map.of("00-realm.yaml", "realm: demo\nenv: {{env}}\n");
+        this.definitions.importFiles.add(RENDERED);
+        ImportOpenedRealm importOpenedRealm = new ImportOpenedRealm(
+                new ResolveVariables(
+                        new ListVariables(this.definitions),
+                        name -> Optional.empty(),
+                        new ScriptedQuestions("qa"),
+                        Optional.of("env")),
+                this.definitions);
+
+        importOpenedRealm.prepare("demo", this.connection, Map.of("env", ""), this.remembered);
+
+        assertThat(this.definitions.importedWith).containsExactly(Map.entry("env", "qa"));
+        assertThat(this.remembered.get("env")).contains("qa");
+    }
+
+    @Test
     void withoutEnvironmentVariableNothingIsSkipped() {
         ImportOpenedRealm importOpenedRealm = importOpenedRealm();
 

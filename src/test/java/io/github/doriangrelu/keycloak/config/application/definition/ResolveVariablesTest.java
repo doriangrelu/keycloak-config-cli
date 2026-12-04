@@ -135,6 +135,20 @@ class ResolveVariablesTest {
     }
 
     @Test
+    void aBlankGivenEnvironmentDoesNotOverrideTheAnsweredOne() {
+        realmUses("env: {{env}}");
+        ResolveVariables resolver = environmentResolver(new ScriptedQuestions("qa"));
+        Map<String, String> given = Map.of("env", "");
+
+        Optional<EnvironmentSelection> selection = resolver.selection(given, this.remembered);
+        Map<String, String> values = resolver.resolve("demo", given, this.remembered, selection);
+
+        assertThat(selection).contains(new EnvironmentSelection("qa"));
+        assertThat(values).containsEntry("env", "qa");
+        assertThat(this.remembered.get("env")).contains("qa");
+    }
+
+    @Test
     void aBlankSessionEnvironmentIsNoEnvironment() {
         this.remembered.remember("env", "  ");
         ScriptedQuestions questions = new ScriptedQuestions("qa");

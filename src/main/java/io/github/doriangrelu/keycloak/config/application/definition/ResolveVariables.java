@@ -104,9 +104,10 @@ public final class ResolveVariables {
      */
     public Map<String, String> resolve(
             final String folder,
-            final Map<String, String> given,
+            final Map<String, String> command,
             final VariableValues remembered,
             final Optional<EnvironmentSelection> selection) {
+        Map<String, String> given = withoutBlankEnvironment(command);
         List<VariableUse> uses = this.variables.list(folder, retained(selection));
         given.forEach(remembered::remember);
         Map<String, String> values = new LinkedHashMap<>();
@@ -137,7 +138,8 @@ public final class ResolveVariables {
      * @throws UnknownRealmFolderException when the folder is not a realm
      */
     public Map<String, String> resolveWithoutQuestion(
-            final String folder, final Map<String, String> given, final VariableValues remembered) {
+            final String folder, final Map<String, String> command, final VariableValues remembered) {
+        Map<String, String> given = withoutBlankEnvironment(command);
         Map<String, String> values = new LinkedHashMap<>();
         for (VariableUse use : this.variables.list(folder)) {
             String name = use.name();
@@ -178,14 +180,11 @@ public final class ResolveVariables {
      * @return empty when no environment variable is configured
      * @throws MissingVariableException when there is no value and no answer can be asked
      */
-    public Optional<EnvironmentSelection> selection(final Map<String, String> given, final VariableValues remembered) {
+    public Optional<EnvironmentSelection> selection(
+            final Map<String, String> command, final VariableValues remembered) {
+        Map<String, String> given = withoutBlankEnvironment(command);
+        given.forEach(remembered::remember);
         return this.environmentVariable.map(name -> {
-            // a blank value is no value: it is neither used nor remembered
-            given.forEach((variable, value) -> {
-                if (!variable.equals(name) || !value.isBlank()) {
-                    remembered.remember(variable, value);
-                }
-            });
             Optional<String> value = notBlank(Optional.ofNullable(given.get(name)))
                     .or(() -> notBlank(remembered.get(name)))
                     .or(() -> notBlank(this.environment.apply(ENVIRONMENT_PREFIX + name)));
@@ -212,6 +211,18 @@ public final class ResolveVariables {
         return this.environmentVariable.map(name -> new EnvironmentSelection(notBlank(remembered.get(name))
                 .or(() -> notBlank(this.environment.apply(ENVIRONMENT_PREFIX + name)))
                 .orElseThrow(() -> new MissingVariableException(name))));
+    }
+
+    /** The values given with the command, the blank one of the environment variable left out: it is no value. */
+    private Map<String, String> withoutBlankEnvironment(final Map<String, String> given) {
+        if (this.environmentVariable.isEmpty()) {
+            return given;
+        }
+        Map<String, String> kept = new LinkedHashMap<>(given);
+        kept.entrySet()
+                .removeIf(entry -> entry.getKey().equals(this.environmentVariable.get())
+                        && entry.getValue().isBlank());
+        return kept;
     }
 
     private static Optional<String> notBlank(final Optional<String> value) {
