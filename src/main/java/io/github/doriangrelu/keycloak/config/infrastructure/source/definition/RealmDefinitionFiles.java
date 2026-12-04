@@ -142,10 +142,10 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         String location = directory.toUri() + "*";
         MustacheTemplates templates = new MustacheTemplates(values);
         if (written.isEmpty()) {
-            return new ImportFileReader(locations, Optional.of(templates)).read(List.of(location), selection);
+            return new ImportFileReader(locations, Optional.of(templates)).readQuietly(List.of(location), selection);
         }
-        List<ImportFile> files =
-                new ArrayList<>(new ImportFileReader(locations, Optional.empty()).read(List.of(location), selection));
+        List<ImportFile> files = new ArrayList<>(
+                new ImportFileReader(locations, Optional.empty()).readQuietly(List.of(location), selection));
         String name = written.get().file().getFileName().toString();
         boolean replaced = false;
         for (int i = 0; i < files.size(); i++) {

@@ -72,18 +72,35 @@ public final class ImportFileReader implements ImportFileSource {
      * @param selection the environment to import; empty when every file is imported
      */
     public List<ImportFile> read(final Collection<String> locations, final Optional<EnvironmentSelection> selection) {
+        return read(locations, selection, true);
+    }
+
+    /**
+     * Like {@link #read(Collection, Optional)}, without logging the files left out: for a caller that shows them
+     * itself, such as the shell.
+     */
+    public List<ImportFile> readQuietly(
+            final Collection<String> locations, final Optional<EnvironmentSelection> selection) {
+        return read(locations, selection, false);
+    }
+
+    private List<ImportFile> read(
+            final Collection<String> locations, final Optional<EnvironmentSelection> selection, final boolean log) {
         Objects.requireNonNull(selection, "selection");
         return this.locations.read(locations).stream()
-                .filter(file -> retained(selection, file))
+                .filter(file -> retained(selection, file, log))
                 .map(this::prepare)
                 .toList();
     }
 
-    private static boolean retained(final Optional<EnvironmentSelection> selection, final ImportFile file) {
+    private static boolean retained(
+            final Optional<EnvironmentSelection> selection, final ImportFile file, final boolean log) {
         if (selection.isEmpty() || selection.get().retains(file.name())) {
             return true;
         }
-        LOG.info(selection.get().skippedMessage(file.name()));
+        if (log) {
+            LOG.info(selection.get().skippedMessage(file.name()));
+        }
         return false;
     }
 

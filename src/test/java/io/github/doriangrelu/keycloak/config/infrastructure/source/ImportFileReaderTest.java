@@ -206,4 +206,15 @@ class ImportFileReaderTest {
         assertThat(names).hasSize(2).noneMatch(name -> name.endsWith(".qa.json"));
         assertThat(output.getAll()).contains(SKIPPED);
     }
+
+    @Test
+    void aQuietReadSkipsTheFilesWithoutLoggingThem(final CapturedOutput output) throws IOException {
+        String location = environmentFiles();
+
+        List<String> names = names(new ImportFileReader(this.locations, Optional.empty())
+                .readQuietly(List.of(location), Optional.of(new EnvironmentSelection("qua"))));
+
+        assertThat(names).hasSize(2).noneMatch(name -> name.endsWith(".qa.json"));
+        assertThat(output.getAll()).doesNotContain(SKIPPED);
+    }
 }
