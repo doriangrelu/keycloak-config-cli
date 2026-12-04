@@ -36,8 +36,8 @@ import java.util.stream.Stream;
  */
 final class RealmFiles {
 
-    private static final Pattern YAML_REALM = Pattern.compile("(?m)^realm\s*:");
-    private static final Pattern JSON_REALM = Pattern.compile("(?m)^\s{0,2}\"realm\"\s*:");
+    private static final Pattern YAML_REALM = Pattern.compile("(?m)^realm[ \t]*:");
+    private static final Pattern JSON_REALM = Pattern.compile("(?m)^[ \t]*\"realm\"[ \t]*:");
 
     private RealmFiles() {}
 

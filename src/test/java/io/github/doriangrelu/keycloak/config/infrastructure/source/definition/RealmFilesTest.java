@@ -83,4 +83,25 @@ class RealmFilesTest {
                 .extracting(file -> file.getFileName().toString())
                 .containsExactly("00-realm.yaml", "20-clients.yaml");
     }
+
+    @Test
+    void aJsonIndentedWithFourSpacesAndMustacheDeclaresARealmFromItsText() {
+        String content = "{\n    \"realm\": \"shop\",\n    \"enabled\": {{flag}}\n}";
+
+        assertThat(RealmFiles.declaresRealm("a.json", content)).isTrue();
+    }
+
+    @Test
+    void aJsonIndentedWithATabAndMustacheDeclaresARealmFromItsText() {
+        String content = "{\n\t\"realm\": \"shop\",\n\t\"enabled\": {{flag}}\n}";
+
+        assertThat(RealmFiles.declaresRealm("a.json", content)).isTrue();
+    }
+
+    @Test
+    void aYamlWithATabBeforeTheColonAndMustacheDeclaresARealmFromItsText() {
+        String content = "{{#flag}}\nenabled: true\n{{/flag}}\nrealm\t: shop\n";
+
+        assertThat(RealmFiles.declaresRealm("a.yaml", content)).isTrue();
+    }
 }
