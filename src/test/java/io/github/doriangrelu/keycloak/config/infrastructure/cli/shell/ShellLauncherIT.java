@@ -313,6 +313,59 @@ class ShellLauncherIT {
     }
 
     @Test
+    void theDotOfShellRealmIsTheNameOfTheRootFolder() {
+        shellContexts().run(context -> {
+            realmFile(this.root, "demo");
+            String name = this.root.getFileName().toString();
+
+            Outcome outcome = launch(context, "realm show", ".", null);
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(context.getBean(ShellSession.class).openedRealm()).contains(name);
+        });
+    }
+
+    @Test
+    void realmOpenWithTheDotNamesTheRootFolder() {
+        shellContexts().run(context -> {
+            realmFile(this.root, "demo");
+            String name = this.root.getFileName().toString();
+
+            Outcome outcome = launch(context, "realm open .", null, null);
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(outcome.output()).contains("Realm '" + name + "' opened").doesNotContain("Realm '.'");
+            assertThat(context.getBean(ShellSession.class).openedRealm()).contains(name);
+        });
+    }
+
+    @Test
+    void aRootWithoutRealmFolderOpensNothing() {
+        shellContexts().run(context -> {
+            Files.createDirectories(this.root.resolve("bin"));
+
+            Outcome outcome = launch(context, "realm list", null, null);
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(outcome.output()).contains("No realm folder under the root");
+            assertThat(context.getBean(ShellSession.class).openedRealm()).isEmpty();
+        });
+    }
+
+    @Test
+    void aScriptDoesNotOpenTheOnlyRealmFolder() {
+        shellContexts().run(context -> {
+            realmFile(this.root.resolve("demo"), "demo");
+
+            Outcome outcome = launch(context, null, null, script("realm list", "client list"));
+
+            assertThat(outcome.exitCode()).isEqualTo(2);
+            assertThat(outcome.output()).doesNotContain("Opened the realm folder");
+            assertThat(context.getBean(ShellSession.class).openedRealm()).isEmpty();
+        });
+    }
+
+    @Test
     void theOnlyRealmFolderIsNotOpenedByACommand() {
         shellContexts().run(context -> {
             realmFile(this.root.resolve("demo"), "demo");

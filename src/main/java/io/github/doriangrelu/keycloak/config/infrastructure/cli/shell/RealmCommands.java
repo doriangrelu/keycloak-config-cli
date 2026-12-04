@@ -219,8 +219,10 @@ public class RealmCommands {
             name = {"realm", "open"},
             group = "Realms",
             description = "Open a realm: the next commands work on it")
-    public String open(@Argument(index = 0, description = "the folder of the realm") final String folder) {
-        RealmDefinition realm = this.readRealms.open(folder);
+    public String open(@Argument(index = 0, description = "the folder of the realm") final String folderArgument) {
+        RealmDefinition realm = this.readRealms.open(folderArgument);
+        // "." designates the root folder: the realm is known by the name of its folder
+        String folder = realm.folder();
         this.session.open(folder);
         StringJoiner lines = new StringJoiner(System.lineSeparator());
         lines.add("Realm '%s' opened (%d clients, %d roles, %d groups)"

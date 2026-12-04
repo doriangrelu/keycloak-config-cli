@@ -200,16 +200,15 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
             this.readRealms.list();
             Optional<String> realm = this.properties.getRealm();
             if (realm.isPresent()) {
-                this.readRealms.open(realm.get());
-                this.session.open(realm.get());
+                // The realm is known by its folder: "." is the name of the root folder
+                this.session.open(this.readRealms.open(realm.get()).folder());
                 return;
             }
             boolean interactive = this.properties.getCommand().isEmpty()
                     && this.properties.getScript().isEmpty();
             Optional<StartingFolder> starting = this.readRealms.startingFolder(interactive);
             if (starting.isPresent()) {
-                this.readRealms.open(starting.get().folder());
-                this.session.open(starting.get().folder());
+                this.session.open(this.readRealms.open(starting.get().folder()).folder());
                 this.output.println(starting.get().message());
                 this.output.flush();
             }
