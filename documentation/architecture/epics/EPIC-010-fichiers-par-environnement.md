@@ -34,7 +34,7 @@ Règle du domaine : environnement d'un fichier (segment avant l'extension `.json
 
 ### US-010-02 — Sélection des fichiers dans le dry-run et l'import du shell (lot A)
 
-**Statut :** À faire
+**Statut :** Terminé
 `realm dry-run` et `realm import` appliquent la même règle, la valeur venant de `--var`, de la session, de `KCC_VAR_<variable>`, puis d'une question ; en script sans valeur, code `2`. Les fichiers écartés sont affichés. Les autres commandes voient tous les fichiers.
 
 ### US-010-03 — Documentation et sample (lot A)
@@ -79,3 +79,26 @@ Mineurs reportés :
 - la Javadoc de `environmentOf` ne mentionne pas le retrait de la query et le décodage ;
 - le test d'intégration du dry-run ne vérifie que le journal ;
 - CHANGELOG avec l'US-010-03 : pas de release entre les deux.
+
+### US-010-02
+
+Branche `feature/US-010-02-shell-environment-files`, plan [2026-12-04-epic-010-selection-shell](../plans/2026-12-04-epic-010-selection-shell.md).
+
+- `RealmDefinitions.importFiles`/`importFilesWith` et `ImportFileReader.read` acceptent une `EnvironmentSelection` optionnelle ; le filtrage a lieu avant le rendu Mustache, fichier d'élément en mémoire compris.
+- `ResolveVariables` : `selection` (valeur depuis `--var`, la session, `KCC_VAR_<variable>`, puis une question ; jamais le défaut d'un placeholder) et `knownSelection` (valeurs connues seulement, pour l'avertissement de première déclaration) ; sans valeur en script, `MissingVariableException` (code `2`) qui nomme la variable. Une valeur vide, donnée par `--var` ou mémorisée, compte comme absente et ne remplace jamais l'environnement de la session.
+- `PreparedImport.skipped` : `realm dry-run` et `realm import` affichent une fois chaque fichier écarté après l'en-tête ; le CLI garde son journal INFO, le shell lit sans journaliser (`readQuietly`).
+- `ShellCommandConfiguration` lit `import.environment.variable` ; `realm open`, `realm show`, les règles et l'édition voient tous les fichiers.
+- Tests : `RealmImportFilesTest`, `RealmImportFilesWithElementTest`, `ResolveVariablesTest`, `ImportOpenedRealmTest`, `DeclarationDeletionsTest`, `RealmImportEnvironmentKeycloakIT` (realm `{{env:dev}}-shop` importé en `qua-shop`).
+- Revue finale : trois constats corrigés (environnement vide en code `1` et gardé en session, message sans nom de variable, lignes écartées affichées deux fois), puis un quatrième trouvé à la re-revue : `--var env=` vide écrasait la valeur répondue au rendu.
+- Verify : 1219 tests unitaires, 658 tests d'intégration, seules les 20 erreurs MockServer connues sous Windows.
+
+Mineurs reportés :
+- le câblage de `sessionDeclarationWarning` et la position des lignes écartées ne sont pas testés ;
+- la branche où le fichier d'élément appartient à un autre environnement n'est pas testée ;
+- `PreparedImport` garde deux constructeurs ;
+- les fichiers d'environnement cachés (`.qua.json`) pourraient être listés comme écartés ;
+- `known()` et `resolveWithoutQuestion` : une valeur de session vide n'est pas traitée comme absente dans `known()`, et le filtre de `resolveWithoutQuestion` n'est pas épinglé par un test ;
+- `selection` mémorise les valeurs données quand aucune variable d'environnement n'est configurée (sans effet, `resolve` le fait aussi) ;
+- `DeclarationDeletionsTest` n'affirme que la sélection.
+
+Note pour le lot B (US-010-04) : `fileOf` prend le premier fichier d'un type dans l'ordre trié, et `20-clients.qa.yaml` précède `20-clients.yaml` ; `client create` pourrait écrire dans un fichier d'environnement.
