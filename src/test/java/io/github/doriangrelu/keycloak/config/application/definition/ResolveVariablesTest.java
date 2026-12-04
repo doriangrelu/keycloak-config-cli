@@ -125,6 +125,47 @@ class ResolveVariablesTest {
     }
 
     @Test
+    void aBlankGivenEnvironmentIsNoEnvironment() {
+        assertThatThrownBy(() ->
+                        environmentResolver(new ScriptedQuestions()).selection(Map.of("env", ""), this.remembered))
+                .isInstanceOf(MissingVariableException.class)
+                .satisfies(e ->
+                        assertThat(((MissingVariableException) e).variable()).isEqualTo("env"));
+        assertThat(this.remembered.get("env")).isEmpty();
+    }
+
+    @Test
+    void aBlankSessionEnvironmentIsNoEnvironment() {
+        this.remembered.remember("env", "  ");
+        ScriptedQuestions questions = new ScriptedQuestions("qa");
+
+        assertThat(environmentResolver(questions).selection(Map.of(), this.remembered))
+                .contains(new EnvironmentSelection("qa"));
+        assertThat(questions.asked()).containsExactly("Value of 'env'");
+    }
+
+    @Test
+    void aBlankKccVarEnvironmentIsNoEnvironment() {
+        this.environment.put("KCC_VAR_env", "");
+        ScriptedQuestions questions = new ScriptedQuestions("qa");
+
+        assertThat(environmentResolver(questions).selection(Map.of(), this.remembered))
+                .contains(new EnvironmentSelection("qa"));
+        assertThat(questions.asked()).containsExactly("Value of 'env'");
+    }
+
+    @Test
+    void aBlankKnownEnvironmentIsNoEnvironment() {
+        this.environment.put("KCC_VAR_env", "");
+        this.remembered.remember("env", " ");
+
+        assertThatThrownBy(() -> environmentResolver(new ScriptedQuestions()).knownSelection(this.remembered))
+                .isInstanceOf(MissingVariableException.class)
+                .satisfies(e ->
+                        assertThat(((MissingVariableException) e).variable()).isEqualTo("env"));
+    }
+
+    @Test
     void noSelectionWithoutEnvironmentVariable() {
         assertThat(resolver(new ScriptedQuestions()).selection(Map.of(), this.remembered))
                 .isEmpty();

@@ -179,24 +179,43 @@ public final class ResolveVariables {
      * @throws MissingVariableException when there is no value and no answer can be asked
      */
     public Optional<EnvironmentSelection> selection(final Map<String, String> given, final VariableValues remembered) {
-        given.forEach(remembered::remember);
-        return this.environmentVariable.map(name ->
-                new EnvironmentSelection(valueOf(new VariableUse(name, List.of(), List.of(), true), given, remembered)
-                        .orElseThrow(() -> new MissingVariableException(name))));
+        return this.environmentVariable.map(name -> {
+            // a blank value is no value: it is neither used nor remembered
+            given.forEach((variable, value) -> {
+                if (!variable.equals(name) || !value.isBlank()) {
+                    remembered.remember(variable, value);
+                }
+            });
+            Optional<String> value = notBlank(Optional.ofNullable(given.get(name)))
+                    .or(() -> notBlank(remembered.get(name)))
+                    .or(() -> notBlank(this.environment.apply(ENVIRONMENT_PREFIX + name)));
+            if (value.isPresent()) {
+                return new EnvironmentSelection(value.get());
+            }
+            String answer = answer(name);
+            if (answer.isBlank()) {
+                throw new MissingVariableException(name);
+            }
+            remembered.remember(name, answer);
+            return new EnvironmentSelection(answer);
+        });
     }
 
     /**
      * The environment of the import from the session and {@code KCC_VAR_<name>} only: nothing is asked, nothing is
-     * remembered.
+     * remembered. A blank value is no value.
      *
      * @return empty when no environment variable is configured
      * @throws MissingVariableException when the environment has no known value
      */
     public Optional<EnvironmentSelection> knownSelection(final VariableValues remembered) {
-        return this.environmentVariable.map(name -> new EnvironmentSelection(remembered
-                .get(name)
-                .or(() -> this.environment.apply(ENVIRONMENT_PREFIX + name))
+        return this.environmentVariable.map(name -> new EnvironmentSelection(notBlank(remembered.get(name))
+                .or(() -> notBlank(this.environment.apply(ENVIRONMENT_PREFIX + name)))
                 .orElseThrow(() -> new MissingVariableException(name))));
+    }
+
+    private static Optional<String> notBlank(final Optional<String> value) {
+        return value.filter(text -> !text.isBlank());
     }
 
     private static Predicate<String> retained(final Optional<EnvironmentSelection> selection) {
