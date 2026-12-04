@@ -49,7 +49,9 @@ class EnvironmentSelectionTest {
                 "https://host/realms/shop.qua.json#top|qua",
                 "file:/repo/x.r%C3%A9cette.json|récette",
                 "file:/repo/a+b.qua.json|qua",
-                "file:/repo/bad%zz.qua.json|qua"
+                "file:/repo/bad%zz.qua.json|qua",
+                "https://host/realms/shop.qua.json?ref=a/b|qua",
+                "https://host/shop.qua.json#x/y|qua"
             })
     void theEnvironmentIsReadFromTheName(String fileName, String expected) {
         assertThat(EnvironmentSelection.environmentOf(fileName)).contains(expected);

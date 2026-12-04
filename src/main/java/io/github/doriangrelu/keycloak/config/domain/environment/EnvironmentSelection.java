@@ -86,14 +86,16 @@ public record EnvironmentSelection(String environment) {
     }
 
     private static String simpleName(String fileName) {
-        int separator = Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\'));
-        String name = fileName.substring(separator + 1);
+        // The query and the fragment go first: they may contain a slash.
+        String path = fileName;
         for (char delimiter : new char[] {'?', '#'}) {
-            int cut = name.indexOf(delimiter);
+            int cut = path.indexOf(delimiter);
             if (cut >= 0) {
-                name = name.substring(0, cut);
+                path = path.substring(0, cut);
             }
         }
+        int separator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+        String name = path.substring(separator + 1);
         try {
             // A plus sign is a literal character in a URI path, not an encoded space.
             return URLDecoder.decode(name.replace("+", "%2B"), StandardCharsets.UTF_8);
