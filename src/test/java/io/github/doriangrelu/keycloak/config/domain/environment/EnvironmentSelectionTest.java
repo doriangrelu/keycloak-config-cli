@@ -44,14 +44,19 @@ class EnvironmentSelectionTest {
                 "file:/D:/repo/shop/09-x.qua.json|qua",
                 "jar:file:/r.zip!/shop/09-x.qua.json|qua",
                 "file:/repo/09%20test.qua.json|qua",
-                "C:\\repo\\shop\\09-x.qua.json|qua"
+                "C:\\repo\\shop\\09-x.qua.json|qua",
+                "https://host/realms/shop.qua.json?ref=main|qua",
+                "https://host/realms/shop.qua.json#top|qua",
+                "file:/repo/x.r%C3%A9cette.json|récette",
+                "file:/repo/a+b.qua.json|qua",
+                "file:/repo/bad%zz.qua.json|qua"
             })
     void theEnvironmentIsReadFromTheName(String fileName, String expected) {
         assertThat(EnvironmentSelection.environmentOf(fileName)).contains(expected);
     }
 
     @ParameterizedTest
-    @CsvSource({"09-clients.json", "x.qua.txt", "x..json"})
+    @CsvSource({"09-clients.json", "x.qua.txt", "x..json", ".qua.json"})
     void aNameWithoutEnvironmentHasNone(String fileName) {
         assertThat(EnvironmentSelection.environmentOf(fileName)).isEqualTo(Optional.empty());
     }
@@ -76,6 +81,15 @@ class EnvironmentSelectionTest {
     void theSkippedMessageNamesBothEnvironments() {
         assertThat(new EnvironmentSelection("prod").skippedMessage("file:/repo/shop/09-clients-test.qua.json"))
                 .isEqualTo("Skipped for environment 'prod': 09-clients-test.qua.json (environment 'qua')");
+    }
+
+    @Test
+    void theSkippedMessageShowsTheDecodedName() {
+        EnvironmentSelection selection = new EnvironmentSelection("prod");
+        assertThat(selection.skippedMessage("file:/repo/09%20test.qua.json"))
+                .isEqualTo("Skipped for environment 'prod': 09 test.qua.json (environment 'qua')");
+        assertThat(selection.skippedMessage("file:/repo/a+b.qua.json"))
+                .isEqualTo("Skipped for environment 'prod': a+b.qua.json (environment 'qua')");
     }
 
     @Test

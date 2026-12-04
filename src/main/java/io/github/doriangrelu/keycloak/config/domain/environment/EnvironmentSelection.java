@@ -20,6 +20,8 @@
 
 package io.github.doriangrelu.keycloak.config.domain.environment;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -85,6 +87,18 @@ public record EnvironmentSelection(String environment) {
 
     private static String simpleName(String fileName) {
         int separator = Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\'));
-        return fileName.substring(separator + 1);
+        String name = fileName.substring(separator + 1);
+        for (char delimiter : new char[] {'?', '#'}) {
+            int cut = name.indexOf(delimiter);
+            if (cut >= 0) {
+                name = name.substring(0, cut);
+            }
+        }
+        try {
+            // A plus sign is a literal character in a URI path, not an encoded space.
+            return URLDecoder.decode(name.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException malformedEscape) {
+            return name;
+        }
     }
 }
