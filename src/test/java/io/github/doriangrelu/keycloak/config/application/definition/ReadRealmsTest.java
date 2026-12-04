@@ -140,6 +140,15 @@ class ReadRealmsTest {
     }
 
     @Test
+    void nothingIsOpenedWhenTheRootHoldsNoRealmFolder() {
+        ReadRealms none = new ReadRealms(new FakeRealmDefinitions(DEMO).folders(new String[0]), Rules.none());
+
+        assertThat(none.startingFolder(true)).isEmpty();
+        assertThat(none.startingFolder(false)).isEmpty();
+        assertThat(none.list()).isEmpty();
+    }
+
+    @Test
     void aMixedRootIsRefused() {
         ReadRealms mixed = new ReadRealms(new FakeRealmDefinitions(DEMO).mixedWith("a", "b"), Rules.none());
 

@@ -143,7 +143,6 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         FileLocations locations = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false);
         // Only the files that declare the realm: the others (the targets of the shell) are no import file
         List<String> fileLocations = RealmFiles.realmFiles(directory).stream()
-                .filter(file -> !isHidden(file))
                 .map(file -> file.toUri().toString())
                 .toList();
         // The files are read one by one, and all come from the folder
@@ -178,14 +177,6 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
                 .toList();
     }
 
-    private static boolean isHidden(final Path file) {
-        try {
-            return file.getFileName().toString().startsWith(".") || Files.isHidden(file);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     /** The name of the file, decoded: the name of an import file is a URI, where a space is {@code %20}. */
     private static String fileName(final ImportFile file) {
         return Path.of(URI.create(file.name())).getFileName().toString();
@@ -193,10 +184,11 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
 
     @Override
     public Optional<String> singleRealmFolder() {
-        List<String> realmFolders = realmFolderNames();
+        // The root is checked first: the sub-folders are read only when it holds a realm file
         if (!rootDeclaresRealm()) {
             return Optional.empty();
         }
+        List<String> realmFolders = realmFolderNames();
         if (!realmFolders.isEmpty()) {
             throw new MixedRealmLayoutException(realmFolders);
         }
@@ -216,7 +208,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         try (Stream<Path> children = Files.list(this.root)) {
             return children.filter(Files::isDirectory)
                     .filter(path -> !path.getFileName().toString().startsWith("."))
-                    .filter(path -> !RealmFiles.realmFiles(path).isEmpty())
+                    .filter(RealmFiles::holdsRealmFile)
                     .map(path -> path.getFileName().toString())
                     .sorted()
                     .toList();
@@ -243,7 +235,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     }
 
     private boolean rootDeclaresRealm() {
-        return Files.isDirectory(this.root) && !RealmFiles.realmFiles(this.root).isEmpty();
+        return Files.isDirectory(this.root) && RealmFiles.holdsRealmFile(this.root);
     }
 
     /** The name of the root folder, which identifies it when it is the folder of a single realm. */
@@ -252,14 +244,30 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         return name == null ? "." : name.toString();
     }
 
-    /** The folder a realm name designates: the root for the folder of a single realm (by its name or {@code "."}). */
-    private Path directoryOf(final String folder) {
-        if (singleRealmFolder()
-                .filter(single -> single.equals(folder) || ".".equals(folder))
-                .isPresent()) {
-            return this.root;
+    /**
+     * The directory of a realm folder, empty when the folder is not one: the root for the folder of a single realm (by
+     * its name or {@code "."}), else the sub-folder of this name when it holds a realm file. Only the folder asked for is
+     * read, not every sub-folder of the root.
+     */
+    private Optional<Path> realmDirectory(final String folder) {
+        if (rootDeclaresRealm()) {
+            // Throws when the root also holds realm folders
+            String single = singleRealmFolder().orElseThrow();
+            return single.equals(folder) || ".".equals(folder) ? Optional.of(this.root) : Optional.empty();
         }
-        return this.root.resolve(folder);
+        // The name of the entry as the file system spells it: a variant of the case is not the folder
+        if (folder == null || folder.startsWith(".") || !existingNames().contains(folder)) {
+            return Optional.empty();
+        }
+        Path directory = this.root.resolve(folder);
+        return Files.isDirectory(directory) && RealmFiles.holdsRealmFile(directory)
+                ? Optional.of(directory)
+                : Optional.empty();
+    }
+
+    /** The folder a realm name designates; the folder itself, resolved under the root, when it is no realm folder. */
+    private Path directoryOf(final String folder) {
+        return realmDirectory(folder).orElseGet(() -> this.root.resolve(folder));
     }
 
     /** A realm is created as a sub-folder of the root, which the folder of a single realm does not allow. */
@@ -270,16 +278,18 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     }
 
     private boolean isRealmFolder(final String folder) {
-        return folders().contains(folder)
-                || (".".equals(folder) && singleRealmFolder().isPresent());
+        return realmDirectory(folder).isPresent();
     }
 
     @Override
     public Optional<RealmDefinition> load(final String folder) {
-        Path directory = directoryOf(folder);
-        if (!Files.isDirectory(directory) || !isRealmFolder(folder)) {
+        Optional<Path> found = realmDirectory(folder);
+        if (found.isEmpty()) {
             return Optional.empty();
         }
+        Path directory = found.get();
+        // "." designates the root: the realm is known by the name of the root folder
+        String realmFolder = directory.equals(this.root) ? rootName() : folder;
         Optional<TemplatedValue> realm = Optional.empty();
         List<Defined<ClientDefinition>> clients = new ArrayList<>();
         List<Defined<RoleDefinition>> roles = new ArrayList<>();
@@ -328,7 +338,15 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             }
         }
         return Optional.of(new RealmDefinition(
-                folder, realm, clients, roles, groups, declared, declaresRealmRoles, declaredRoleClients, unreadable));
+                realmFolder,
+                realm,
+                clients,
+                roles,
+                groups,
+                declared,
+                declaresRealmRoles,
+                declaredRoleClients,
+                unreadable));
     }
 
     @Override

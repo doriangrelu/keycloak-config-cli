@@ -56,18 +56,41 @@ final class RealmFiles {
         }
     }
 
-    /** The definition files of the directory that declare a realm, sorted by name. */
+    /** The definition files of the directory that declare a realm, sorted by name; hidden files are ignored. */
     static List<Path> realmFiles(final Path directory) {
         try (Stream<Path> files = Files.list(directory)) {
-            return files.filter(Files::isRegularFile)
-                    .filter(file -> DefinitionFormat.ofFileName(
-                                    file.getFileName().toString())
-                            .isPresent())
-                    .sorted()
-                    .filter(RealmFiles::declaresRealm)
-                    .toList();
+            return candidates(files).filter(RealmFiles::declaresRealm).toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Whether the directory holds a realm file: it stops at the first one. A directory that cannot be listed holds none,
+     * so that a folder of another use (a volume owned by another user) never stops the shell.
+     */
+    static boolean holdsRealmFile(final Path directory) {
+        try (Stream<Path> files = Files.list(directory)) {
+            return candidates(files).anyMatch(RealmFiles::declaresRealm);
+        } catch (IOException | UncheckedIOException | SecurityException e) {
+            return false;
+        }
+    }
+
+    /** The definition files, hidden ones left out as the import does, by name. */
+    private static Stream<Path> candidates(final Stream<Path> files) {
+        return files.filter(Files::isRegularFile)
+                .filter(file -> DefinitionFormat.ofFileName(file.getFileName().toString())
+                        .isPresent())
+                .filter(file -> !isHidden(file))
+                .sorted();
+    }
+
+    private static boolean isHidden(final Path file) {
+        try {
+            return file.getFileName().toString().startsWith(".") || Files.isHidden(file);
+        } catch (IOException e) {
+            return false;
         }
     }
 

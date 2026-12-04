@@ -104,4 +104,26 @@ class RealmFilesTest {
 
         assertThat(RealmFiles.declaresRealm("a.yaml", content)).isTrue();
     }
+
+    @Test
+    void aHiddenFileIsNotARealmFile() throws IOException {
+        Files.writeString(this.directory.resolve(".00-realm.yaml"), "realm: shop\n");
+
+        assertThat(RealmFiles.realmFiles(this.directory)).isEmpty();
+        assertThat(RealmFiles.holdsRealmFile(this.directory)).isFalse();
+    }
+
+    @Test
+    void aDirectoryHoldsARealmFileWhenOneDeclaresARealm() throws IOException {
+        Files.writeString(this.directory.resolve("kcc-targets.yaml"), "targets: {}\n");
+        assertThat(RealmFiles.holdsRealmFile(this.directory)).isFalse();
+
+        Files.writeString(this.directory.resolve("00-realm.yaml"), "realm: shop\n");
+        assertThat(RealmFiles.holdsRealmFile(this.directory)).isTrue();
+    }
+
+    @Test
+    void aDirectoryThatCannotBeListedHoldsNoRealmFile() {
+        assertThat(RealmFiles.holdsRealmFile(this.directory.resolve("missing"))).isFalse();
+    }
 }

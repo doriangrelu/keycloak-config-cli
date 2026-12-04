@@ -27,17 +27,21 @@ import io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLa
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
+import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -192,5 +196,80 @@ class RealmDefinitionFilesTest {
                 .hasMessage("The root of the shell holds both realm files and realm folders (shop): keep one layout,"
                         + " one folder per realm or the files of a single realm");
         assertThatThrownBy(definitions::singleRealmFolder).isInstanceOf(MixedRealmLayoutException.class);
+    }
+
+    @Test
+    void aFolderThatHoldsOnlyHiddenRealmFilesIsNoRealmFolder(@TempDir final Path root) throws IOException {
+        Files.createDirectories(root.resolve("shop"));
+        Files.writeString(root.resolve("shop/.00-realm.yaml"), "realm: shop\n");
+        Files.createDirectories(root.resolve(".hidden"));
+        Files.writeString(root.resolve(".hidden/00-realm.yaml"), "realm: hidden\n");
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.folders()).isEmpty();
+        assertThat(definitions.load("shop")).isEmpty();
+        assertThat(definitions.load(".hidden")).isEmpty();
+    }
+
+    @Test
+    void theDotOpensTheRealmUnderTheNameOfTheRootFolder(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: solo\nenabled:   true\n");
+        Files.writeString(root.resolve("20-clients.yaml"), "realm: solo\nclients:\n  - clientId: web\n");
+        String name = root.toAbsolutePath().normalize().getFileName().toString();
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.load(".").orElseThrow().folder()).isEqualTo(name);
+        assertThat(definitions.load(name).orElseThrow().folder()).isEqualTo(name);
+        assertThat(definitions.unformattedFiles(".")).isNotNull();
+        assertThat(definitions.importFiles(".", Map.of())).hasSize(2);
+        assertThat(definitions.planReorganization(".")).isNotNull();
+        assertThat(definitions.format(".")).containsExactly("00-realm.yaml");
+    }
+
+    @Test
+    void aMixedRootRefusesToCreateARealm(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: solo\n");
+        Files.createDirectories(root.resolve("shop"));
+        Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: shop\n");
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThatThrownBy(() -> definitions.createRealm(
+                        "new", TemplatedValue.of("new"), DefinitionFormat.YAML, ElementKeys.empty(), Optional.empty()))
+                .isInstanceOf(MixedRealmLayoutException.class);
+        assertThatThrownBy(() -> definitions.createExtractedRealm("new", DefinitionFormat.YAML, "{\"realm\":\"new\"}"))
+                .isInstanceOf(MixedRealmLayoutException.class);
+        assertThat(root.resolve("new")).doesNotExist();
+    }
+
+    @Test
+    void theRootHoldsAnEntryWhateverItsCaseAndWhatItHolds(@TempDir final Path root) throws IOException {
+        Files.createDirectories(root.resolve("bin"));
+        Files.createDirectories(root.resolve("shop"));
+        Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: shop\n");
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.holdsEntry("BIN")).isTrue();
+        assertThat(definitions.holdsEntry("Shop")).isTrue();
+        assertThat(definitions.holdsEntry("free")).isFalse();
+    }
+
+    @Test
+    void aFolderThatCannotBeListedIsNoRealmFolder(@TempDir final Path root) throws IOException {
+        Files.createDirectories(root.resolve("shop"));
+        Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: shop\n");
+        Path locked = Files.createDirectories(root.resolve("locked"));
+        Assumptions.assumeTrue(
+                locked.getFileSystem().supportedFileAttributeViews().contains("posix"), "POSIX permissions needed");
+        Files.setPosixFilePermissions(locked, Set.of());
+        try {
+            Assumptions.assumeFalse(Files.isReadable(locked), "the permissions do not apply to this user");
+            RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+            assertThat(definitions.folders()).containsExactly("shop");
+            assertThat(definitions.load("shop")).isPresent();
+            assertThat(definitions.load("locked")).isEmpty();
+        } finally {
+            Files.setPosixFilePermissions(locked, PosixFilePermissions.fromString("rwx------"));
+        }
     }
 }
