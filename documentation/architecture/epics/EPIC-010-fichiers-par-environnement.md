@@ -1,6 +1,6 @@
 # EPIC-010 — Fichiers propres à un environnement
 
-**Statut :** À faire
+**Statut :** En cours
 **ADR :** [ADR-012](../ADR-012-fichiers-par-environnement.md), [ADR-007](../ADR-007-fichiers-seule-verite.md), [ADR-010](../ADR-010-shell-mode-connecte.md)
 
 Permettre de déclarer des ressources qui n'existent que dans un environnement (clients de test en `qua`…) par un suffixe dans le nom du fichier, `09-clients-test.qua.json`, l'environnement étant la variable Mustache qui préfixe déjà les noms de realm. Lot A pour la 7.0.0-rc.3 : l'import et le shell retiennent les bons fichiers ; lot B : le shell écrit des fichiers d'environnement.
@@ -29,7 +29,7 @@ Dry run on 'qua-target': 1 change pending
 
 ### US-010-01 — Sélection des fichiers à l'import en ligne de commande (lot A)
 
-**Statut :** À faire
+**Statut :** Terminé
 Règle du domaine : environnement d'un fichier (segment avant l'extension `.json`, `.yaml`, `.yml`), décision retenu ou écarté, comparaison exacte. Propriété `import.environment.variable` ; valeur depuis `import.mustache.variables.<variable>` puis `KCC_VAR_<variable>`, jamais d'un défaut de placeholder ; sans valeur, code `2` avant toute modification. Ligne `Skipped for environment…` par fichier écarté, à l'import et au dry-run. Sans la propriété, comportement inchangé. Tests unitaires de la règle et test d'intégration : un client de `.qua` créé en `qua`, absent et signalé en `prod`.
 
 ### US-010-02 — Sélection des fichiers dans le dry-run et l'import du shell (lot A)
@@ -58,3 +58,24 @@ Créer et éditer des éléments dans un fichier d'environnement (`client create
 - Un type déclaré seulement dans des fichiers d'environnement n'est pas nettoyé ailleurs (ADR-007).
 - Une fois la propriété posée, un point dans un nom de fichier (`app.v2.json`) en fait un fichier d'environnement : le message le signale.
 - Aucune valeur de variable ne doit apparaître ailleurs que dans le message des fichiers écartés, qui ne cite que l'environnement.
+
+## Réalisé
+
+### US-010-01
+
+Branche `feature/US-010-01-environment-files`, plan [2026-12-04-epic-010-selection-import](../plans/2026-12-04-epic-010-selection-import.md).
+
+- `domain.environment.EnvironmentSelection` : environnement d'un fichier tiré de son nom simple (après le dernier `/` ou `\`, query et fragment d'une URL retirés, nom décodé en UTF-8), extension `json`/`yaml`/`yml` sans tenir compte de la casse, environnement comparé tel qu'écrit ; message `Skipped for environment '<env>': <fichier> (environment '<env du fichier>')`.
+- `infrastructure.source.EnvironmentVariable` et `ImportFileReader` : valeur depuis `import.mustache.variables.<variable>` puis `KCC_VAR_<variable>`, sinon `InvalidImportException` (code `2`) avant toute modification ; les fichiers écartés sont journalisés en INFO et jamais rendus par Mustache.
+- Propriété `import.environment.variable` (`ImportConfigProperties`, `application.properties`, `configuration.md`) ; sans elle, rien ne change.
+- Tests : `EnvironmentSelectionTest` (29), `ImportFileReaderTest`, `ImportEnvironmentFilesIT` (même dossier en `qua`, en `prod` et en dry-run `prod`).
+- Revue finale : prête à fusionner ; corrigé ensuite : une URL avec query ou fragment, même contenant un `/`, ne masque plus l'environnement du fichier, et le nom est décodé (`%20`, environnement non ASCII).
+- Décision : `.qua.json` (base vide) n'a pas d'environnement (fichier caché, ignoré par défaut).
+- Verify : 1194 tests unitaires, 655 tests d'intégration, seules les 20 erreurs MockServer connues sous Windows.
+
+Mineurs reportés :
+- tous les fichiers écartés : code `0` avec les seules lignes `Skipped` (à documenter dans l'US-010-03) ;
+- `import.mustache.variables.env` vide masque `KCC_VAR_env`, et le message dit « no value » (cohérent avec Mustache, libellé seulement) ;
+- la Javadoc de `environmentOf` ne mentionne pas le retrait de la query et le décodage ;
+- le test d'intégration du dry-run ne vérifie que le journal ;
+- CHANGELOG avec l'US-010-03 : pas de release entre les deux.
