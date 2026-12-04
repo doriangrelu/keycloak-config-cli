@@ -34,6 +34,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -170,7 +171,17 @@ public interface RealmDefinitions {
      *     is not a realm of the shell
      * @throws InvalidImportException when a file cannot be read or a placeholder has no value
      */
-    List<ImportFile> importFiles(String folder, Map<String, String> values);
+    default List<ImportFile> importFiles(final String folder, final Map<String, String> values) {
+        return importFiles(folder, values, Optional.empty());
+    }
+
+    /**
+     * The same files as {@link #importFiles(String, Map)}, those of another environment than the {@code selection}
+     * left out before any rendering.
+     *
+     * @param selection the environment to import; empty when every file is imported
+     */
+    List<ImportFile> importFiles(String folder, Map<String, String> values, Optional<EnvironmentSelection> selection);
 
     /**
      * The files the import of a realm folder would read after {@code save(folder, element, Optional.empty(),
@@ -179,5 +190,20 @@ public interface RealmDefinitions {
      *
      * @param values the explicit value of each variable; a value never appears in an error message
      */
-    List<ImportFile> importFilesWith(String folder, ElementDefinition element, Map<String, String> values);
+    default List<ImportFile> importFilesWith(
+            final String folder, final ElementDefinition element, final Map<String, String> values) {
+        return importFilesWith(folder, element, values, Optional.empty());
+    }
+
+    /**
+     * The same files as {@link #importFilesWith(String, ElementDefinition, Map)}, those of another environment than the
+     * {@code selection} left out before any rendering; the file of the element follows the same rule, by its name.
+     *
+     * @param selection the environment to import; empty when every file is imported
+     */
+    List<ImportFile> importFilesWith(
+            String folder,
+            ElementDefinition element,
+            Map<String, String> values,
+            Optional<EnvironmentSelection> selection);
 }

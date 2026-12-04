@@ -47,6 +47,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.FileLocations;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.ImportFileReader;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.MustacheTemplates;
@@ -88,16 +89,22 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     }
 
     @Override
-    public List<ImportFile> importFiles(final String folder, final Map<String, String> values) {
+    public List<ImportFile> importFiles(
+            final String folder, final Map<String, String> values, final Optional<EnvironmentSelection> selection) {
         Objects.requireNonNull(values, "values");
-        return renderedFiles(folder, values, Optional.empty());
+        Objects.requireNonNull(selection, "selection");
+        return renderedFiles(folder, values, selection, Optional.empty());
     }
 
     @Override
     public List<ImportFile> importFilesWith(
-            final String folder, final ElementDefinition element, final Map<String, String> values) {
+            final String folder,
+            final ElementDefinition element,
+            final Map<String, String> values,
+            final Optional<EnvironmentSelection> selection) {
         Objects.requireNonNull(element, "element");
         Objects.requireNonNull(values, "values");
+        Objects.requireNonNull(selection, "selection");
         Path directory = this.root.resolve(folder);
         requireFolder(folder, directory);
         // The same edit as save, kept in memory
@@ -105,6 +112,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         return renderedFiles(
                 folder,
                 values,
+                selection,
                 Optional.of(
                         new Written(directory.resolve(edit.name()), edit.tree().render())));
     }
@@ -123,7 +131,10 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
      * added in the import order when the folder has no such file.
      */
     private List<ImportFile> renderedFiles(
-            final String folder, final Map<String, String> values, final Optional<Written> written) {
+            final String folder,
+            final Map<String, String> values,
+            final Optional<EnvironmentSelection> selection,
+            final Optional<Written> written) {
         Path directory = this.root.resolve(folder);
         requireFolder(folder, directory);
         // The import defaults: no exclusion, hidden files ignored
@@ -131,10 +142,10 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         String location = directory.toUri() + "*";
         MustacheTemplates templates = new MustacheTemplates(values);
         if (written.isEmpty()) {
-            return new ImportFileReader(locations, Optional.of(templates)).read(List.of(location));
+            return new ImportFileReader(locations, Optional.of(templates)).read(List.of(location), selection);
         }
         List<ImportFile> files =
-                new ArrayList<>(new ImportFileReader(locations, Optional.empty()).read(List.of(location)));
+                new ArrayList<>(new ImportFileReader(locations, Optional.empty()).read(List.of(location), selection));
         String name = written.get().file().getFileName().toString();
         boolean replaced = false;
         for (int i = 0; i < files.size(); i++) {
@@ -147,7 +158,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
                 replaced = true;
             }
         }
-        if (!replaced) {
+        if (!replaced && selection.map(chosen -> chosen.retains(name)).orElse(true)) {
             files.add(new ImportFile(
                     location,
                     written.get().file().toFile().toURI().toString(),

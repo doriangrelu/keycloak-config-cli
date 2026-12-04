@@ -13,6 +13,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -58,14 +59,18 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     }
 
     @Override
-    public List<ImportFile> importFiles(final String folder, final Map<String, String> values) {
+    public List<ImportFile> importFiles(
+            final String folder, final Map<String, String> values, final Optional<EnvironmentSelection> selection) {
         this.importedWith = Map.copyOf(values);
         return List.copyOf(this.importFiles);
     }
 
     @Override
     public List<ImportFile> importFilesWith(
-            final String folder, final ElementDefinition element, final Map<String, String> values) {
+            final String folder,
+            final ElementDefinition element,
+            final Map<String, String> values,
+            final Optional<EnvironmentSelection> selection) {
         this.importedWithElement.add(element);
         this.importedWith = Map.copyOf(values);
         return List.copyOf(this.importFiles);

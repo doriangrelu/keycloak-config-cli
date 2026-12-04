@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import io.github.doriangrelu.keycloak.config.application.definition.UnknownRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.InvalidImportException;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ExitCode;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ExitCodeResolver;
 import java.io.IOException;
@@ -34,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -130,5 +132,29 @@ class RealmImportFilesTest {
         write(".hidden.yaml", "realm: hidden\n");
 
         assertThat(this.files.importFiles("master", Map.of())).hasSize(1);
+    }
+
+    @Test
+    void theFilesOfAnotherEnvironmentAreNeitherReadNorRendered() throws IOException {
+        write("00-realm.yaml", "realm: master\n");
+        write("20-clients.qua.yaml", "realm: master\n");
+        write("20-clients.qa.yaml", "realm: master\nsecret: \"{{perfOnly}}\"\n");
+
+        List<ImportFile> read =
+                this.files.importFiles("master", Map.of(), Optional.of(new EnvironmentSelection("qua")));
+
+        assertThat(read)
+                .extracting(file ->
+                        Path.of(java.net.URI.create(file.name())).getFileName().toString())
+                .containsExactly("00-realm.yaml", "20-clients.qua.yaml");
+    }
+
+    @Test
+    void withoutSelectionEveryFileIsRead() throws IOException {
+        write("00-realm.yaml", "realm: master\n");
+        write("20-clients.qua.yaml", "realm: master\n");
+        write("20-clients.qa.yaml", "realm: master\n");
+
+        assertThat(this.files.importFiles("master", Map.of())).hasSize(3);
     }
 }

@@ -30,6 +30,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -226,5 +227,19 @@ class RealmImportFilesWithElementTest {
         assertThat(with.get("20-clients.yaml")).isEqualTo(before.get("20-clients.yaml"));
         assertThat(with.get("40-groups.yaml")).contains("{{team}}");
         assertThat(this.folder.resolve("40-groups.yaml")).doesNotExist();
+    }
+
+    @Test
+    void theFilesOfAnotherEnvironmentAreLeftOutWithTheElement() throws IOException {
+        write("20-clients.yaml", "realm: master\nclients:\n  - clientId: existing\n");
+        write("20-clients.qa.yaml", "realm: master\nsecret: \"{{perfOnly}}\"\n");
+
+        List<ImportFile> read = this.files.importFilesWith(
+                "master", client("added"), Map.of(), Optional.of(new EnvironmentSelection("qua")));
+
+        assertThat(read)
+                .extracting(RealmImportFilesWithElementTest::simpleName)
+                .containsExactly("00-realm.yaml", "20-clients.yaml");
+        assertThat(named(read, "20-clients.yaml").content()).contains("clientId: added");
     }
 }

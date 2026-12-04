@@ -62,7 +62,17 @@ public final class ImportFileReader implements ImportFileSource {
 
     @Override
     public List<ImportFile> read(final Collection<String> locations) {
-        Optional<EnvironmentSelection> selection = this.environment.map(EnvironmentVariable::selection);
+        return read(locations, this.environment.map(EnvironmentVariable::selection));
+    }
+
+    /**
+     * The files of the locations, those of another environment than the {@code selection} left out (and logged), the
+     * others prepared.
+     *
+     * @param selection the environment to import; empty when every file is imported
+     */
+    public List<ImportFile> read(final Collection<String> locations, final Optional<EnvironmentSelection> selection) {
+        Objects.requireNonNull(selection, "selection");
         return this.locations.read(locations).stream()
                 .filter(file -> retained(selection, file))
                 .map(this::prepare)

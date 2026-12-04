@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.InvalidImportException;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -193,5 +194,16 @@ class ImportFileReaderTest {
 
         assertThat(environmentReader(Map.of("env", "qua"), Map.of()).read(List.of(location)))
                 .hasSize(2);
+    }
+
+    @Test
+    void aGivenSelectionSkipsTheFilesOfAnotherEnvironment(final CapturedOutput output) throws IOException {
+        String location = environmentFiles();
+
+        List<String> names = names(new ImportFileReader(this.locations, Optional.empty())
+                .read(List.of(location), Optional.of(new EnvironmentSelection("qua"))));
+
+        assertThat(names).hasSize(2).noneMatch(name -> name.endsWith(".qa.json"));
+        assertThat(output.getAll()).contains(SKIPPED);
     }
 }
