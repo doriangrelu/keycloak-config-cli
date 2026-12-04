@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Environment-specific import files: with `import.environment.variable=<variable>`, a file named `<name>.<env>.json` (or `.yaml`, `.yml`) is imported only when the variable has the value `<env>`, compared as written; a file without that segment is imported everywhere. The variable is the Mustache variable that already prefixes the name of the realm, and its value comes from `import.mustache.variables.<variable>` then `KCC_VAR_<variable>`, never from the default value of a placeholder; without a value the import fails with exit code `2` before anything is changed. Each file left out is shown, at the import and at the dry run: `Skipped for environment 'prod': 20-clients.qua.yaml (environment 'qua')`, so a typing error is seen at once; a skipped file is never rendered. In the shell, `realm dry-run` and `realm import` keep the same files, the value coming from `--var`, the session, `KCC_VAR_<variable>` or a question. Without the property nothing changes; once it is set, a dot in a file name (`20-app.v2.json`) makes it an environment file. A type declared only in environment files is not cleaned in the other environments: declare it in a common file, with an empty list if needed. See [Environment-Specific Files](documentation/advanced/environment-files.md).
+
 ## [7.0.0-rc.2] - 2026-12-03
 
 Second release candidate of 7.0.0: built-in hardening rules in the shell, for clients, for the realm and for its default role.

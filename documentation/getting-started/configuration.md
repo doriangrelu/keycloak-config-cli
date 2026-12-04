@@ -41,7 +41,7 @@ keycloak:
 | `import.files.locations` | `IMPORT_FILES_LOCATIONS` | - | Comma-separated list of files, Ant-style patterns or URLs, see [Import File Patterns](../reference/import-patterns.md) |
 | `import.files.excludes` | `IMPORT_FILES_EXCLUDES` | - | Comma-separated Ant-style patterns of files to skip |
 | `import.files.include-hidden-files` | `IMPORT_FILES_INCLUDEHIDDENFILES` | `false` | Include hidden files in import |
-| `import.environment.variable` | `IMPORT_ENVIRONMENT_VARIABLE` | - | Mustache variable holding the environment: a file named `<name>.<env>.json` (or `.yaml`, `.yml`) is then imported only when this variable has the value `<env>` |
+| `import.environment.variable` | `IMPORT_ENVIRONMENT_VARIABLE` | - | Mustache variable holding the environment: a file named `<name>.<env>.json` (or `.yaml`, `.yml`) is then imported only when this variable has the value `<env>`. See [Environment-Specific Files](../advanced/environment-files.md) |
 | `import.validate` | `IMPORT_VALIDATE` | `true` | Validate the import files before importing (for example, a client with authorization settings must be confidential) |
 | `import.mustache.enabled` | `IMPORT_MUSTACHE_ENABLED` | `false` | Render the import files as Mustache templates, see [Mustache Templating](#mustache-templating) |
 | `import.mustache.variables.*` | `IMPORT_MUSTACHE_VARIABLES_*` | - | Variables of the Mustache templates |

@@ -150,6 +150,8 @@ java -jar keycloak-config-cli.jar \
 
 Alternative: `--import.mustache.variables.shopApiSecret='${SHOP_API_SECRET}'`, in single quotes, is resolved by Spring from the environment variable `SHOP_API_SECRET`, which lets you choose its name. Avoid `IMPORT_MUSTACHE_VARIABLES_<NAME>` for a name with capitals: an environment variable binds the name in lower case, so `IMPORT_MUSTACHE_VARIABLES_SHOPAPISECRET` sets `{{shopapisecret}}`, not `{{shopApiSecret}}`.
 
+**Resources of one environment only.** A file named with an environment, such as `20-clients.qua.yaml`, is imported only in that environment once `import.environment.variable` names the variable that holds it (`--import.environment.variable=env --import.mustache.variables.env=qua`); `20-clients.yaml` is imported everywhere. Each file left out is shown: `Skipped for environment 'prod': 20-clients.qua.yaml (environment 'qua')`. See [Environment-Specific Files](../advanced/environment-files.md).
+
 In a CI pipeline, store the secrets in the secret store of the tool, per environment, and expose them as environment variables of the job. The dry run report and the logs never show a value.
 
 Reference: [Templating with Mustache](../advanced/templating.md), [Mustache properties](configuration.md#mustache-templating).

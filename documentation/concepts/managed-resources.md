@@ -123,6 +123,8 @@ Client deletion removes the client and everything attached to it in Keycloak:
 
 When several files target the same realm, the declared types and resources are the union of all the files. A resource declared in one file is not deleted because another file of the same realm does not mention it.
 
+With [environment-specific files](../advanced/environment-files.md), the union is taken over the files of the environment only. A type declared only in `20-clients.qua.yaml` is cleaned in `qua` but not in `prod`; declare it in a common file, with `clients: []` if needed, to have it cleaned everywhere.
+
 ## Best Practices
 
 ### Run a Dry Run First

@@ -75,6 +75,8 @@ env:
 
 The variables are resolved where keycloak-config-cli runs, not in Keycloak.
 
+The variable named by `import.environment.variable` also chooses the files of an environment, such as `20-clients.qua.yaml`: see [Environment-Specific Files](environment-files.md).
+
 ## Using variables
 
 ### Values and default values
