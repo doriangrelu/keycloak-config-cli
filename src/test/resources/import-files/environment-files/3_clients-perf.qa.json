@@ -1,0 +1,10 @@
+{
+  "realm": "{{env}}-environment-files",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "perf",
+      "description": "{{perfOnly}}"
+    }
+  ]
+}

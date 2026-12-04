@@ -50,6 +50,9 @@ public class ImportConfigProperties {
     private final ImportFilesProperties files;
 
     @Valid
+    private final ImportEnvironmentProperties environment;
+
+    @Valid
     private final ImportMustacheProperties mustache;
 
     @Valid
@@ -61,6 +64,7 @@ public class ImportConfigProperties {
             @DefaultValue("TEXT") final DryRunFormat dryRunFormat,
             final String dryRunReportFile,
             @DefaultValue final ImportFilesProperties files,
+            @DefaultValue final ImportEnvironmentProperties environment,
             @DefaultValue final ImportMustacheProperties mustache,
             @DefaultValue final ImportBehaviorsProperties behaviors) {
         this.validate = validate;
@@ -68,6 +72,7 @@ public class ImportConfigProperties {
         this.dryRunFormat = dryRunFormat;
         this.dryRunReportFile = dryRunReportFile;
         this.files = files;
+        this.environment = environment;
         this.mustache = mustache;
         this.behaviors = behaviors;
     }
@@ -96,6 +101,10 @@ public class ImportConfigProperties {
 
     public ImportFilesProperties getFiles() {
         return this.files;
+    }
+
+    public ImportEnvironmentProperties getEnvironment() {
+        return this.environment;
     }
 
     public ImportMustacheProperties getMustache() {
@@ -136,6 +145,20 @@ public class ImportConfigProperties {
 
         public boolean isIncludeHiddenFiles() {
             return this.includeHiddenFiles;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public static class ImportEnvironmentProperties {
+        /** Mustache variable that holds the environment of the import; none by default. */
+        private final String variable;
+
+        public ImportEnvironmentProperties(final String variable) {
+            this.variable = variable;
+        }
+
+        public String getVariable() {
+            return this.variable;
         }
     }
 

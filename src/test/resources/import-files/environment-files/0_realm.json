@@ -1,0 +1,4 @@
+{
+  "realm": "{{env}}-environment-files",
+  "enabled": true
+}

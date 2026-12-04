@@ -22,10 +22,13 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source;
 
 import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.application.importation.port.ImportFileSource;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The import files: read from their locations, then prepared. Preparing a file renders it as a Mustache template when
@@ -33,18 +36,45 @@ import java.util.Optional;
  */
 public final class ImportFileReader implements ImportFileSource {
 
+    private static final Logger LOG = LoggerFactory.getLogger(ImportFileReader.class);
+
     private final FileLocations locations;
     private final Optional<MustacheTemplates> templates;
+    private final Optional<EnvironmentVariable> environment;
 
     /** @param templates the templates the files are rendered with; empty when templating is disabled */
     public ImportFileReader(final FileLocations locations, final Optional<MustacheTemplates> templates) {
+        this(locations, templates, Optional.empty());
+    }
+
+    /**
+     * @param templates the templates the files are rendered with; empty when templating is disabled
+     * @param environment the variable that gives the environment of the import; empty when every file is imported
+     */
+    public ImportFileReader(
+            final FileLocations locations,
+            final Optional<MustacheTemplates> templates,
+            final Optional<EnvironmentVariable> environment) {
         this.locations = Objects.requireNonNull(locations, "locations");
         this.templates = Objects.requireNonNull(templates, "templates");
+        this.environment = Objects.requireNonNull(environment, "environment");
     }
 
     @Override
     public List<ImportFile> read(final Collection<String> locations) {
-        return this.locations.read(locations).stream().map(this::prepare).toList();
+        Optional<EnvironmentSelection> selection = this.environment.map(EnvironmentVariable::selection);
+        return this.locations.read(locations).stream()
+                .filter(file -> retained(selection, file))
+                .map(this::prepare)
+                .toList();
+    }
+
+    private static boolean retained(final Optional<EnvironmentSelection> selection, final ImportFile file) {
+        if (selection.isEmpty() || selection.get().retains(file.name())) {
+            return true;
+        }
+        LOG.info(selection.get().skippedMessage(file.name()));
+        return false;
     }
 
     private ImportFile prepare(final ImportFile file) {

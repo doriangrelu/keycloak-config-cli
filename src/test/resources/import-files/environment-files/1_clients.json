@@ -1,0 +1,9 @@
+{
+  "realm": "{{env}}-environment-files",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "app"
+    }
+  ]
+}

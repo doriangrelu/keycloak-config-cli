@@ -29,6 +29,7 @@ import io.github.doriangrelu.keycloak.config.application.realm.port.RealmGateway
 import io.github.doriangrelu.keycloak.config.application.reconcile.ReconciliationEngine;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.properties.ImportConfigProperties;
 import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.KeycloakImportOptions;
+import io.github.doriangrelu.keycloak.config.infrastructure.source.EnvironmentVariable;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.FileLocations;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.ImportFileReader;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.MustacheTemplates;
@@ -59,7 +60,14 @@ public class ImportCommandConfiguration {
                 ? Optional.of(new MustacheTemplates(
                         properties.getMustache().getVariables(), name -> Optional.ofNullable(System.getenv(name))))
                 : Optional.empty();
-        return new ImportFileReader(locations, templates);
+        Optional<EnvironmentVariable> environment = Optional.ofNullable(
+                        properties.getEnvironment().getVariable())
+                .filter(variable -> !variable.isBlank())
+                .map(variable -> new EnvironmentVariable(
+                        variable,
+                        properties.getMustache().getVariables(),
+                        name -> Optional.ofNullable(System.getenv(name))));
+        return new ImportFileReader(locations, templates, environment);
     }
 
     @Bean
