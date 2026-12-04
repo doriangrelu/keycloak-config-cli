@@ -1,0 +1,11 @@
+realm: single
+clients:
+  - clientId: single-web
+    name: Single web
+    enabled: true
+    publicClient: true
+    standardFlowEnabled: true
+    redirectUris:
+      - https://app.example.org/*
+    webOrigins:
+      - https://app.example.org

@@ -30,11 +30,11 @@ The rules refuse this change:
 
 ### `realm list`
 
-Lists the realm folders of the root.
+Lists the realm folders of the root: the folders that hold a file declaring a `realm` key, see [Two layouts](README.md#two-layouts). When the root is itself the folder of a single realm, it lists the name of that folder alone.
 
 ### `realm create`
 
-Creates the folder of a realm with its `00-realm` file, and opens it. It also writes the file `30-roles` with the default role of the realm, `default-roles-<realm>` without `offline_access` and `uma_authorization` (see [the default role of the realm](rules.md#the-default-role-of-the-realm)), unless the rule `realm.default-roles.no-offline-access` is switched off or the name of the realm has a placeholder.
+Creates the folder of a realm with its `00-realm` file, and opens it. It is refused (exit code `2`) when the root of the shell is the folder of a single realm: start the shell on its parent folder. It also writes the file `30-roles` with the default role of the realm, `default-roles-<realm>` without `offline_access` and `uma_authorization` (see [the default role of the realm](rules.md#the-default-role-of-the-realm)), unless the rule `realm.default-roles.no-offline-access` is switched off or the name of the realm has a placeholder.
 
 Since `30-roles` declares the realm roles, the next import deletes the realm roles of Keycloak that the files do not declare. That suits a new realm. For a realm that already exists in Keycloak, do not use `realm create`: use [`realm extract`](#realm-extract-realm), or check with `realm dry-run` what would be deleted.
 
@@ -58,7 +58,7 @@ The realm roles are declared in 30-roles.yaml: an import deletes the realm roles
 
 ### `realm open <folder>`
 
-Opens a realm and reports how it conforms to the rules: the disabled rules, then the elements that do not meet a rule, by file and line.
+Opens a realm and reports how it conforms to the rules: the disabled rules, then the elements that do not meet a rule, by file and line. Only a realm folder can be opened; a folder with no realm file is refused. When the root is the folder of a single realm, give its name or `.`.
 
 ```text
 > realm open shop
@@ -344,6 +344,7 @@ Without a file, it says `No target in kcc-targets.yaml`.
 
 ### `realm extract <realm>`
 
+It is refused (exit code `2`) when the root of the shell is the folder of a single realm: start the shell on its parent folder.
 Reads a realm of the connected target and writes it to a new realm folder, ready to import, then opens it. It is the way to bring a realm made by hand in the admin console under the files: extract it, commit the folder, then change it with the shell.
 
 | Option | Meaning |

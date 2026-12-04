@@ -16,13 +16,13 @@ The shell edits files. It connects to Keycloak only when you ask it to, with [`c
 java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms
 ```
 
-`shell.root` is the folder that holds one folder per realm. It defaults to the working directory.
+`shell.root` is the folder that holds one folder per realm, or the folder of a single realm, see [Two layouts](#two-layouts). It defaults to the working directory.
 
 | Property | Environment Variable | Default | Description |
 |----------|---------------------|---------|-------------|
 | `run.operation` | `RUN_OPERATION` | `IMPORT` | Set to `SHELL` to start the shell |
-| `shell.root` | `SHELL_ROOT` | `.` | Folder holding one folder per realm |
-| `shell.realm` | `SHELL_REALM` | - | Folder of a realm to open before the first command |
+| `shell.root` | `SHELL_ROOT` | `.` | Folder holding one folder per realm, or the files of a single realm |
+| `shell.realm` | `SHELL_REALM` | - | Folder of a realm to open before the first command (`.` or its name for a single-realm root) |
 | `shell.target` | `SHELL_TARGET` | - | Target of `kcc-targets.yaml` to connect to before the first command, see [Connecting to Keycloak](#connecting-to-keycloak) |
 | `shell.command` | `SHELL_COMMAND` | - | One command to run, then exit |
 | `shell.script` | `SHELL_SCRIPT` | - | File of commands to run in one session, then exit |
@@ -30,9 +30,39 @@ java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms
 
 Without `shell.command` and `shell.script`, an interactive session starts. Questions are asked on the console and an invalid answer is asked again.
 
+## Two layouts
+
+The shell reads a folder as a realm folder when it holds at least one file (`.json`, `.yaml` or `.yml`, not hidden) that declares a top-level `realm` key. The key is looked for without rendering the file, so a placeholder counts (`realm: "{{env}}-shop"`), and so does a file that cannot be read before rendering, as long as a `realm` line is found in its text. A file without `realm` (a `kcc-targets.yaml`, a notes file) is not a realm file: it is never loaded, formatted, reorganized, dry-run or imported as part of the realm.
+
+`shell.root` is organised in one of two ways:
+
+```text
+realms/                    realms/
+├── shop/                  ├── 00-realm.yaml
+│   ├── 00-realm.yaml      ├── 20-clients.yaml
+│   └── 20-clients.yaml    └── kcc-targets.yaml
+├── hr/
+│   └── 00-realm.yaml
+└── bin/            (no realm file: not a realm)
+```
+
+- **One folder per realm** (left): each subfolder with a realm file is a realm. [`realm list`](commands.md#realm-list) shows those only, and [`realm open`](commands.md#realm-open-folder) refuses the others.
+- **The root is the realm** (right): the root holds realm files and no realm subfolder, so it is the folder of a single realm. `realm list` shows the name of the root folder alone, and `realm open` and `shell.realm` accept that name or `.`. The prompt shows the name of the folder (`kcc:realms>`), and `kcc-targets.yaml` is read in that folder, next to the realm files. [`realm create`](commands.md#realm-create) and [`realm extract`](commands.md#realm-extract-realm) are refused with exit code `2`: `The root of the shell is the folder of the realm 'realms': start the shell on its parent folder to create or extract another realm`.
+
+A root that holds both realm files and realm folders is ambiguous: the shell stops with exit code `2` and names the folders, `The root of the shell holds both realm files and realm folders (hr, shop): keep one layout, one folder per realm or the files of a single realm`. A root with neither has no realm: [`realm create`](commands.md#realm-create) or [`realm extract`](commands.md#realm-extract-realm) makes the first one.
+
+### The realm opened at start
+
+Without `shell.realm`, the shell opens the realm when the folder leaves no doubt, and says so:
+
+- the root is the folder of a single realm: opened in every mode, interactive or script, `Opened the realm folder 'realms': the root of the shell is the folder of a single realm`;
+- the root holds one realm folder only: opened in an interactive session only (no `shell.command`, no `shell.script`), `Opened the realm folder 'shop': the only realm folder of the root`. A script keeps opening nothing by itself, so its commands do not depend on what the root happens to hold.
+
+`shell.realm` has priority, but a root that mixes both layouts still stops the launch. The command-line import (without `--run.operation=SHELL`) is not affected: it imports the folders you give it in `import.files.locations`.
+
 ## Connecting to Keycloak
 
-The shell can connect to a Keycloak server, for the commands that work on the server. A server is a named target of the file `kcc-targets.yaml`, in `shell.root`. The file holds no secret.
+The shell can connect to a Keycloak server, for the commands that work on the server. A server is a named target of the file `kcc-targets.yaml`, in `shell.root` (when the root is the folder of a single realm, the file sits next to the realm files and is never read as one). The file holds no secret.
 
 ```yaml
 targets:

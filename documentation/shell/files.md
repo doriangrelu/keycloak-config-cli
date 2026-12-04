@@ -24,7 +24,9 @@ realms/
 
 Every file of a realm has the same `realm` key (for example `realm: "{{env}}-shop"`), which merges them at import. The numbers follow the order of the dependencies: at import, each file is applied in the order of its name, so a group that gives a role comes after the file that defines the role.
 
-The shell adapts to the organisation you already have. It reads every YAML and JSON file of the folder and remembers where each element comes from. An existing element is modified in its own file; a new element is added to the first file that already declares its type, or else to the standard file above, which the shell creates. The format of the files (YAML or JSON) is chosen by `realm create`; an existing file keeps its own.
+Only the files that declare a top-level `realm` key belong to the realm, see [Two layouts](README.md#two-layouts): a file without it (`kcc-targets.yaml`, notes) is left alone, never loaded, formatted, reorganized, dry-run or imported.
+
+The shell adapts to the organisation you already have. It reads every YAML and JSON file of the folder that declares the realm and remembers where each element comes from. An existing element is modified in its own file; a new element is added to the first file that already declares its type, or else to the standard file above, which the shell creates. The format of the files (YAML or JSON) is chosen by `realm create`; an existing file keeps its own.
 
 ## The standard layout
 

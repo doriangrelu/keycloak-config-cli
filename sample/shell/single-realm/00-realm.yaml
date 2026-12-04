@@ -1,0 +1,3 @@
+realm: single
+enabled: true
+sslRequired: external
