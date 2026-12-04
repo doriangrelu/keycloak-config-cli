@@ -76,9 +76,11 @@ public class RealmImportCommands {
         PrintWriter writer = context.outputWriter();
         writer.println("Dry run of '%s' on %s".formatted(folder, where(connection.target())));
         writer.flush();
-        ImportReport plan = importer(context.inputReader(), writer)
-                .dryRun(folder, connection, given, this.session.variables())
-                .report();
+        PreparedImport prepared =
+                importer(context.inputReader(), writer).dryRun(folder, connection, given, this.session.variables());
+        prepared.skipped().forEach(writer::println);
+        writer.flush();
+        ImportReport plan = prepared.report();
         DryRunReport report = DryRunReport.of(plan);
         if (report.pendingChanges() > 0) {
             this.session.notePendingChanges();
@@ -113,6 +115,8 @@ public class RealmImportCommands {
         writer.flush();
         ImportOpenedRealm importer = importer(context.inputReader(), writer);
         PreparedImport prepared = importer.prepare(folder, connection, given, this.session.variables());
+        prepared.skipped().forEach(writer::println);
+        writer.flush();
         ImportReport plan = prepared.report();
         DryRunReport planned = DryRunReport.of(plan);
         String changes = planned.changesText().stripTrailing();

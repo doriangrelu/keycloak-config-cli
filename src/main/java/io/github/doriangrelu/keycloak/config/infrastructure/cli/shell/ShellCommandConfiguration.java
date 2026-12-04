@@ -48,6 +48,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.shell.core.ConsoleInputProvider;
 import org.springframework.shell.core.ShellRunner;
 import org.springframework.shell.core.command.CommandParser;
@@ -145,11 +146,16 @@ public class ShellCommandConfiguration {
             final ListVariables listVariables,
             final RealmDefinitions realmDefinitions,
             final EnvironmentVariables environmentVariables,
-            final ShellSession shellSession) {
+            final ShellSession shellSession,
+            final Environment environment) {
+        Optional<String> environmentVariable = environmentVariable(environment);
         return new SessionDeclarationWarning(
                 questions -> new DeclarationDeletions(
                         new ResolveVariables(
-                                listVariables, name -> Optional.ofNullable(environmentVariables.get(name)), questions),
+                                listVariables,
+                                name -> Optional.ofNullable(environmentVariables.get(name)),
+                                questions,
+                                environmentVariable),
                         realmDefinitions),
                 shellSession);
     }
@@ -171,13 +177,25 @@ public class ShellCommandConfiguration {
             final ListVariables listVariables,
             final RealmDefinitions realmDefinitions,
             final EnvironmentVariables environmentVariables,
-            final ShellSession shellSession) {
+            final ShellSession shellSession,
+            final Environment environment) {
+        Optional<String> environmentVariable = environmentVariable(environment);
         return new RealmImportCommands(
                 questions -> new ImportOpenedRealm(
                         new ResolveVariables(
-                                listVariables, name -> Optional.ofNullable(environmentVariables.get(name)), questions),
+                                listVariables,
+                                name -> Optional.ofNullable(environmentVariables.get(name)),
+                                questions,
+                                environmentVariable),
                         realmDefinitions),
                 shellSession);
+    }
+
+    /** {@code import.environment.variable}: the variable naming the environment; blank or absent, none. */
+    private static Optional<String> environmentVariable(final Environment environment) {
+        return Optional.ofNullable(environment.getProperty("import.environment.variable"))
+                .map(String::strip)
+                .filter(name -> !name.isEmpty());
     }
 
     /**
