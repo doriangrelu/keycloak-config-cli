@@ -173,7 +173,7 @@ class RealmImportEnvironmentKeycloakIT {
             Outcome outcome = script(context, "connect local", "realm dry-run");
 
             assertThat(outcome.exitCode()).as(outcome.output()).isEqualTo(2);
-            assertThat(outcome.output()).contains("env");
+            assertThat(outcome.output()).contains("'env'");
         });
         assertThat(realmExists("dev-shop")).isFalse();
     }
