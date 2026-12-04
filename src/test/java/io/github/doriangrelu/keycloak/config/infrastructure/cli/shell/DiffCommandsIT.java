@@ -115,6 +115,7 @@ class DiffCommandsIT {
                 "realm: demo\nenabled: true\ndisplayName: Demo\n",
                 StandardCharsets.UTF_8);
         Files.writeString(demo.resolve("20-clients.yaml"), """
+                realm: demo
                 clients:
                   - clientId: shop
                     publicClient: false
@@ -131,6 +132,7 @@ class DiffCommandsIT {
                       - https://web.example.org/*
                 """, StandardCharsets.UTF_8);
         Files.writeString(demo.resolve("30-roles.yaml"), """
+                realm: demo
                 roles:
                   realm:
                     - name: manager
@@ -141,6 +143,7 @@ class DiffCommandsIT {
                         description: Viewers
                 """, StandardCharsets.UTF_8);
         Files.writeString(demo.resolve("40-groups.yaml"), """
+                realm: demo
                 groups:
                   - name: staff
                     subGroups:

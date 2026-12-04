@@ -95,7 +95,7 @@ class ClientRulesIT {
     private void handWrittenRealm(final String clients) throws Exception {
         Path folder = Files.createDirectories(this.root.resolve("demo"));
         Files.writeString(folder.resolve("00-realm.yaml"), "realm: demo\n", StandardCharsets.UTF_8);
-        Files.writeString(folder.resolve("20-clients.yaml"), clients, StandardCharsets.UTF_8);
+        Files.writeString(folder.resolve("20-clients.yaml"), "realm: demo\n" + clients, StandardCharsets.UTF_8);
     }
 
     private String clientsFile() throws Exception {

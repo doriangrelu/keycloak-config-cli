@@ -126,4 +126,13 @@ class RealmFilesTest {
     void aDirectoryThatCannotBeListedHoldsNoRealmFile() {
         assertThat(RealmFiles.holdsRealmFile(this.directory.resolve("missing"))).isFalse();
     }
+
+    @Test
+    void aJsonWhoseRealmKeyIsOnTheOpeningLineDeclaresARealmFromItsText() {
+        String content = "{\"realm\": \"shop\",\n \"enabled\": {{flag}}}\n";
+
+        assertThat(RealmFiles.declaresRealm("a.json", content)).isTrue();
+        assertThat(RealmFiles.declaresRealm("b.json", "{\"clients\":[{\"realm\": \"x\", \"a\": {{b}}}]}"))
+                .isFalse();
+    }
 }
