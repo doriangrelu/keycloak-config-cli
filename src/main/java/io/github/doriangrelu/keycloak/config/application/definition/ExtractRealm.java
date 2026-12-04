@@ -47,7 +47,9 @@ public final class ExtractRealm {
     /**
      * @param folder the folder to write, the name of the realm when empty
      * @throws InvalidRealmFolderException when the folder is not a plain name; Keycloak is not called
-     * @throws RealmFolderExistsException when the folder exists already, whatever its case; Keycloak is not called
+     * @throws RealmFolderExistsException when the root holds an entry of this name already, whatever its case and what
+     *     it holds; Keycloak is not called
+     * @throws SingleRealmFolderException when the root is the folder of a single realm; Keycloak is not called
      * @throws RealmNotFoundOnTargetException when the target has no such realm; nothing is written
      * @throws KeycloakUnreachableException when Keycloak cannot be reached; nothing is written
      */

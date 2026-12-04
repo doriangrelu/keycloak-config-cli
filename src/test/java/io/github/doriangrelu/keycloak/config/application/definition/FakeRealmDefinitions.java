@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** One realm in memory, recording what the use cases ask the port to write. */
 final class FakeRealmDefinitions implements RealmDefinitions {
@@ -97,6 +98,18 @@ final class FakeRealmDefinitions implements RealmDefinitions {
 
     private List<String> folders;
     private List<String> mixedWith;
+    private final List<String> otherEntries = new ArrayList<>();
+
+    /** Entries of the root that are not realm folders, such as an empty folder or {@code bin}. */
+    FakeRealmDefinitions otherEntries(final String... names) {
+        this.otherEntries.addAll(List.of(names));
+        return this;
+    }
+
+    @Override
+    public boolean holdsEntry(final String folder) {
+        return Stream.concat(folders().stream(), this.otherEntries.stream()).anyMatch(folder::equalsIgnoreCase);
+    }
 
     /** The realm folders of the root, when it holds other ones than the realm. */
     FakeRealmDefinitions folders(final String... names) {

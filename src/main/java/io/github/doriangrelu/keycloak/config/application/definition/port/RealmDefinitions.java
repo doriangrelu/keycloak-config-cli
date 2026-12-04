@@ -60,6 +60,12 @@ public interface RealmDefinitions {
      */
     Optional<String> singleRealmFolder();
 
+    /**
+     * Whether the root already holds an entry of this name, whatever its case: a realm folder, but also an empty
+     * folder, a folder that holds no realm file, or a file. A new realm folder must not collide with any of them.
+     */
+    boolean holdsEntry(String folder);
+
     /** Every file of the folder of a realm, read before rendering; empty when the folder does not exist. */
     Optional<RealmDefinition> load(String folder);
 

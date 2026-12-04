@@ -237,6 +237,11 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         }
     }
 
+    @Override
+    public boolean holdsEntry(final String folder) {
+        return folder != null && existingNames().stream().anyMatch(existing -> existing.equalsIgnoreCase(folder));
+    }
+
     private boolean rootDeclaresRealm() {
         return Files.isDirectory(this.root) && !RealmFiles.realmFiles(this.root).isEmpty();
     }

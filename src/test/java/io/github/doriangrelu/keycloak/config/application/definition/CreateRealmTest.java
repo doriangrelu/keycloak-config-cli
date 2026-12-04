@@ -99,6 +99,41 @@ class CreateRealmTest {
         assertThatThrownBy(() -> this.createRealm.checkFolder("DEMO")).isInstanceOf(RealmFolderExistsException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"bin", "BIN", "empty"})
+    void checkFolderRefusesAnExistingFolderThatIsNoRealmFolder(final String folder) {
+        this.definitions.otherEntries("bin", "empty");
+
+        assertThatThrownBy(() -> this.createRealm.checkFolder(folder)).isInstanceOf(RealmFolderExistsException.class);
+        assertThat(this.definitions.created).isEmpty();
+    }
+
+    @Test
+    void checkFolderRefusesTheFolderOfASingleRealmRootFirst() {
+        FakeRealmDefinitions single = new FakeRealmDefinitions(DEMO).singleRealmFolder("realms");
+        CreateRealm onSingle = new CreateRealm(single, Rules.none());
+
+        assertThatThrownBy(() -> onSingle.checkFolder("shop")).isInstanceOf(SingleRealmFolderException.class);
+        assertThatThrownBy(() -> onSingle.checkFolder("realms")).isInstanceOf(SingleRealmFolderException.class);
+        assertThatThrownBy(() -> onSingle.checkRoot()).isInstanceOf(SingleRealmFolderException.class);
+    }
+
+    @Test
+    void aMixedRootIsRefusedByCheckFolderAndCreate() {
+        FakeRealmDefinitions mixed = new FakeRealmDefinitions(DEMO).mixedWith("a", "b");
+        CreateRealm onMixed = new CreateRealm(mixed, Rules.none());
+
+        assertThatThrownBy(() -> onMixed.checkFolder("shop")).isInstanceOf(MixedRealmLayoutException.class);
+        assertThatThrownBy(() -> onMixed.create("shop", REALM, DefinitionFormat.YAML))
+                .isInstanceOf(MixedRealmLayoutException.class);
+        assertThat(mixed.created).isEmpty();
+    }
+
+    @Test
+    void checkRootAcceptsARootOfRealmFolders() {
+        this.createRealm.checkRoot();
+    }
+
     @Test
     void checkFolderAcceptsAFreeFolderAndWritesNothing() {
         this.createRealm.checkFolder("mon-realm");

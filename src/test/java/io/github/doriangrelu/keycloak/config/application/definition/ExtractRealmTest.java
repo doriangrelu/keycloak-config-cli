@@ -64,6 +64,30 @@ class ExtractRealmTest {
     }
 
     @Test
+    void aFolderThatIsNoRealmFolderIsRefusedBeforeKeycloakIsCalled() {
+        this.definitions.otherEntries("bin");
+
+        assertThatThrownBy(() -> this.extractRealm.extract(
+                        "shop", Optional.of("BIN"), DefinitionFormat.YAML, false, this.connection))
+                .isInstanceOf(RealmFolderExistsException.class);
+
+        assertThat(this.connection.calls).isEmpty();
+        assertThat(this.definitions.extracted).isEmpty();
+    }
+
+    @Test
+    void aSingleRealmRootIsRefusedBeforeKeycloakIsCalled() {
+        FakeRealmDefinitions single = new FakeRealmDefinitions(DEMO).singleRealmFolder("realms");
+        ExtractRealm onSingle = new ExtractRealm(single, new CreateRealm(single, Rules.none()));
+
+        assertThatThrownBy(
+                        () -> onSingle.extract("shop", Optional.empty(), DefinitionFormat.YAML, false, this.connection))
+                .isInstanceOf(SingleRealmFolderException.class);
+
+        assertThat(this.connection.calls).isEmpty();
+    }
+
+    @Test
     void theFolderIsTheRealmByDefault() {
         ExtractRealm.Extraction extraction =
                 this.extractRealm.extract("shop", Optional.empty(), DefinitionFormat.JSON, true, this.connection);

@@ -90,6 +90,8 @@ public class RealmCommands {
             @Option(longName = "realm", description = "the name of the realm, placeholders allowed", required = false)
                     final String realmOption,
             @Option(longName = "format", description = "yaml or json", required = false) final String formatOption) {
+        // A root that takes no new realm folder is refused before the first question
+        this.createRealm.checkRoot();
         Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
         Optional<DefinitionFormat> format = given(formatOption).map(RealmCommands::formatOf);
         String folder = folderOf(folderOption, questions, context.outputWriter());

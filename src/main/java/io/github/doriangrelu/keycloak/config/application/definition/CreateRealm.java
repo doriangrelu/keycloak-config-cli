@@ -35,7 +35,6 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleEngine;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Verdict;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -56,17 +55,32 @@ public final class CreateRealm {
     }
 
     /**
-     * Checks that a folder can be created: a plain name that does not exist yet, whatever its case.
+     * Checks that the root can receive a new realm folder: the root of a single realm cannot.
      *
+     * @throws SingleRealmFolderException when the root is the folder of a single realm
+     * @throws MixedRealmLayoutException when the root holds both realm files and realm folders
+     */
+    public void checkRoot() {
+        this.definitions.singleRealmFolder().ifPresent(name -> {
+            throw new SingleRealmFolderException(name);
+        });
+    }
+
+    /**
+     * Checks that a folder can be created, before anything else is asked or read: the root takes new realm folders, and
+     * the folder is a plain name that is not in the root yet, whatever its case and whatever it holds (an empty folder
+     * or a folder of another use is not free either).
+     *
+     * @throws SingleRealmFolderException when the root is the folder of a single realm
      * @throws InvalidRealmFolderException when the folder is not a plain name
-     * @throws RealmFolderExistsException when the folder exists already
+     * @throws RealmFolderExistsException when the root holds an entry of this name already
      */
     public void checkFolder(final String folder) {
+        checkRoot();
         if (folder == null || !FOLDER.matcher(folder).matches()) {
             throw new InvalidRealmFolderException(folder);
         }
-        if (this.definitions.folders().stream()
-                .anyMatch(existing -> existing.toLowerCase(Locale.ROOT).equals(folder.toLowerCase(Locale.ROOT)))) {
+        if (this.definitions.holdsEntry(folder)) {
             throw new RealmFolderExistsException(folder);
         }
     }
@@ -74,7 +88,8 @@ public final class CreateRealm {
     /**
      * @return the files written in the folder: the realm file, and the roles file when the default role is written
      * @throws InvalidRealmFolderException when the folder is not a plain name
-     * @throws RealmFolderExistsException when the folder exists already
+     * @throws RealmFolderExistsException when the root holds an entry of this name already
+     * @throws SingleRealmFolderException when the root is the folder of a single realm
      * @throws RuleViolationException when the new realm fails a required rule: nothing is written
      */
     public CreatedRealm create(final String folder, final TemplatedValue realm, final DefinitionFormat format) {

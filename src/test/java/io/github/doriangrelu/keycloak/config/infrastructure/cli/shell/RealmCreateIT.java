@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.doriangrelu.keycloak.config.application.common.ApplicationException;
 import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
+import io.github.doriangrelu.keycloak.config.application.definition.SingleRealmFolderException;
 import io.github.doriangrelu.keycloak.config.domain.definition.InvalidTemplatedValueException;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.CommandLineConfiguration;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
@@ -143,15 +144,44 @@ class RealmCreateIT {
     @Test
     void anExistingFolderOptionFailsBeforeTheOtherQuestionsAndWritesNothing() throws Exception {
         Files.createDirectory(this.root.resolve("demo"));
-        Files.writeString(this.root.resolve("demo/00-realm.yaml"), "realm: demo\n", StandardCharsets.UTF_8);
         contexts().run(context -> {
             ShellTestClient shell =
                     new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
 
             assertThatThrownBy(() -> shell.sendCommand("realm create --folder DEMO"))
                     .hasRootCauseInstanceOf(RealmFolderExistsException.class);
-            try (var written = Files.list(this.root.resolve("demo"))) {
-                assertThat(written.map(file -> file.getFileName().toString())).containsExactly("00-realm.yaml");
+            assertThat(this.root.resolve("demo")).isEmptyDirectory();
+        });
+    }
+
+    @Test
+    void aFolderThatHoldsNoRealmFileIsRefusedToo() throws Exception {
+        Files.createDirectory(this.root.resolve("bin"));
+        Files.writeString(this.root.resolve("bin/tool.txt"), "x\n", StandardCharsets.UTF_8);
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            assertThatThrownBy(() -> shell.sendCommand("realm create --folder bin"))
+                    .hasRootCauseInstanceOf(RealmFolderExistsException.class);
+            try (var written = Files.list(this.root.resolve("bin"))) {
+                assertThat(written.map(file -> file.getFileName().toString())).containsExactly("tool.txt");
+            }
+        });
+    }
+
+    @Test
+    void theRootOfASingleRealmIsRefusedBeforeAnyQuestion() throws Exception {
+        Files.writeString(this.root.resolve("00-realm.yaml"), "realm: solo\n", StandardCharsets.UTF_8);
+        contexts().run(context -> {
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            // No input is given: a question would fail on the missing answer, not with this exception
+            assertThatThrownBy(() -> shell.sendCommand("realm create"))
+                    .hasRootCauseInstanceOf(SingleRealmFolderException.class);
+            try (var written = Files.list(this.root)) {
+                assertThat(written.count()).isEqualTo(1);
             }
         });
     }
@@ -159,7 +189,6 @@ class RealmCreateIT {
     @Test
     void anInvalidOrExistingFolderAnswerIsAskedAgain() throws Exception {
         Files.createDirectory(this.root.resolve("demo"));
-        Files.writeString(this.root.resolve("demo/00-realm.yaml"), "realm: demo\n", StandardCharsets.UTF_8);
         contexts().run(context -> {
             ShellTestClient shell =
                     new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));

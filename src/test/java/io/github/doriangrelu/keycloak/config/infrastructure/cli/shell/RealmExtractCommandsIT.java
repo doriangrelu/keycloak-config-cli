@@ -199,6 +199,18 @@ class RealmExtractCommandsIT {
     }
 
     @Test
+    void anExistingFolderThatHoldsNoRealmFileFailsWithCode2BeforeKeycloakIsCalled() throws IOException {
+        Files.createDirectory(this.root.resolve("bin"));
+        contexts().run(context -> {
+            Outcome outcome = script(context, "connect local", "realm extract shop --folder bin");
+
+            assertThat(outcome.exitCode()).isEqualTo(2);
+            assertThat(outcome.output()).contains("Realm folder 'bin' already exists");
+            assertThat(this.calls).isEmpty();
+        });
+    }
+
+    @Test
     void anExistingFolderFailsWithCode2() throws IOException {
         contexts().run(context -> {
             Outcome outcome = script(context, "connect local", "realm extract shop --folder Demo");
