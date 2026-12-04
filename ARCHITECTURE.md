@@ -28,6 +28,7 @@ infrastructure  ──▶  application  ──▶  domain
 | [ADR-010](documentation/architecture/ADR-010-shell-mode-connecte.md) | Shell en mode connecté : cibles nommées, connexion par cible, import et dry-run, extraction normalisée, comparaison | Accepté |
 | [ADR-011](documentation/architecture/ADR-011-regles-de-durcissement.md) | Règles de durcissement intégrées : bonnes pratiques générales de Keycloak et d'OAuth 2.1, actives pour tous, défauts posés à la création | Accepté |
 | [ADR-012](documentation/architecture/ADR-012-fichiers-par-environnement.md) | Fichiers propres à un environnement : suffixe `.<env>.json`, environnement porté par une variable Mustache désignée, fichiers écartés affichés | Accepté |
+| [ADR-013](documentation/architecture/ADR-013-ergonomie-du-shell.md) | Ergonomie du shell : dossiers de realm reconnus seuls, sélection aux flèches (JLine) avec repli numéroté, couleurs et messages, URL des clients tirées de variables | Accepté |
 
 ## Décisions du 17/11/2026
 
@@ -70,6 +71,10 @@ infrastructure  ──▶  application  ──▶  domain
 | Source de l'environnement | La variable Mustache désignée par `import.environment.variable`, depuis `import.mustache.variables` ou `KCC_VAR_`, jamais d'un défaut de placeholder | ADR-012 |
 | Liste des environnements | Libre ; chaque fichier écarté est affiché avec l'environnement attendu et celui de l'exécution | ADR-012 |
 | Shell | Lot A (rc.3) : dry-run et import filtrent ; lot B : écriture de fichiers d'environnement, à cadrer | ADR-012 |
+| Dossiers du shell | Deux organisations reconnues seules : un sous-dossier par realm, ou `shell.root` qui est le realm ; un dossier de realm a un fichier qui déclare `realm` ; dossier mixte refusé (option A) | ADR-013 |
+| Questions du shell | Sélection aux flèches avec JLine dans un terminal interactif, Git Bash compris ; choix numérotés hors terminal | ADR-013 |
+| Couleurs | Dans le shell seulement, à sens fixe, absentes hors terminal ou avec `NO_COLOR` | ADR-013 |
+| URL des clients | URL de l'application choisie parmi les variables du realm ; URL de déconnexion et `adminUrl` dans `client edit` seulement | ADR-013 |
 
 ## Changements incompatibles de la 7.0.0
 
