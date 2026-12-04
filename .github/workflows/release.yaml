@@ -3,6 +3,8 @@ name: Release
 
 # A tag v<version> (v7.0.0, v7.0.0-rc.1...) builds the JAR at that version, runs every test, and publishes a GitHub
 # release with the JAR attached. A tag holding a hyphen (-rc.1, -beta.2...) is published as a pre-release.
+# The JAR comes with its SHA-256 checksum and a build provenance attestation (Sigstore, no key to keep), which proves
+# it was built by this workflow from this tag: gh attestation verify <jar> --repo doriangrelu/keycloak-config-cli
 on:
   push:
     tags:
@@ -21,6 +23,9 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
+      # The provenance attestation: a short-lived OIDC token signs it, and GitHub stores it
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v5
 
@@ -47,8 +52,17 @@ jobs:
       - name: Build, check format, run unit and integration tests
         run: ./mvnw ${MAVEN_CLI_OPTS} verify
 
-      - name: Name the JAR after the version
-        run: cp target/keycloak-config-cli.jar "target/keycloak-config-cli-${{ steps.version.outputs.version }}.jar"
+      - name: Name the JAR after the version, with its checksum
+        working-directory: target
+        run: |
+          jar="keycloak-config-cli-${{ steps.version.outputs.version }}.jar"
+          cp keycloak-config-cli.jar "$jar"
+          sha256sum "$jar" > "$jar.sha256"
+
+      - name: Attest the build provenance of the JAR
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: target/keycloak-config-cli-${{ steps.version.outputs.version }}.jar
 
       - name: Release notes from the changelog
         run: |
@@ -68,5 +82,7 @@ jobs:
           name: ${{ github.ref_name }}
           body_path: release-notes.md
           prerelease: ${{ steps.version.outputs.prerelease }}
-          files: target/keycloak-config-cli-${{ steps.version.outputs.version }}.jar
+          files: |
+            target/keycloak-config-cli-${{ steps.version.outputs.version }}.jar
+            target/keycloak-config-cli-${{ steps.version.outputs.version }}.jar.sha256
           fail_on_unmatched_files: true
