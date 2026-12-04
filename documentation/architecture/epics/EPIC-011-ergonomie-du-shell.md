@@ -1,6 +1,6 @@
 # EPIC-011 — Ergonomie du shell
 
-**Statut :** À faire
+**Statut :** En cours (US-011-01 terminée)
 **ADR :** [ADR-013](../ADR-013-ergonomie-du-shell.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-010](../ADR-010-shell-mode-connecte.md)
 
 Rendre le shell agréable et clair dès la première session, à partir des retours des essais de la 7.0.0-rc.3 depuis Git Bash : reconnaître seul les dossiers de realm (un dossier par realm, ou un dossier qui est le realm), choisir aux flèches dans une vraie liste, une sortie en couleurs, aérée, avec des défauts et des messages explicites, et des URL de client tirées de variables.
@@ -40,7 +40,7 @@ L'US-011-01 est indépendante. L'US-011-02 précède l'US-011-03 et l'US-011-04,
 
 ### US-011-01 — Les dossiers de realm reconnus seuls
 
-**Statut :** À faire
+**Statut :** Terminée
 Un dossier de realm est un dossier dont un fichier `.json`, `.yaml` ou `.yml` déclare la clé `realm` au premier niveau, lue sans rendu ; seuls ces fichiers sont ceux du realm pour le shell (`kcc-targets.yaml` posé à côté n'est jamais lu comme tel). `realm list` et `realm open` ne voient que ceux-là. Au démarrage : `shell.root` qui contient des fichiers de realm est ouvert comme le realm (dossier d'un seul realm, `kcc-targets.yaml` lu dedans, `realm create` et `realm extract` refusés) ; un seul sous-dossier de realm est ouvert ; un dossier mixte est refusé (code `2`). `shell.realm` garde la priorité. Documentation « Two layouts », CHANGELOG, scénario du sample sur un dossier d'un seul realm et sur une racine qui contient un dossier `bin`.
 
 ### US-011-02 — Le terminal interactif : sélection aux flèches, saisie, repli
@@ -69,3 +69,26 @@ La palette de l'ADR-013 sur toute la sortie (questions, choix, résultats, invit
 - Le mode script ne doit changer ni de comportement ni de codes de sortie ; ses textes peuvent changer avec l'US-011-03, tests et sample mis à jour sans être affaiblis.
 - Git Bash (mintty) est le terminal de référence de l'utilisateur ; Windows Terminal, PowerShell, cmd, Linux et macOS doivent aussi fonctionner.
 - Aucune valeur de variable ni secret à l'écran, couleurs ou pas.
+
+## Réalisé
+
+### US-011-01
+
+Branche `feature/US-011-01-realm-folders`, plan [2026-12-04-epic-011-dossiers-de-realm](../plans/2026-12-04-epic-011-dossiers-de-realm.md).
+
+- `infrastructure.source.definition.RealmFiles` : un fichier `.json`, `.yaml` ou `.yml` non caché est un fichier de realm s'il déclare `realm` au premier niveau, lu sans rendu ; un fichier qui ne se lit pas avant rendu est reconnu par son texte (`realm:` en colonne 0 en YAML, `"realm":` quelle que soit l'indentation ou sur la ligne d'ouverture en JSON). Chargement, `realm format`, `realm reorganize`, `realm dry-run` et `realm import` ne voient que ces fichiers : `kcc-targets.yaml` n'est jamais lu comme un fichier du realm.
+- `RealmDefinitionFiles` : `realm list` et `realm open` ne voient que les dossiers de realm (un sous-dossier illisible n'en est pas un) ; une racine qui contient des fichiers de realm est le dossier d'un seul realm (nom du dossier ou `.`, remplacé par le nom du dossier dans l'invite et les messages) ; une racine mixte est refusée (`MixedRealmLayoutException`, code `2`).
+- `realm create` et `realm extract` refusent dès le départ, avant toute question et avant l'appel à Keycloak, un nom déjà pris à la racine (sans tenir compte de la casse, même un dossier vide) et la racine d'un seul realm (`SingleRealmFolderException`, code `2`).
+- `ReadRealms.startingFolder` et `ShellLauncher` : au démarrage, la racine d'un seul realm est ouverte dans tous les modes, le seul sous-dossier de realm en session interactive seulement ; `shell.realm` garde la priorité, une racine mixte arrête le lancement.
+- Documentation : section « Two layouts » du shell, `files.md`, `commands.md`, CHANGELOG ; sample `sample/shell/single-realm/` et scénario `19-shell-realm-folders.sh`.
+- Revue finale : prête à fusionner avec corrections ; corrigés ensuite le refus tardif de `realm create`/`realm extract`, les parcours répétés des dossiers, un sous-dossier illisible, `.` affiché dans l'invite, les fichiers de realm cachés ; le verify complet a ensuite révélé un JSON dont la clé `realm` est sur la ligne d'ouverture, corrigé.
+- Décisions : un dossier existant vide n'est pas accepté par `realm create` (comportement de la rc.3) ; la recherche de `"realm"` dans le texte d'un JSON accepte toute indentation.
+- Verify : 1258 tests unitaires, 670 tests d'intégration, seules les 20 erreurs MockServer connues sous Windows.
+
+Mineurs reportés :
+
+- L'ordre d'import du shell peut différer de celui de l'import en ligne de commande sous Windows.
+- Un fichier sans clé `realm` portant un nom standard peut être écrasé par `realm reorganize` ou recevoir un élément lors d'une édition.
+- L'ouverture automatique ne signale pas un realm en lecture seule.
+- Un JSON sur une ligne, illisible avant rendu, dont la première clé n'est pas `realm`, n'est pas reconnu par la recherche dans le texte.
+- Le test d'un sous-dossier illisible ne s'exécute que sous POSIX ; un test de script vérifie le code `2` de façon indirecte.
