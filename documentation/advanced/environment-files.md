@@ -62,7 +62,7 @@ The [interactive shell](../shell/README.md) reads the same property: start it wi
 
 ```text
 kcc:shop@dev> realm dry-run --var env=qua
-Dry run of 'qua-shop' on dev (https://keycloak.dev.example.org)
+Dry run of 'shop' on dev (https://keycloak.dev.example.org)
 Skipped for environment 'qua': 20-clients.qa.yaml (environment 'qa')
 Realm 'qua-shop': 1 change(s)
   + Client 'shop-test'
@@ -80,7 +80,8 @@ The confirmation of a [first declaration](../shell/commands.md#the-first-declara
 ## What it does not do
 
 - The content of a file is never filtered: a file is imported whole or skipped whole.
-- An environment file does not override a common file. A resource declared in both, with different content, is rejected with exit code `2`, as for any two files of a realm; use variables for the values that change.
+- An environment file does not override a resource of a common file. A resource (client, role, group, client scope…) declared in both, with different content, is rejected with exit code `2`, as for any two files of a realm; use variables for the values that change.
+- The settings of the realm itself (the top-level keys such as `sslRequired`, and the flow bindings of the realm) are not resources: each file applies the ones it sets, in name order, and the last file that sets a key decides. Keep them in one common file and put what changes in variables, rather than setting them in an environment file.
 - There is no list of allowed environments.
 
 ## Cleanup

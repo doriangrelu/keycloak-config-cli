@@ -13,7 +13,7 @@ Il manque un moyen de déclarer des ressources qui n'existent **que** dans un en
 Contraintes relevées :
 
 - Le `:` est interdit dans les noms de fichiers sous Windows (flux alternatifs NTFS) : un dépôt qui contient `09-qua:clients.json` ne peut pas être extrait par Git sous Windows. Le séparateur proposé à l'origine est donc écarté.
-- Une ressource définie dans deux fichiers d'un realm avec des contenus différents fait échouer l'import (code `2`, ADR-004) : un fichier d'environnement ne peut pas surcharger une ressource d'un fichier commun.
+- Une ressource définie dans deux fichiers d'un realm avec des contenus différents fait échouer l'import (code `2`, ADR-004) : un fichier d'environnement ne peut pas surcharger une ressource d'un fichier commun. Les réglages du realm lui-même (clés de premier niveau, liaisons de flux du realm) ne sont pas des ressources : chaque fichier applique les siens, dans l'ordre des noms, et le dernier qui pose une clé l'emporte (précisé le 04/12/2026, US-010-03).
 - Le nettoyage ne touche que les types qu'au moins un fichier déclare (ADR-007).
 
 ## Décision
@@ -22,7 +22,7 @@ Contraintes relevées :
 
 Un fichier nommé `<nom>.<env>.json`, `<nom>.<env>.yaml` ou `<nom>.<env>.yml` n'est importé que lorsque l'environnement de l'exécution vaut `<env>` (comparaison exacte, casse comprise). L'environnement d'un fichier est le segment entre l'avant-dernier et le dernier point de son nom ; un nom sans ce segment (`09-clients.json`) n'a pas d'environnement et s'importe partout.
 
-Le contenu n'est jamais filtré : le fichier est importé tel quel, ou écarté en entier. Il ne surcharge rien ; une ressource déclarée à la fois dans un fichier commun et dans un fichier d'environnement, avec des contenus différents, reste rejetée.
+Le contenu n'est jamais filtré : le fichier est importé tel quel, ou écarté en entier. Il ne surcharge rien ; une ressource déclarée à la fois dans un fichier commun et dans un fichier d'environnement, avec des contenus différents, reste rejetée. Les réglages du realm lui-même suivent l'ordre des fichiers (voir Contexte) : la documentation conseille de les garder dans un fichier commun.
 
 ### L'environnement est une variable Mustache désignée (choix de l'utilisateur)
 
