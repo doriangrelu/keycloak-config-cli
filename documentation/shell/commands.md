@@ -344,8 +344,7 @@ Without a file, it says `No target in kcc-targets.yaml`.
 
 ### `realm extract <realm>`
 
-It is refused (exit code `2`) when the root of the shell is the folder of a single realm: start the shell on its parent folder.
-Reads a realm of the connected target and writes it to a new realm folder, ready to import, then opens it. It is the way to bring a realm made by hand in the admin console under the files: extract it, commit the folder, then change it with the shell.
+Reads a realm of the connected target and writes it to a new realm folder, ready to import, then opens it. The command is refused (exit code `2`) when the root of the shell is the folder of a single realm: start the shell on its parent folder. It is the way to bring a realm made by hand in the admin console under the files: extract it, commit the folder, then change it with the shell.
 
 | Option | Meaning |
 |--------|---------|
