@@ -70,7 +70,7 @@ Without `shell.realm`, the shell opens the realm when the folder leaves no doubt
 - the root is the folder of a single realm: opened in every mode, interactive or script, `Opened the realm folder 'realms': the root of the shell is the folder of a single realm`;
 - the root holds one realm folder only: opened in an interactive session only (no `shell.command`, no `shell.script`), `Opened the realm folder 'shop': the only realm folder of the root`. A script keeps opening nothing by itself, so its commands do not depend on what the root happens to hold.
 
-`shell.realm` has priority, but a realm folder whose files declare different realms still stops the launch. The command-line import (without `--run.operation=SHELL`) is not affected: it imports the folders you give it in `import.files.locations`.
+`shell.realm` has priority. The realm folder opened at the start, by `shell.realm` or automatically, is checked: it stops the launch (exit code `2`) when its files declare different realms. The command-line import (without `--run.operation=SHELL`) is not affected: it imports the folders you give it in `import.files.locations`.
 
 ## Connecting to Keycloak
 

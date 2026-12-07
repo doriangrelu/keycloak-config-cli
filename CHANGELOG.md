@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 - Shell: a root that holds realm files and realm folders is no longer refused. A realm folder whose files declare different realms is refused instead, with exit code `2`: `The files of the realm folder '<folder>' declare different realms: ...`.
+- Shell: realm files in sub-folders of a realm folder, ignored by the rc.4 shell (an old export in `backup/`, say), are now loaded, dry-run, imported, formatted and reorganized by the shell: move or rename such files out of the realm folder (or start the file name with `.`) to keep them out.
 - Shell: a file of an environment (`20-clients.qua.yaml`) is never the target of a new element, and `realm reorganize` leaves it in place (`Kept for its environment: <file>`). In the shell, a file left out for the environment is shown by its path in the realm folder.
 
 ## [7.0.0-rc.4] - 2026-12-04
