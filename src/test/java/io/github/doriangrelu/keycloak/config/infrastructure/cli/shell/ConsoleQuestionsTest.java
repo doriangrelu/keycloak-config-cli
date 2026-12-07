@@ -347,6 +347,16 @@ class ConsoleQuestionsTest {
     }
 
     @Test
+    void askSecretInAScriptWritesNoPrompt() {
+        ConsoleQuestions questions = new ConsoleQuestions(NoAnswerReader.INSTANCE, new PrintWriter(this.output, true));
+
+        assertThatThrownBy(() -> questions.askSecret("Secret of client 'kcc'"))
+                .isInstanceOf(MissingAnswerException.class);
+        // the output of a script stays as it was: no prompt left without an answer
+        assertThat(this.output.toString()).isEmpty();
+    }
+
+    @Test
     void askSecretAsksAgainOnAnEmptyAnswer() {
         ConsoleQuestions questions =
                 new ConsoleQuestions(new HiddenInputReader("", "second"), new PrintWriter(this.output, true));

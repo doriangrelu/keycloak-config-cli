@@ -292,6 +292,10 @@ public final class ConsoleQuestions implements Questions {
      * read in clear, after a warning that says so: the question is then still answered rather than lost.
      */
     private String readSecret(final String prompt) {
+        if (this.reader instanceof NoAnswerReader) {
+            // a script answers nothing: its output gets no prompt left without an answer
+            return null;
+        }
         boolean selecting = this.reader instanceof SelectingReader;
         if (hidesInput(this.reader)) {
             if (!selecting) {

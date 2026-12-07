@@ -63,22 +63,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
     private static final Logger logger = LoggerFactory.getLogger(ShellLauncher.class);
 
     /** Answers nothing: in a script, a command that asks a question fails instead of waiting. */
-    private static final InputReader NO_ANSWER = new InputReader() {
-        @Override
-        public String readInput() {
-            return null;
-        }
-
-        @Override
-        public String readInput(final String prompt) {
-            return null;
-        }
-
-        @Override
-        public char[] readPassword(final String prompt) {
-            return null;
-        }
-    };
+    private static final InputReader NO_ANSWER = NoAnswerReader.INSTANCE;
 
     private static final String VAR_OPTION = "--var";
 
