@@ -423,9 +423,12 @@ class TargetExtractIT {
             assertThat(extraction)
                     .isInstanceOf(RealmNotFoundOnTargetException.class)
                     .hasMessage(
-                            "Realm 'no-such-realm' not found on local: check the 'realm' key of the files, or run 'realm import' to create it");
+                            "Realm 'no-such-realm' not found on local: check the name of the realm in the Keycloak console of the target");
             assertThat(ExitCodeResolver.resolve(extraction).code()).isEqualTo(4);
-            assertThat(secrets).isInstanceOf(RealmNotFoundOnTargetException.class);
+            assertThat(secrets)
+                    .isInstanceOf(RealmNotFoundOnTargetException.class)
+                    .hasMessage(
+                            "Realm 'no-such-realm' not found on local: check the name of the realm in the Keycloak console of the target");
         }
     }
 

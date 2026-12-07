@@ -27,7 +27,16 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 public final class RealmNotFoundOnTargetException extends ApplicationException {
 
     public RealmNotFoundOnTargetException(final String realm, final Target target) {
-        super("Realm '" + realm + "' not found on " + target.name()
-                + ": check the 'realm' key of the files, or run 'realm import' to create it");
+        this(realm, target, "check the 'realm' key of the files, or run 'realm import' to create it");
+    }
+
+    private RealmNotFoundOnTargetException(final String realm, final Target target, final String hint) {
+        super("Realm '" + realm + "' not found on " + target.name() + ": " + hint);
+    }
+
+    /** The realm asked to be extracted is not there: no file is involved, the name is what to check. */
+    public static RealmNotFoundOnTargetException duringExtraction(final String realm, final Target target) {
+        return new RealmNotFoundOnTargetException(
+                realm, target, "check the name of the realm in the Keycloak console of the target");
     }
 }

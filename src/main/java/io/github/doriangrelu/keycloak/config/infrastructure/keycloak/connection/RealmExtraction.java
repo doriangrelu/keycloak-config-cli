@@ -88,6 +88,8 @@ final class RealmExtraction {
 
     private static final String VAULT = "${vault.";
 
+    private static final boolean EXTRACTION = true;
+    private static final boolean SNAPSHOT = false;
     private static final String CLIENT_SECRET = "clientSecret";
     private static final String SMTP_PASSWORD = "password";
     private static final String BIND_CREDENTIAL = "bindCredential";
@@ -150,7 +152,7 @@ final class RealmExtraction {
     }
 
     ExtractedRealm extract(final String realm, final boolean withUsers) {
-        Prepared prepared = prepare(realm);
+        Prepared prepared = prepare(realm, EXTRACTION);
         return normalizedOf(prepared, realm, withUsers);
     }
 
@@ -160,7 +162,7 @@ final class RealmExtraction {
      * one, not normalized (Keycloak's defaults stay), without users.
      */
     RealmSnapshot snapshot(final String realm) {
-        Prepared prepared = prepare(realm);
+        Prepared prepared = prepare(realm, SNAPSHOT);
         // the raw document is read first: it must not see what the normalization does to the export
         String rawDocument = rawOf(prepared, realm);
         String extracted = normalizedOf(prepared, realm, false).document();
@@ -180,8 +182,8 @@ final class RealmExtraction {
     }
 
     /** The partial export of the realm, its secrets replaced by placeholders. */
-    private Prepared prepare(final String realm) {
-        RealmResource resource = existing(realm);
+    private Prepared prepare(final String realm, final boolean forExtraction) {
+        RealmResource resource = existing(realm, forExtraction);
         RealmRepresentation exported = resource.partialExport(true, true);
         Set<String> variables = new HashSet<>();
         confidentialClients(realm, exported.getClients(), variables)
@@ -408,7 +410,7 @@ final class RealmExtraction {
     }
 
     ClientSecrets clientSecrets(final String realm) {
-        RealmResource resource = existing(realm);
+        RealmResource resource = existing(realm, EXTRACTION);
         RealmRepresentation exported = resource.partialExport(false, true);
         Map<String, String> secrets = new LinkedHashMap<>();
         confidentialClients(realm, exported.getClients(), new HashSet<>())
@@ -460,14 +462,16 @@ final class RealmExtraction {
         return attributes.isEmpty() ? null : attributes;
     }
 
-    /** The realm, once checked that the target has it. */
-    private RealmResource existing(final String realm) {
+    /** The realm, once checked that the target has it; the hint of the error depends on who asks. */
+    private RealmResource existing(final String realm, final boolean forExtraction) {
         RealmResource resource = this.keycloak.realm(realm);
         try {
             resource.toRepresentation();
         } catch (WebApplicationException failure) {
             if (failure.getResponse() != null && failure.getResponse().getStatus() == 404) {
-                throw new RealmNotFoundOnTargetException(realm, this.target);
+                throw forExtraction
+                        ? RealmNotFoundOnTargetException.duringExtraction(realm, this.target)
+                        : new RealmNotFoundOnTargetException(realm, this.target);
             }
             throw failure;
         }

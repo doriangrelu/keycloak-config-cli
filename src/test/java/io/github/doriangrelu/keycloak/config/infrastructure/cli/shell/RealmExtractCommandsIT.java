@@ -259,7 +259,7 @@ class RealmExtractCommandsIT {
             assertThat(outcome.exitCode()).isEqualTo(4);
             assertThat(outcome.output())
                     .contains(
-                            "Realm 'absent' not found on local: check the 'realm' key of the files, or run 'realm import' to create it");
+                            "Realm 'absent' not found on local: check the name of the realm in the Keycloak console of the target");
             assertThat(this.root.resolve("absent")).doesNotExist();
         });
     }
@@ -412,7 +412,7 @@ class RealmExtractCommandsIT {
                 case "users" ->
                     new ExtractedRealm(
                             realm, USERS.replace("\"realm\":\"shop\"", "\"realm\":\"users\""), List.of(), List.of(), 3);
-                default -> throw new RealmNotFoundOnTargetException(realm, this.target);
+                default -> throw RealmNotFoundOnTargetException.duringExtraction(realm, this.target);
             };
         }
 
