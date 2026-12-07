@@ -76,6 +76,7 @@
             --add-exports=java.base/sun.security.util=ALL-UNNAMED
         </argLine>
         <spring-shell.version>4.0.4</spring-shell.version>
+        <jline.version>3.30.6</jline.version>
     </properties>
 
     <dependencyManagement>
@@ -217,6 +218,12 @@
             <artifactId>spring-shell-starter</artifactId>
             <version>${spring-shell.version}</version>
         </dependency>
+        <!-- Terminal of the interactive shell, used directly (spring-shell-jline would open a terminal in every run) -->
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline</artifactId>
+            <version>${jline.version}</version>
+        </dependency>
 
         <!-- JSON logging -->
         <dependency>
@@ -349,6 +356,19 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <!-- Native access of JLine under Java 25, without warning -->
+                            <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
             </plugin>
 
             <plugin>

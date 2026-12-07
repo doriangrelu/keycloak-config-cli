@@ -122,6 +122,15 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAnyPackage(INFRASTRUCTURE_SOURCE, INFRASTRUCTURE_KEYCLOAK);
 
+    /** JLine is a terminal detail of the shell adapter. */
+    @ArchTest
+    static final ArchRule jlineStaysInTheShell = noClasses()
+            .that()
+            .resideOutsideOfPackage(ROOT + ".infrastructure.cli.shell..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("org.jline..");
+
     @ArchTest
     static final ArchRule onlyTheCommandLineSeesTheCommandLine = noClasses()
             .that()
