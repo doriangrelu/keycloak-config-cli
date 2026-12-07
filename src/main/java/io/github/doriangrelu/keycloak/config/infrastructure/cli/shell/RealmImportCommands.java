@@ -132,7 +132,7 @@ public class RealmImportCommands {
             // a selecting reader never returns null on end of input, it throws: nothing to watch
             InputReader input = context.inputReader();
             WatchedReader watched = input instanceof SelectingReader ? null : new WatchedReader(input);
-            boolean confirmed = new ConsoleQuestions(watched == null ? input : watched, writer)
+            boolean confirmed = new ConsoleQuestions(watched == null ? input : watched, writer, this.session.style())
                     .confirm("Apply these %d change(s) to %s?".formatted(pending, target.name()), false);
             if (!confirmed) {
                 return watched != null && watched.unanswered
@@ -158,7 +158,7 @@ public class RealmImportCommands {
     }
 
     private ImportOpenedRealm importer(final InputReader reader, final PrintWriter writer) {
-        return this.importOpenedRealm.apply(new ConsoleQuestions(reader, writer));
+        return this.importOpenedRealm.apply(new ConsoleQuestions(reader, writer, this.session.style()));
     }
 
     /** Every {@code --var} of the command: Spring Shell gives only the first one to the parameter. */

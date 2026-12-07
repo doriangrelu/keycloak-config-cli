@@ -28,6 +28,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.MissingAnswe
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,8 +44,16 @@ class ConsoleQuestionsTest {
     private final StringWriter output = new StringWriter();
 
     private ConsoleQuestions answering(final String... answers) {
+        return new ConsoleQuestions(reading(answers), new PrintWriter(this.output, true));
+    }
+
+    private ConsoleQuestions answering(final ShellStyle style, final String... answers) {
+        return new ConsoleQuestions(reading(answers), new PrintWriter(this.output, true), style);
+    }
+
+    private static InputReader reading(final String... answers) {
         Deque<String> pending = new ArrayDeque<>(Arrays.asList(answers));
-        InputReader reader = new InputReader() {
+        return new InputReader() {
             @Override
             public String readInput() {
                 return pending.poll();
@@ -55,8 +64,18 @@ class ConsoleQuestionsTest {
                 return pending.poll();
             }
         };
-        return new ConsoleQuestions(reader, new PrintWriter(this.output, true));
     }
+
+    /** What was written, with the line separator of the platform read as a newline. */
+    private String shown() {
+        return this.output.toString().replace("\r\n", "\n");
+    }
+
+    private static final ShellStyle COLOURED = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+    private static final String RESET = "\u001b[0m";
+    private static final String BOLD = "\u001b[1m";
+    private static final String GREY = "\u001b[90m";
+    private static final String YELLOW = "\u001b[33m";
 
     private static final List<Choice<String>> TYPES = List.of(
             new Choice<>("spa", "Front-end application (SPA)", "runs in the browser, cannot keep a secret"),
@@ -99,8 +118,8 @@ class ConsoleQuestionsTest {
     void severalNumbersChooseSeveralValues() {
         assertThat(answering("3, 1").chooseMany("Types", TYPES, List.of())).containsExactly("spa", "service");
         assertThat(this.output.toString())
-                .contains("  2. Web application with a server — the secret stays on the server")
-                .contains("Numbers (Enter for none): ");
+                .contains("  2. Web application with a server — the secret stays on the server");
+        assertThat(shown()).contains("  Numbers\n  Enter for none\n  ❯ ");
     }
 
     @Test
@@ -108,8 +127,8 @@ class ConsoleQuestionsTest {
         assertThat(answering("").chooseMany("Types", TYPES, List.of("web", "service")))
                 .containsExactly("web", "service");
         assertThat(this.output.toString())
-                .contains("  2. Web application with a server — the secret stays on the server (current)")
-                .contains("Numbers [2, 3] (Enter keeps them, - for none): ");
+                .contains("  2. Web application with a server — the secret stays on the server (current)");
+        assertThat(shown()).contains("  Numbers (default: 2, 3)\n  Enter keeps the default · - for none\n  ❯ ");
     }
 
     @Test
@@ -199,9 +218,9 @@ class ConsoleQuestionsTest {
         answering("").askOptionalValue("Name", Optional.of(TemplatedValue.of("Shop")));
         answering("").askOptionalValue("Description", Optional.empty());
 
-        assertThat(this.output.toString())
-                .contains("? Name [Shop] (Enter keeps it, - for none): ")
-                .contains("? Description (Enter for none): ");
+        assertThat(shown())
+                .isEqualTo("? Name (default: Shop)\n  Enter keeps the default · - for none\n  ❯ "
+                        + "? Description\n  Enter for none\n  ❯ ");
     }
 
     @Test
@@ -209,9 +228,9 @@ class ConsoleQuestionsTest {
         answering("").askValues("Redirect URIs", List.of(TemplatedValue.of("{{appUrl}}/*")));
         answering("").askValues("Web origins", List.of());
 
-        assertThat(this.output.toString())
-                .contains("? Redirect URIs [{{appUrl}}/*] (Enter keeps them, - for none): ")
-                .contains("? Web origins (Enter for none): ");
+        assertThat(shown())
+                .isEqualTo("? Redirect URIs (default: {{appUrl}}/*)\n  Enter keeps the default · - for none\n  ❯ "
+                        + "? Web origins\n  Enter for none\n  ❯ ");
     }
 
     @Test
@@ -272,7 +291,86 @@ class ConsoleQuestionsTest {
     void anEmptyListAnswerTakesTheProposal() {
         List<TemplatedValue> proposed = List.of(TemplatedValue.of("a"), TemplatedValue.of("b"));
         assertThat(answering("").askValues("Redirect URIs", proposed)).isEqualTo(proposed);
-        assertThat(this.output.toString()).contains("? Redirect URIs [a, b] (Enter keeps them, - for none): ");
+        assertThat(shown()).contains("? Redirect URIs (default: a, b)\n  Enter keeps the default · - for none\n");
+    }
+
+    @Test
+    void aPlainQuestionShowsItsDefaultInClearWithoutABlankLine() {
+        answering("", "").ask("Name", Optional.of("Shop"));
+        answering("").confirm("Sure?", false);
+
+        assertThat(shown()).isEqualTo("? Name (default: Shop): ? Sure? [y/N]: ");
+    }
+
+    @Test
+    void anAiryQuestionHasABlankLineBeforeItAndItsDefaultInGrey() {
+        answering(COLOURED, "").ask("Name", Optional.of("Shop"));
+        answering(COLOURED, "").confirm("Sure?", false);
+
+        assertThat(shown())
+                .isEqualTo("\n" + BOLD + "? Name" + RESET + " " + GREY + "(default: Shop)" + RESET + ": " + "\n" + BOLD
+                        + "? Sure?" + RESET + " [y/N]: ");
+    }
+
+    @Test
+    void anAiryOptionalQuestionHasItsHelpLineInGrey() {
+        answering(COLOURED, "").askOptionalValue("Description", Optional.of(TemplatedValue.of("Shop front")));
+        answering(COLOURED, "").askOptionalValue("Description", Optional.empty());
+
+        assertThat(shown())
+                .isEqualTo("\n" + BOLD + "? Description" + RESET + " " + GREY + "(default: Shop front)" + RESET + "\n"
+                        + "  " + GREY + "Enter keeps the default · - for none" + RESET + "\n  ❯ "
+                        + "\n" + BOLD + "? Description" + RESET + "\n"
+                        + "  " + GREY + "Enter for none" + RESET + "\n  ❯ ");
+    }
+
+    @Test
+    void anAiryListOfNumbersShowsItsDefaultAndItsHelp() {
+        answering(COLOURED, "").chooseMany("Types", TYPES, List.of("spa", "service"));
+
+        assertThat(shown())
+                .startsWith("\n" + BOLD + "? Types" + RESET + "\n")
+                .contains("  2. Web application with a server " + GREY + "— the secret stays on the server" + RESET
+                        + "\n")
+                .endsWith("  Numbers " + GREY + "(default: 1, 3)" + RESET + "\n" + "  " + GREY
+                        + "Enter keeps the default · - for none" + RESET + "\n  ❯ ");
+    }
+
+    @Test
+    void anAnswerAskedAgainSaysWhyInYellow() {
+        answering(COLOURED, "", "frontend").ask("Client id", Optional.empty());
+        answering("", "frontend").ask("Client id", Optional.empty());
+
+        assertThat(shown())
+                .contains("  " + YELLOW + "⚠ An answer is required." + RESET + "\n")
+                .contains("  ⚠ An answer is required.\n");
+    }
+
+    @Test
+    void anAirySelectionHasABlankLineBeforeTheList() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        reader.one = 1;
+
+        new ConsoleQuestions(reader, new PrintWriter(this.output, true), COLOURED)
+                .choose("Application type", TYPES, Optional.empty());
+
+        assertThat(shown()).isEqualTo("\n");
+    }
+
+    @Test
+    void aSelectingReaderGetsTheColouredPromptAndTheHelpLineIsWritten() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        reader.answers.add("frontend");
+        reader.answers.add("");
+        ConsoleQuestions questions = new ConsoleQuestions(reader, new PrintWriter(this.output, true), COLOURED);
+
+        questions.ask("Client id", Optional.empty());
+        questions.askOptionalValue("Name", Optional.of(TemplatedValue.of("x")));
+
+        assertThat(reader.prompts).containsExactly(BOLD + "? Client id" + RESET + ": ", "  ❯ ");
+        assertThat(shown())
+                .isEqualTo("\n\n" + BOLD + "? Name" + RESET + " " + GREY + "(default: x)" + RESET + "\n" + "  " + GREY
+                        + "Enter keeps the default · - for none" + RESET + "\n");
     }
 
     @Test

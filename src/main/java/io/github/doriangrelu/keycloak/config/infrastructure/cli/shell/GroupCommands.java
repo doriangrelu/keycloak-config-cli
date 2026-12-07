@@ -99,7 +99,7 @@ public class GroupCommands {
                             defaultValue = "false")
                     final boolean declareType) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         GroupAnswers answers =
                 new GroupAnswers(value(name), given(parent), list(realmRoles), list(clientRoles), declareType);
         CreatedGroup created =
@@ -134,7 +134,7 @@ public class GroupCommands {
             throw new GroupMovedException();
         }
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         GroupAnswers answers =
                 new GroupAnswers(Optional.empty(), Optional.empty(), list(realmRoles), list(clientRoles), false);
         SaveResult result = this.editGroup.edit(folder, path, answers, questions);

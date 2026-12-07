@@ -42,6 +42,10 @@ import org.springframework.shell.core.InputReader;
  * Asks the questions on the console: free answers, numbered choices with their explanation, yes or no. An invalid
  * answer is asked again. No answer at all (a script) counts as an empty answer: the proposal is taken, a confirmation
  * takes its default, and a question with nothing to take fails with {@link MissingAnswerException}.
+ *
+ * <p>A proposal is written {@code (default: <value>)}; an optional answer has a help line under its question, which
+ * says how to keep the default and how to give nothing. In an airy style each question follows a blank line; with
+ * colours, the question is bold and the default and the help are grey.
  */
 public final class ConsoleQuestions implements Questions {
 
@@ -51,17 +55,29 @@ public final class ConsoleQuestions implements Questions {
     /** The answer that gives no value to an optional question or to a list. */
     private static final String NONE = "-";
 
+    private static final String KEEP_OR_NONE = "Enter keeps the default · " + NONE + " for none";
+    private static final String NOTHING = "Enter for none";
+
     private final InputReader reader;
     private final PrintWriter writer;
+    private final ShellStyle style;
 
+    /** Without colours and without blank lines, as in a script. */
     public ConsoleQuestions(final InputReader reader, final PrintWriter writer) {
+        this(reader, writer, ShellStyle.plain());
+    }
+
+    /** In the style of the session. */
+    public ConsoleQuestions(final InputReader reader, final PrintWriter writer, final ShellStyle style) {
         this.reader = Objects.requireNonNull(reader, "reader");
         this.writer = Objects.requireNonNull(writer, "writer");
+        this.style = Objects.requireNonNull(style, "style");
     }
 
     @Override
     public String ask(final String question, final Optional<String> proposed) {
-        String prompt = promptOf(question, proposed);
+        String prompt = title(question) + proposed.map(this::shownDefault).orElse("") + ": ";
+        startQuestion();
         while (true) {
             String answer = read(prompt);
             if (answer == null) {
@@ -73,7 +89,7 @@ public final class ConsoleQuestions implements Questions {
             if (proposed.isPresent()) {
                 return proposed.get();
             }
-            this.writer.println("  An answer is required.");
+            askAgain("An answer is required.");
         }
     }
 
@@ -84,14 +100,14 @@ public final class ConsoleQuestions implements Questions {
             try {
                 return TemplatedValue.of(answer);
             } catch (InvalidTemplatedValueException e) {
-                this.writer.println("  " + e.getMessage());
+                askAgain(e.getMessage());
             }
         }
     }
 
     @Override
     public Optional<TemplatedValue> askOptionalValue(final String question, final Optional<TemplatedValue> proposed) {
-        String prompt = optionalPromptOf(question, proposed.map(TemplatedValue::raw), "it");
+        String prompt = optionalQuestion(question, proposed.map(TemplatedValue::raw));
         while (true) {
             String answer = read(prompt);
             if (answer == null || answer.isEmpty()) {
@@ -103,7 +119,7 @@ public final class ConsoleQuestions implements Questions {
             try {
                 return Optional.of(TemplatedValue.of(answer));
             } catch (InvalidTemplatedValueException e) {
-                this.writer.println("  " + e.getMessage());
+                askAgain(e.getMessage());
             }
         }
     }
@@ -111,7 +127,7 @@ public final class ConsoleQuestions implements Questions {
     @Override
     public List<TemplatedValue> askValues(final String question, final List<TemplatedValue> proposed) {
         String shown = proposed.stream().map(TemplatedValue::raw).collect(Collectors.joining(", "));
-        String prompt = optionalPromptOf(question, proposed.isEmpty() ? Optional.empty() : Optional.of(shown), "them");
+        String prompt = optionalQuestion(question, proposed.isEmpty() ? Optional.empty() : Optional.of(shown));
         while (true) {
             String answer = read(prompt);
             if (answer == null || answer.isEmpty()) {
@@ -127,7 +143,7 @@ public final class ConsoleQuestions implements Questions {
                         .map(TemplatedValue::of)
                         .toList();
             } catch (InvalidTemplatedValueException e) {
-                this.writer.println("  " + e.getMessage());
+                askAgain(e.getMessage());
             }
         }
     }
@@ -145,14 +161,16 @@ public final class ConsoleQuestions implements Questions {
                     break;
                 }
             }
+            startQuestion();
             return choices.get(selecting.selectOne(question, optionsOf(choices), start))
                     .value();
         }
-        this.writer.println("? " + question);
+        startQuestion();
+        this.writer.println(title(question));
         for (int i = 0; i < choices.size(); i++) {
             Choice<T> choice = choices.get(i);
-            String marker = proposed.filter(choice.value()::equals).isPresent() ? " (current)" : "";
-            this.writer.println("  " + (i + 1) + ". " + choice.label() + " — " + choice.explanation() + marker);
+            boolean current = proposed.filter(choice.value()::equals).isPresent();
+            this.writer.println(numbered(i + 1, choice, current));
         }
         this.writer.flush();
         while (true) {
@@ -167,7 +185,7 @@ public final class ConsoleQuestions implements Questions {
             if (number.isPresent()) {
                 return choices.get(number.get() - 1).value();
             }
-            this.writer.println("  Answer with a number from 1 to " + choices.size() + ".");
+            askAgain("Answer with a number from 1 to " + choices.size() + ".");
         }
     }
 
@@ -183,6 +201,7 @@ public final class ConsoleQuestions implements Questions {
                     checked.add(i);
                 }
             }
+            startQuestion();
             Set<Integer> chosen = selecting.selectMany(question, optionsOf(choices), checked);
             List<T> values = new ArrayList<>();
             for (int i = 0; i < choices.size(); i++) {
@@ -192,7 +211,8 @@ public final class ConsoleQuestions implements Questions {
             }
             return values;
         }
-        this.writer.println("? " + question);
+        startQuestion();
+        this.writer.println(title(question));
         List<Integer> proposedNumbers = new ArrayList<>();
         for (int i = 0; i < choices.size(); i++) {
             Choice<T> choice = choices.get(i);
@@ -200,16 +220,11 @@ public final class ConsoleQuestions implements Questions {
             if (current) {
                 proposedNumbers.add(i + 1);
             }
-            this.writer.println("  " + (i + 1) + ". " + choice.label() + " — " + choice.explanation()
-                    + (current ? " (current)" : ""));
+            this.writer.println(numbered(i + 1, choice, current));
         }
-        this.writer.flush();
         String shown = proposedNumbers.stream().map(String::valueOf).collect(Collectors.joining(", "));
-        String prompt = "  Numbers"
-                + (proposedNumbers.isEmpty()
-                        ? " (Enter for none)"
-                        : " [" + shown + "] (Enter keeps them, " + NONE + " for none)")
-                + ": ";
+        this.writer.println("  Numbers" + (proposedNumbers.isEmpty() ? "" : shownDefault(shown)));
+        String prompt = help(!proposedNumbers.isEmpty());
         while (true) {
             String answer = read(prompt);
             if (answer == null || answer.isEmpty()) {
@@ -228,13 +243,14 @@ public final class ConsoleQuestions implements Questions {
                 }
                 return chosen;
             }
-            this.writer.println("  Answer with numbers from 1 to " + choices.size() + ", separated by commas.");
+            askAgain("Answer with numbers from 1 to " + choices.size() + ", separated by commas.");
         }
     }
 
     @Override
     public String askSecret(final String question) {
-        String prompt = "? " + question + ": ";
+        String prompt = title(question) + ": ";
+        startQuestion();
         while (true) {
             String answer = readSecret(prompt);
             if (answer == null) {
@@ -243,13 +259,14 @@ public final class ConsoleQuestions implements Questions {
             if (!answer.isEmpty()) {
                 return answer;
             }
-            this.writer.println("  An answer is required.");
+            askAgain("An answer is required.");
         }
     }
 
     @Override
     public boolean confirm(final String question, final boolean byDefault) {
-        String prompt = "? " + question + (byDefault ? " [Y/n]" : " [y/N]") + ": ";
+        String prompt = title(question) + (byDefault ? " [Y/n]" : " [y/N]") + ": ";
+        startQuestion();
         while (true) {
             String answer = read(prompt);
             if (answer == null) {
@@ -265,7 +282,7 @@ public final class ConsoleQuestions implements Questions {
             if (NO.contains(answer)) {
                 return false;
             }
-            this.writer.println("  Answer yes or no.");
+            askAgain("Answer yes or no.");
         }
     }
 
@@ -275,15 +292,52 @@ public final class ConsoleQuestions implements Questions {
         this.writer.flush();
     }
 
-    private static String promptOf(final String question, final Optional<String> proposed) {
-        return "? " + question + proposed.map(value -> " [" + value + "]").orElse("") + ": ";
+    /** A blank line before the question, in an airy style only. */
+    private void startQuestion() {
+        if (this.style.airy()) {
+            this.writer.println();
+            this.writer.flush();
+        }
     }
 
-    /** The prompt of an optional answer: it says how to keep the proposal and how to give nothing. */
-    private static String optionalPromptOf(final String question, final Optional<String> proposed, final String keeps) {
-        String hint =
-                proposed.isPresent() ? " (Enter keeps " + keeps + ", " + NONE + " for none)" : " (Enter for none)";
-        return "? " + question + proposed.map(value -> " [" + value + "]").orElse("") + hint + ": ";
+    /** The question, in bold: {@code ? <question>}. */
+    private String title(final String question) {
+        return this.style.paint(Tone.TITLE, "? " + question);
+    }
+
+    /** The proposal, in grey: {@code  (default: <value>)}. */
+    private String shownDefault(final String value) {
+        return " " + this.style.paint(Tone.MUTED, "(default: " + value + ")");
+    }
+
+    /** A numbered choice: its label, then its explanation in grey. */
+    private String numbered(final int number, final Choice<?> choice, final boolean current) {
+        return "  " + number + ". " + choice.label() + " "
+                + this.style.paint(Tone.MUTED, "— " + choice.explanation() + (current ? " (current)" : ""));
+    }
+
+    /**
+     * Writes the question of an optional answer and its help line, after a blank line in an airy style; returns the
+     * prompt of the answer.
+     */
+    private String optionalQuestion(final String question, final Optional<String> proposed) {
+        startQuestion();
+        this.writer.println(title(question) + proposed.map(this::shownDefault).orElse(""));
+        return help(proposed.isPresent());
+    }
+
+    /**
+     * Writes the grey help line of an optional answer, which says how to keep the default and how to give nothing;
+     * returns the prompt of the answer, on the next line.
+     */
+    private String help(final boolean withDefault) {
+        this.writer.println("  " + this.style.paint(Tone.MUTED, withDefault ? KEEP_OR_NONE : NOTHING));
+        return "  " + this.style.pointer() + " ";
+    }
+
+    /** Why the answer is asked again, in yellow after the warning symbol. */
+    private void askAgain(final String reason) {
+        this.writer.println("  " + this.style.paint(Tone.WARNING, this.style.warn() + " " + reason));
     }
 
     /**
@@ -301,8 +355,8 @@ public final class ConsoleQuestions implements Questions {
             if (!selecting) {
                 // written here, as plain text: the reader is given no prompt, which it would write once more
                 this.writer.print(prompt);
-                this.writer.flush();
             }
+            this.writer.flush();
             try {
                 // a selecting reader writes the prompt and escapes it; the others have none to take for a format
                 return asText(this.reader.readPassword(selecting ? prompt : ""));
@@ -349,8 +403,9 @@ public final class ConsoleQuestions implements Questions {
         if (!selecting) {
             // written here: the reader is given no prompt, which it would write once more
             this.writer.print(prompt);
-            this.writer.flush();
         }
+        // the lines of the question are on the screen before the reader writes anything
+        this.writer.flush();
         String answer;
         try {
             answer = this.reader.readInput(selecting ? prompt : "");

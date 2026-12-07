@@ -94,7 +94,7 @@ public class RoleCommands {
                             defaultValue = "false")
                     final boolean declareType) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         RoleAnswers answers = new RoleAnswers(value(client), value(name), value(description), declareType);
         Set<String> before = roleKeys(folder);
         SaveResult result = this.createRole.create(folder, answers, questions, this.declarationWarning.of(questions));
@@ -122,7 +122,7 @@ public class RoleCommands {
             throw new RoleRenamedException();
         }
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         RoleAnswers answers = new RoleAnswers(Optional.empty(), Optional.empty(), value(description), false);
         SaveResult result = this.editRole.edit(folder, roleName, given(client), answers, questions);
         return String.join(System.lineSeparator(), SaveResultLines.of(folder, "Role '" + roleName + "'", result));

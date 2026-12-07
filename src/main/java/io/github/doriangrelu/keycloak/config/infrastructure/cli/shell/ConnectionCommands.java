@@ -57,7 +57,8 @@ public class ConnectionCommands {
     public String connect(
             final CommandContext context,
             @Argument(index = 0, description = "the name of the target") final String target) {
-        return connect(target, new ConsoleQuestions(context.inputReader(), context.outputWriter()));
+        return connect(
+                target, new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style()));
     }
 
     /**

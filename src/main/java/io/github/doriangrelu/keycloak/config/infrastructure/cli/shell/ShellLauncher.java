@@ -183,7 +183,8 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
         InputReader reader = readerOf(interactive);
         PrintWriter writer = writerOf(interactive);
         try {
-            writer.println(this.connections.connect(target.get(), new ConsoleQuestions(reader, writer)));
+            writer.println(
+                    this.connections.connect(target.get(), new ConsoleQuestions(reader, writer, this.session.style())));
             writer.flush();
         } catch (ApplicationException | CommandCancelledException e) {
             writer.println(e.getMessage());

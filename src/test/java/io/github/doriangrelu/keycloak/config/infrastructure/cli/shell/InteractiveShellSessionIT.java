@@ -182,7 +182,8 @@ class InteractiveShellSessionIT {
                         context.getBean(CommandParser.class),
                         context.getBean(CommandRegistry.class)),
                 new PrintWriter(this.printed, true),
-                context.getBean(ConnectionCommands.class));
+                context.getBean(ConnectionCommands.class),
+                this.environment::get);
         launcher.run(new DefaultApplicationArguments());
         return launcher.getExitCode();
     }
@@ -343,6 +344,39 @@ class InteractiveShellSessionIT {
                     .contains("refused the login to target 'local'")
                     .doesNotContain(PASSWORD);
             assertThat(this.printed.toString()).doesNotContain("refused the login");
+        });
+    }
+
+    @Test
+    void aFailedCommandOfATerminalSessionIsAnErrorInRedWithoutTheWordsOfSpringShell() {
+        this.environment.put("KCC_LOCAL_PASSWORD", PASSWORD);
+        this.tokenStatus = 401;
+        ByteArrayOutputStream screen = new ByteArrayOutputStream();
+
+        shellContexts().run(context -> {
+            interactiveOn(context, () -> xterm(screen, "kcc> ", "connect local\r"), null);
+
+            assertThat(screen.toString(StandardCharsets.UTF_8))
+                    .contains("\u001b[31m\u2716 Keycloak at " + this.keycloak.url())
+                    .contains("refused the login to target 'local'")
+                    .doesNotContain("Unable to run command")
+                    .doesNotContain(PASSWORD);
+        });
+    }
+
+    @Test
+    void withNoColorAFailedCommandOfATerminalSessionHasNoColour() {
+        this.environment.put("KCC_LOCAL_PASSWORD", PASSWORD);
+        this.environment.put("NO_COLOR", "1");
+        this.tokenStatus = 401;
+        ByteArrayOutputStream screen = new ByteArrayOutputStream();
+
+        shellContexts().run(context -> {
+            interactiveOn(context, () -> xterm(screen, "kcc> ", "connect local\r"), null);
+
+            String shown = screen.toString(StandardCharsets.UTF_8);
+            assertThat(shown).contains("\u2716 Keycloak at " + this.keycloak.url());
+            assertThat(shown).doesNotContainPattern("\u001b\\[[0-9;]*m");
         });
     }
 }

@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -32,6 +33,7 @@ import org.jline.terminal.Attributes;
 import org.jline.terminal.Size;
 import org.jline.terminal.Terminal;
 import org.jline.utils.AttributedString;
+import org.jline.utils.AttributedStringBuilder;
 import org.jline.utils.Display;
 import org.jline.utils.InfoCmp.Capability;
 
@@ -39,16 +41,26 @@ import org.jline.utils.InfoCmp.Capability;
  * Chooses in a list with the arrow keys on a JLine terminal (US-011-02): one answer with Enter, several with Space
  * and Enter. A list of more than {@value #WINDOW} options shows {@value #WINDOW} lines at a time and is filtered by
  * typing. Ctrl+C, Ctrl+D, Escape twice or the end of the input abandon the command: the list reads Ctrl+C as a key,
- * not as a signal, and gives the terminal back as it was.
+ * not as a signal, and gives the terminal back as it was, without colour. The list is drawn with JLine styles, so that
+ * the width of a label is that of its visible text.
  */
 final class TerminalSelector {
 
     private static final int WINDOW = 8;
 
-    private final Terminal terminal;
+    private static final String RESET = "\u001b[0m";
 
+    private final Terminal terminal;
+    private final ShellStyle style;
+
+    /** Without colours. */
     TerminalSelector(Terminal terminal) {
+        this(terminal, ShellStyle.plain());
+    }
+
+    TerminalSelector(Terminal terminal, ShellStyle style) {
         this.terminal = terminal;
+        this.style = Objects.requireNonNull(style, "style");
     }
 
     /** Returns the index of the chosen option; a {@code start} outside the list means the first option. */
@@ -140,6 +152,10 @@ final class TerminalSelector {
         } finally {
             terminal.puts(Capability.cursor_visible);
             terminal.setAttributes(saved);
+            if (this.style.colours()) {
+                // whatever stopped the list, the next line is written without its colours
+                terminal.writer().print(RESET);
+            }
             terminal.writer().println();
             terminal.flush();
         }
@@ -156,7 +172,11 @@ final class TerminalSelector {
         return shown;
     }
 
-    private static List<AttributedString> view(
+    /**
+     * The lines of the list: the question in bold, the highlighted option in bold cyan, {@code [x]} in green, the
+     * explanations and the help in grey. The labels are padded on their own length, the styles taking no column.
+     */
+    private List<AttributedString> view(
             String question,
             List<SelectorOption> options,
             List<Integer> shown,
@@ -167,33 +187,62 @@ final class TerminalSelector {
             CharSequence filter,
             int labelWidth) {
         List<AttributedString> lines = new ArrayList<>();
-        lines.add(new AttributedString("? " + question + (filter.isEmpty() ? "" : "  filter: " + filter)));
+        lines.add(new AttributedStringBuilder()
+                .styled(this.style.attributes(Tone.TITLE), "? " + question)
+                .append(filter.isEmpty() ? "" : "  filter: " + filter)
+                .toAttributedString());
         int from = Math.max(0, Math.min(position - WINDOW / 2, shown.size() - WINDOW));
         for (int k = from; k < Math.min(shown.size(), from + WINDOW); k++) {
             int index = shown.get(k);
             SelectorOption option = options.get(index);
-            String line = (k == position ? "  ❯ " : "    ")
-                    + (many ? (checked.contains(index) ? "[x] " : "[ ] ") : "")
-                    + option.label()
-                    + " ".repeat(Math.max(0, labelWidth - option.label().length()))
-                    + "  "
-                    + option.explanation();
-            lines.add(new AttributedString(line));
+            boolean current = k == position;
+            AttributedStringBuilder line = new AttributedStringBuilder().append("  ");
+            if (current) {
+                line.styled(this.style.attributes(Tone.NAME), this.style.pointer() + " ");
+            } else {
+                line.append(" ".repeat(this.style.pointer().length() + 1));
+            }
+            if (many) {
+                if (checked.contains(index)) {
+                    line.styled(this.style.attributes(Tone.SUCCESS), "[x]").append(" ");
+                } else {
+                    line.append("[ ] ");
+                }
+            }
+            if (current) {
+                line.styled(this.style.attributes(Tone.NAME), option.label());
+            } else {
+                line.append(option.label());
+            }
+            line.append(" ".repeat(Math.max(0, labelWidth - option.label().length())))
+                    .append("  ")
+                    .styled(this.style.attributes(Tone.MUTED), option.explanation());
+            lines.add(line.toAttributedString());
         }
         if (shown.isEmpty()) {
             lines.add(new AttributedString("    (no match)"));
         }
-        String help = many ? "  ↑↓ move · Space check · Enter confirm" : "  ↑↓ choose · Enter confirm";
-        lines.add(new AttributedString(filterable ? help + " · type to filter" : help));
+        String help = many ? "↑↓ move · Space check · Enter confirm" : "↑↓ choose · Enter confirm";
+        lines.add(new AttributedStringBuilder()
+                .append("  ")
+                .styled(this.style.attributes(Tone.MUTED), filterable ? help + " · type to filter" : help)
+                .toAttributedString());
         return lines;
     }
 
-    private static String summary(String question, List<SelectorOption> options, Set<Integer> answer, boolean many) {
+    /** The answer where the question was: {@code ? <question>: <labels>}, the labels in bold cyan. */
+    private String summary(String question, List<SelectorOption> options, Set<Integer> answer, boolean many) {
+        AttributedStringBuilder summary =
+                new AttributedStringBuilder().styled(this.style.attributes(Tone.TITLE), "? " + question + ":");
+        summary.append(" ");
         if (many && answer.isEmpty()) {
-            return "? " + question + ": none";
+            summary.append("none");
+        } else {
+            summary.styled(
+                    this.style.attributes(Tone.NAME),
+                    answer.stream().map(i -> options.get(i).label()).collect(Collectors.joining(", ")));
         }
-        return "? " + question + ": "
-                + answer.stream().map(i -> options.get(i).label()).collect(Collectors.joining(", "));
+        return summary.toAttributedString().toAnsi(this.terminal);
     }
 
     private KeyMap<String> keys() {

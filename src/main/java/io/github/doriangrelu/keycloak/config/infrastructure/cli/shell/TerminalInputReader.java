@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.jline.reader.EndOfFileException;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
@@ -39,10 +40,23 @@ final class TerminalInputReader implements SelectingReader {
     private static final char NO_ECHO = '\0';
 
     private final Terminal terminal;
+    private final Supplier<ShellStyle> style;
+    private final TerminalOutput output;
     private final LineReader lineReader;
 
+    /** Without colours. */
     TerminalInputReader(Terminal terminal) {
+        this(terminal, ShellStyle::plain, new TerminalOutput(terminal));
+    }
+
+    /**
+     * @param style the style of the session, read at each list: it is chosen once the session has started
+     * @param output what the session writes on the terminal, told when an answer ends a line
+     */
+    TerminalInputReader(Terminal terminal, Supplier<ShellStyle> style, TerminalOutput output) {
         this.terminal = Objects.requireNonNull(terminal, "terminal");
+        this.style = Objects.requireNonNull(style, "style");
+        this.output = Objects.requireNonNull(output, "output");
         this.lineReader = LineReaderBuilder.builder()
                 .terminal(terminal)
                 .variable(LineReader.DISABLE_HISTORY, true)
@@ -65,19 +79,31 @@ final class TerminalInputReader implements SelectingReader {
 
     @Override
     public int selectOne(String question, List<SelectorOption> options, int start) {
-        return new TerminalSelector(this.terminal).selectOne(question, options, start);
+        try {
+            return new TerminalSelector(this.terminal, this.style.get()).selectOne(question, options, start);
+        } finally {
+            this.output.lineTyped();
+        }
     }
 
     @Override
     public Set<Integer> selectMany(String question, List<SelectorOption> options, Set<Integer> checked) {
-        return new TerminalSelector(this.terminal).selectMany(question, options, checked);
+        try {
+            return new TerminalSelector(this.terminal, this.style.get()).selectMany(question, options, checked);
+        } finally {
+            this.output.lineTyped();
+        }
     }
 
     private String read(String prompt, Character mask) {
+        // what the session wrote before goes on the screen before the prompt
+        this.output.flush();
         try {
             return this.lineReader.readLine(literal(prompt), mask);
         } catch (UserInterruptException | EndOfFileException e) {
             throw new CommandCancelledException();
+        } finally {
+            this.output.lineTyped();
         }
     }
 

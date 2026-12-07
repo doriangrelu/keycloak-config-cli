@@ -22,7 +22,10 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import java.util.Objects;
 
-/** The prompt: {@code kcc}, then {@code :<folder>} of the opened realm and {@code @<target>} of the connection. */
+/**
+ * The prompt: {@code kcc}, then {@code :<folder>} of the opened realm and {@code @<target>} of the connection, in the
+ * style of the session (the folder in cyan, the target in magenta, when it has colours).
+ */
 public final class ShellPrompt {
 
     private final ShellSession session;
@@ -31,14 +34,24 @@ public final class ShellPrompt {
         this.session = Objects.requireNonNull(session, "session");
     }
 
-    /** The prompt, such as {@code kcc:shop@dev>}. */
+    /** The prompt, such as {@code kcc:shop@dev>}; each coloured part ends with a reset. */
     public String text() {
+        ShellStyle style = style();
         return "kcc"
-                + this.session.openedRealm().map(folder -> ":" + folder).orElse("")
+                + this.session
+                        .openedRealm()
+                        .map(folder -> ":" + style.paint(Tone.REALM, folder))
+                        .orElse("")
                 + this.session
                         .connection()
-                        .map(connection -> "@" + connection.target().name())
+                        .map(connection -> style.paint(
+                                Tone.TARGET, "@" + connection.target().name()))
                         .orElse("")
                 + ">";
+    }
+
+    /** The style of the session, which the prompt is written in, read at each use: it is chosen at launch. */
+    ShellStyle style() {
+        return this.session.style();
     }
 }

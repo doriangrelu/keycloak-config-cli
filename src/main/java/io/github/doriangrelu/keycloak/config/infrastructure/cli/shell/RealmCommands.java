@@ -92,7 +92,7 @@ public class RealmCommands {
             @Option(longName = "format", description = "yaml or json", required = false) final String formatOption) {
         // A root that takes no new realm folder is refused before the first question
         this.createRealm.checkRoot();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         Optional<DefinitionFormat> format = given(formatOption).map(RealmCommands::formatOf);
         String folder = folderOf(folderOption, questions, context.outputWriter());
         TemplatedValue realm = given(realmOption)
@@ -179,8 +179,9 @@ public class RealmCommands {
         PrintWriter writer = context.outputWriter();
         describe(plan).forEach(writer::println);
         writer.flush();
-        boolean confirmed =
-                apply || new ConsoleQuestions(context.inputReader(), writer).confirm("Apply these moves?", false);
+        boolean confirmed = apply
+                || new ConsoleQuestions(context.inputReader(), writer, this.session.style())
+                        .confirm("Apply these moves?", false);
         if (!confirmed) {
             return "Nothing written: run again with --apply";
         }

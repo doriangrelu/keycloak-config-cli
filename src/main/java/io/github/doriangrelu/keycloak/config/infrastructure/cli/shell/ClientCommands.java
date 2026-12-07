@@ -110,7 +110,7 @@ public class ClientCommands {
                             defaultValue = "false")
                     final boolean declareType) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         ClientAnswers answers = new ClientAnswers(
                 value(id),
                 value(name),
@@ -156,7 +156,7 @@ public class ClientCommands {
                             required = false)
                     final String secret) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         ClientAnswers answers = new ClientAnswers(
                 Optional.empty(),
                 value(name),
