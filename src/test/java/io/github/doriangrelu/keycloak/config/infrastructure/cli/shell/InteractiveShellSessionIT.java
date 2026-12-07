@@ -32,6 +32,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.CommandLineConfiguration;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
 import io.github.doriangrelu.keycloak.config.test.util.StubKeycloak;
+import java.io.ByteArrayOutputStream;
 import java.io.Console;
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,7 +49,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import org.jline.terminal.impl.DumbTerminal;
+import org.jline.terminal.impl.ExternalTerminal;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -141,6 +144,15 @@ class InteractiveShellSessionIT {
 
     /** Launches an interactive session that types these lines, then ends (end of input); the exit code. */
     private int interactive(final ApplicationContext context, final String target, final String... lines) {
+        return interactiveOn(context, InteractiveShellSessionIT::noTerminal, target, lines);
+    }
+
+    /** As above, on the terminal the supplier opens. */
+    private int interactiveOn(
+            final ApplicationContext context,
+            final Supplier<ShellTerminal> terminals,
+            final String target,
+            final String... lines) {
         Deque<String> typed = new ArrayDeque<>(List.of(lines));
         when(this.console.readLine(anyString(), any(Object[].class))).thenAnswer(call -> typed.poll());
         ShellSession session = context.getBean(ShellSession.class);
@@ -158,7 +170,7 @@ class InteractiveShellSessionIT {
                 context.getBean(CommandParser.class),
                 context.getBean(CommandRegistry.class),
                 new InteractiveRunners(
-                        InteractiveShellSessionIT::noTerminal,
+                        terminals,
                         beans.getBeanProvider(ShellRunner.class),
                         new ShellPrompt(session),
                         context.getBean(CommandParser.class),
@@ -252,6 +264,49 @@ class InteractiveShellSessionIT {
                     .contains("Error while parsing command: Unbalanced quote (') in input: realm dry-run --var"
                             + " shopSecret=***")
                     .doesNotContain("s3cr3t-marker");
+        });
+    }
+
+    /** A real terminal with nothing typed: the session ends at once. Built directly, without probing providers. */
+    private ShellTerminal xterm(final ByteArrayOutputStream screen) {
+        try {
+            return ShellTerminal.of(new ExternalTerminal(
+                    "test", "xterm-256color", InputStream.nullInputStream(), screen, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Test
+    void theConnectionAtStartOfATerminalSessionIsWrittenOnTheTerminal() {
+        this.environment.put("KCC_LOCAL_PASSWORD", PASSWORD);
+        ByteArrayOutputStream screen = new ByteArrayOutputStream();
+
+        shellContexts().run(context -> {
+            int exitCode = interactiveOn(context, () -> xterm(screen), "local");
+
+            assertThat(exitCode).isZero();
+            assertThat(screen.toString(StandardCharsets.UTF_8))
+                    .contains("Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
+                    .doesNotContain(PASSWORD);
+            assertThat(this.printed.toString()).doesNotContain("Connected to local");
+        });
+    }
+
+    @Test
+    void aFailedConnectionAtStartOfATerminalSessionIsWrittenOnTheTerminal() {
+        this.environment.put("KCC_LOCAL_PASSWORD", PASSWORD);
+        this.tokenStatus = 401;
+        ByteArrayOutputStream screen = new ByteArrayOutputStream();
+
+        shellContexts().run(context -> {
+            int exitCode = interactiveOn(context, () -> xterm(screen), "local");
+
+            assertThat(exitCode).isEqualTo(4);
+            assertThat(screen.toString(StandardCharsets.UTF_8))
+                    .contains("refused the login to target 'local'")
+                    .doesNotContain(PASSWORD);
+            assertThat(this.printed.toString()).doesNotContain("refused the login");
         });
     }
 }

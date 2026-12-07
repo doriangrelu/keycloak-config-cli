@@ -153,14 +153,23 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
             return;
         }
         InputReader reader = readerOf(interactive);
+        PrintWriter writer = writerOf(interactive);
         try {
-            this.output.println(this.connections.connect(target.get(), new ConsoleQuestions(reader, this.output)));
-            this.output.flush();
+            writer.println(this.connections.connect(target.get(), new ConsoleQuestions(reader, writer)));
+            writer.flush();
         } catch (ApplicationException e) {
-            this.output.println(e.getMessage());
-            this.output.flush();
+            writer.println(e.getMessage());
+            writer.flush();
             throw e;
         }
+    }
+
+    /**
+     * Where the start of the session writes: on the JLine terminal of a terminal session, so that JLine knows what is
+     * on the screen; otherwise on the output of the shell.
+     */
+    private PrintWriter writerOf(final ShellRunner interactive) {
+        return interactive instanceof TerminalShellRunner terminal ? terminal.getWriter() : this.output;
     }
 
     /**
