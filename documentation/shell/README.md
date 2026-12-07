@@ -357,8 +357,11 @@ In a terminal (Windows Terminal, Git Bash, a Linux or macOS terminal), the shell
 | Space | Check or uncheck an option, in a question that accepts several |
 | Letters | Filter a list of more than 8 options; Backspace removes a letter |
 | Enter | Confirm the choice |
-| Ctrl+C | Abandon the command being answered (`Command cancelled.`); at the prompt, clear the line |
-| Ctrl+D | At the prompt, quit the shell; in a question, abandon the command |
+| Escape, twice | In a list, abandon the command (`Command cancelled.`) |
+| Ctrl+C | In a question or a list, abandon the command (`Command cancelled.`), the shell goes on; at the prompt, clear the line |
+| Ctrl+D | At the prompt, quit the shell; in a list or in a question not yet answered, abandon the command |
+
+At start, abandoning the secret of `shell.target` with Ctrl+C or Ctrl+D ends the launch with exit code `2`, as when no secret can be read.
 
 The commands typed at the prompt are kept in a history for the session, in memory only: Up and Down at the prompt bring them back, and nothing typed in answer to a question is ever kept. Accented and other non-ASCII characters can be typed and are written in the encoding of the terminal.
 
