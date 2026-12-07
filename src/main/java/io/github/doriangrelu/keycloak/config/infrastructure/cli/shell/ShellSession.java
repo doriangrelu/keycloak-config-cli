@@ -137,7 +137,7 @@ public final class ShellSession {
         } catch (RuntimeException failure) {
             String name = previous.target().name();
             logger.warn("The connection to {} could not be closed", name, failure);
-            return Optional.of("Warning: the previous connection to " + name + " could not be closed cleanly");
+            return Optional.of("The previous connection to " + name + " could not be closed cleanly");
         }
         return Optional.empty();
     }

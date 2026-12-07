@@ -166,9 +166,7 @@ class ConnectionCommandsTest {
         assertThat(result)
                 .contains(this.session
                         .style()
-                        .paint(
-                                Tone.WARNING,
-                                "⚠ Warning: the previous connection to local could not be closed cleanly"));
+                        .paint(Tone.WARNING, "⚠ The previous connection to local could not be closed cleanly"));
     }
 
     @Test
@@ -252,7 +250,7 @@ class ConnectionCommandsTest {
 
         assertThat(result)
                 .startsWith("✔ Connected to dev-eu (http://dev-eu:8080, Keycloak 26.5.3)")
-                .contains("⚠ Warning")
+                .contains("⚠ The previous connection to local could not be closed cleanly")
                 .contains("local");
         assertThat(this.session.connection()).map(c -> c.target().name()).contains("dev-eu");
     }

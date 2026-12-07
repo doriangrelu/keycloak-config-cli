@@ -274,11 +274,11 @@ public class RealmCommands {
         return lines.toString();
     }
 
-    /** The non-conformities of the elements, in the order of the files, then the ones of the realm. */
     private static String warning(final ShellStyle style, final String text) {
         return style.paint(Tone.WARNING, style.warn() + " " + text);
     }
 
+    /** The non-conformities of the elements, in the order of the files, then the ones of the realm. */
     private static List<String> findings(final ShellStyle style, final RealmDefinition realm, final RealmCheck check) {
         Map<Origin, String> identifiers = new LinkedHashMap<>();
         realm.clients()
