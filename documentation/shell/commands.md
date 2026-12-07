@@ -2,7 +2,7 @@
 
 Every command is interactive by default: it asks what its options do not give, with numbered choices that explain themselves. The same options make a command usable in [script mode](README.md#script-mode). In a script, a question without an answer takes its proposal, and fails with exit code `2` (`No answer to "...": give it as an option of the command`) when it has none.
 
-Prompts follow the same conventions everywhere: Enter keeps the proposal shown in square brackets, `-` gives no value to an optional answer or a list, and values or numbers are separated by commas. A yes or no question accepts `y` or `yes`, `n` or `no`; the capital letter of `[Y/n]` or `[y/N]` is the default.
+Prompts follow the same conventions everywhere: Enter keeps the proposal shown in square brackets, `-` gives no value to an optional answer or a list, and values or numbers are separated by commas. In a terminal, a numbered list is chosen with the arrow keys instead (see [Keyboard](README.md#keyboard)); the numbers shown in the examples below are what a script or a pipe sees. A yes or no question accepts `y` or `yes`, `n` or `no`; the capital letter of `[Y/n]` or `[y/N]` is the default.
 
 After an element is written, the shell says where, then what the rules did:
 

@@ -343,9 +343,28 @@ Answering a question:
 - type the answer and press Enter;
 - an answer in square brackets, such as `[shop]`, is the proposal: press Enter to take it;
 - for an optional answer, Enter keeps the proposal, or gives nothing when there is none, and `-` gives nothing;
-- in a numbered list, answer with the number (several numbers separated by commas when the question allows it).
+- in a numbered list, answer with the number (several numbers separated by commas when the question allows it); in a terminal, the list is chosen with the arrow keys instead, see [Keyboard](#keyboard).
 
 Every text answer accepts a value, a Mustache placeholder (`{{appUrl}}`) or a mix (`{{env}}-shop`). See [Files](files.md).
+
+## Keyboard
+
+In a terminal (Windows Terminal, Git Bash, a Linux or macOS terminal), the shell reads the keyboard itself and a choice is made with the arrow keys instead of a number:
+
+| Key | Effect |
+|-----|--------|
+| Up, Down | Move in the list |
+| Space | Check or uncheck an option, in a question that accepts several |
+| Letters | Filter a list of more than 8 options; Backspace removes a letter |
+| Enter | Confirm the choice |
+| Ctrl+C | Abandon the command being answered (`Command cancelled.`); at the prompt, clear the line |
+| Ctrl+D | At the prompt, quit the shell; in a question, abandon the command |
+
+The commands typed at the prompt are kept in a history for the session, in memory only: Up and Down at the prompt bring them back, and nothing typed in answer to a question is ever kept. Accented and other non-ASCII characters can be typed and are written as UTF-8.
+
+Git Bash runs the shell directly, without `winpty`: `java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=<folder>`.
+
+Without a terminal (input piped from another command or read from a file, as in [script mode](#script-mode)), nothing changes: a choice is a numbered list, answered with the number.
 
 ## Script mode
 

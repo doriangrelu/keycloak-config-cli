@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Shell: in a terminal, a choice is made with the arrow keys (Space checks an option when several are allowed, typing filters a list of more than 8 options, Enter confirms), and Ctrl+C abandons the command being answered (`Command cancelled.`) while Ctrl+D at the prompt quits. Without a terminal (pipe, script) the numbered choices are unchanged. See [Keyboard](documentation/shell/README.md#keyboard).
+
+### Fixed
+
+- Shell: a question writes its prompt once instead of twice, and a secret that cannot be hidden warns once, then asks once.
+- Shell: non-ASCII characters (accents, dashes, check marks) are written as UTF-8 and no longer garbled.
+
 ## [7.0.0-rc.4] - 2026-12-04
 
 Fourth release candidate of 7.0.0: the shell recognises realm folders on its own (one folder per realm, or a root that is the folder of a single realm), and each release holds the checksum and the provenance attestation of the JAR.
