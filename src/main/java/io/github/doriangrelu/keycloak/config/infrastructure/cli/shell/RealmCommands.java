@@ -174,7 +174,10 @@ public class RealmCommands {
         String folder = this.session.requireOpenedRealm();
         ReorganizationPlan plan = this.reorganizeRealm.plan(folder);
         if (plan.isEmpty()) {
-            return "Nothing to move";
+            List<String> lines = new ArrayList<>();
+            lines.add("Nothing to move");
+            lines.addAll(kept(plan));
+            return String.join(System.lineSeparator(), lines);
         }
         PrintWriter writer = context.outputWriter();
         describe(plan).forEach(writer::println);
@@ -187,6 +190,13 @@ public class RealmCommands {
         List<String> written = this.reorganizeRealm.apply(folder, plan);
         return "Realm '%s' reorganized: %d files written, %d removed"
                 .formatted(folder, written.size(), plan.removals().size());
+    }
+
+    /** The files of an environment, which the reorganization leaves where they are. */
+    private static List<String> kept(final ReorganizationPlan plan) {
+        return plan.kept().stream()
+                .map(file -> "Kept for its environment: %s".formatted(file))
+                .toList();
     }
 
     private static List<String> describe(final ReorganizationPlan plan) {
@@ -202,6 +212,7 @@ public class RealmCommands {
         for (String removal : plan.removals()) {
             lines.add("  %s removed".formatted(removal));
         }
+        lines.addAll(kept(plan));
         lines.add("Comments around moved elements may be lost. Commit your files first, then run a dry run after.");
         return lines;
     }
