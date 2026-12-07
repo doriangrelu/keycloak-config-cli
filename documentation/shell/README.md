@@ -384,7 +384,7 @@ In an interactive session on a terminal, the shell colours its output and leaves
 | Titles (the question, `Realm 'x': n change(s)`, sections) | Bold |
 | Help, explanations, defaults, file and line, `Not compared` | Grey |
 
-The symbols are `✔`, `⚠`, `✖` and `❯` when the output is UTF-8, and `OK`, `!`, `X` and `>` when it is not (a console in a legacy code page), so a message is never written with `?` or damaged characters.
+The symbols are `✔`, `⚠`, `✖` and `❯` in an interactive session (JLine writes Unicode, also to a Windows console). The output of the launcher (scripts, `shell.command`, start-up messages) that is not UTF-8 (a console in a legacy code page) gets `OK`, `!`, `X` and `>` instead, so a message is never written with `?` or damaged characters.
 
 Colours are off, with the same text, symbols and exit codes:
 
@@ -394,12 +394,12 @@ Colours are off, with the same text, symbols and exit codes:
 
 The command-line import and normalization never write colours either.
 
-An error shows `✖ <message>` in red in an interactive session, and still `Unable to run command <command> : <message>` in a `dumb` terminal; in script mode the message is written as it is. Abandoning a command with Ctrl+C writes `Command cancelled.` in grey.
+An error shows `✖ <message>` in red in an interactive session, and still `Unable to run command <command> : <message>` in any session that is not a JLine terminal (a `dumb` terminal, piped input); in script mode the message is written as it is. Abandoning a command with Ctrl+C writes `Command cancelled.` in grey.
 
 ```text
 kcc:shop> client create
 
-? Client id (default: shop-web)
+? Client id (default: shop-web):
 ...
 ✔ Client 'shop-web' written to shop/20-clients.yaml
   Set by the rules: fullScopeAllowed = false

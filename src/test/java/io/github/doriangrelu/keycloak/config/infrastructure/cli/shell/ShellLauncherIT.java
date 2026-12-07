@@ -26,6 +26,8 @@ import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.CommandLineConfiguration;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -214,6 +216,27 @@ class ShellLauncherIT {
                     .contains("✔ ")
                     .contains("Client 'nope' does not exist")
                     .doesNotContain("Unable to run command");
+        });
+    }
+
+    @Test
+    void aScriptOnAConsoleThatIsNotUtf8WritesLettersInsteadOfSymbols() {
+        shellContexts().run(context -> {
+            Path file = script("realm create --folder demo --realm demo --format yaml", "client edit nope --name N");
+            PrintStream original = System.out;
+            Outcome outcome;
+            try {
+                System.setOut(new PrintStream(new ByteArrayOutputStream(), true, "windows-1252"));
+                outcome = launch(context, null, null, file);
+            } finally {
+                System.setOut(original);
+            }
+
+            assertThat(outcome.output())
+                    .contains("OK ")
+                    .contains("Client 'nope' does not exist")
+                    .doesNotContain("✔")
+                    .doesNotContain("✖");
         });
     }
 
