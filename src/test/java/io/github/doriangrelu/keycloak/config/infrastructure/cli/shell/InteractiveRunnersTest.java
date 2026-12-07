@@ -200,7 +200,38 @@ class InteractiveRunnersTest {
         runners.open().run(new String[0]);
         runners.close();
 
-        assertThat(screenText()).contains("kcc> ask\n\n? Client id: shop\nshop\n\nkcc> ");
+        assertThat(screenText()).contains("kcc> ask\n\n? Client id: shop\n\nshop\n\nkcc> ");
+    }
+
+    @Test
+    void anErrorAfterTheLastAnswerHasABlankLineBeforeIt() throws Exception {
+        Consumer<CommandContext> ask = context -> {
+            new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style())
+                    .ask("Client id", java.util.Optional.empty());
+            throw new IllegalStateException("Client 'shop' already exists");
+        };
+        this.registry.registerCommand(Command.builder().name("ask").execute(ask));
+        this.session.useStyle(ShellStyle.of(true, true, StandardCharsets.UTF_8));
+        InteractiveRunners runners = runners(xterm("ask\rshop\r"));
+
+        runners.open().run(new String[0]);
+        runners.close();
+
+        assertThat(screenText()).contains("kcc> ask\n\n? Client id: shop\n\n✖ Client 'shop' already exists\n\nkcc> ");
+    }
+
+    @Test
+    void aPlainSessionWritesTheResultRightUnderTheAnswer() throws Exception {
+        Consumer<CommandContext> ask = context -> context.outputWriter()
+                .println(new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style())
+                        .ask("Client id", java.util.Optional.empty()));
+        this.registry.registerCommand(Command.builder().name("ask").execute(ask));
+        InteractiveRunners runners = runners(xterm("ask\rshop\r"));
+
+        runners.open().run(new String[0]);
+        runners.close();
+
+        assertThat(screenText()).contains("kcc> ask\n? Client id: shop\nshop\nkcc> ");
     }
 
     @Test

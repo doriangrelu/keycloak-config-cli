@@ -41,6 +41,9 @@ final class TerminalOutput extends Writer {
     /** A carriage return not written yet: it goes with the line end that follows, or is dropped with it. */
     private boolean carriageReturn;
 
+    /** Whether the next text written follows a blank line: an answer was typed, and what comes next is set apart. */
+    private boolean separateNext;
+
     TerminalOutput(Terminal terminal) {
         this.terminal = Objects.requireNonNull(terminal, "terminal").writer();
         this.writer = new PrintWriter(this);
@@ -53,9 +56,20 @@ final class TerminalOutput extends Writer {
 
     /** A line was typed and ended on the terminal: what follows starts a new line. */
     void lineTyped() {
+        lineTyped(false);
+    }
+
+    /**
+     * A line was typed and ended on the terminal.
+     *
+     * @param separated whether what is written next follows a blank line, as the result of a command after its last
+     *     answer
+     */
+    void lineTyped(boolean separated) {
         synchronized (this.lock) {
             this.lineEnds = 1;
             this.carriageReturn = false;
+            this.separateNext = separated;
         }
     }
 
@@ -76,7 +90,15 @@ final class TerminalOutput extends Writer {
     @Override
     public void write(char[] characters, int offset, int length) {
         synchronized (this.lock) {
-            StringBuilder written = new StringBuilder(length + 1);
+            StringBuilder written = new StringBuilder(length + 2);
+            if (this.separateNext && length > 0) {
+                // a blank line before it; a blank line it writes itself is then one too many, and dropped
+                this.separateNext = false;
+                while (this.lineEnds < 2) {
+                    written.append(System.lineSeparator());
+                    this.lineEnds++;
+                }
+            }
             for (int i = offset; i < offset + length; i++) {
                 char character = characters[i];
                 if (character == '\r') {

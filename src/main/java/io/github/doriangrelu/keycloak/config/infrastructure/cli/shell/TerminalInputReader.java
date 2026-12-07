@@ -51,7 +51,8 @@ final class TerminalInputReader implements SelectingReader {
 
     /**
      * @param style the style of the session, read at each list: it is chosen once the session has started
-     * @param output what the session writes on the terminal, told when an answer ends a line
+     * @param output what the session writes on the terminal, told when an answer ends a line: in an airy style, what
+     *     is written after an answer (the next question, the result) follows a blank line
      */
     TerminalInputReader(Terminal terminal, Supplier<ShellStyle> style, TerminalOutput output) {
         this.terminal = Objects.requireNonNull(terminal, "terminal");
@@ -82,7 +83,7 @@ final class TerminalInputReader implements SelectingReader {
         try {
             return new TerminalSelector(this.terminal, this.style.get()).selectOne(question, options, start);
         } finally {
-            this.output.lineTyped();
+            this.output.lineTyped(this.style.get().airy());
         }
     }
 
@@ -91,7 +92,7 @@ final class TerminalInputReader implements SelectingReader {
         try {
             return new TerminalSelector(this.terminal, this.style.get()).selectMany(question, options, checked);
         } finally {
-            this.output.lineTyped();
+            this.output.lineTyped(this.style.get().airy());
         }
     }
 
@@ -103,7 +104,7 @@ final class TerminalInputReader implements SelectingReader {
         } catch (UserInterruptException | EndOfFileException e) {
             throw new CommandCancelledException();
         } finally {
-            this.output.lineTyped();
+            this.output.lineTyped(this.style.get().airy());
         }
     }
 
