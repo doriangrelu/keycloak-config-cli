@@ -376,7 +376,7 @@ class RealmCreateIT {
                     shell.sendCommand("role create --name admin --description d")
                             .lines());
 
-            assertThat(output).contains("Role 'admin' written to shop/30-roles.yaml");
+            assertThat(output).contains("✔ Role 'admin' written to shop/30-roles.yaml");
             assertThat(output).doesNotContain("--declare-type").doesNotContain("will be deleted");
         });
     }

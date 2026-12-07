@@ -99,8 +99,8 @@ public class ShellCommandConfiguration {
     }
 
     @Bean
-    public RuleCommands ruleCommands(final RuleBook ruleBook) {
-        return new RuleCommands(ruleBook);
+    public RuleCommands ruleCommands(final RuleBook ruleBook, final ShellSession shellSession) {
+        return new RuleCommands(ruleBook, shellSession);
     }
 
     @Bean

@@ -288,7 +288,7 @@ public final class ConsoleQuestions implements Questions {
 
     @Override
     public void tell(final String message) {
-        this.writer.println("  " + message);
+        this.writer.println("  " + this.style.paint(Tone.WARNING, this.style.warn() + " " + message));
         this.writer.flush();
     }
 

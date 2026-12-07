@@ -157,16 +157,40 @@ class RealmExtractCommandsIT {
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
             assertThat(outcome.output())
-                    .contains("Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml")
+                    .contains("✔ Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml")
                     .contains("Variables to give at import: googleClientSecret, smtpPassword")
                     .contains("(client secrets read from local and kept for this session)")
-                    .contains("Default realm role 'offline_access' was deleted in Keycloak: an import may bring"
+                    .contains("⚠ Default realm role 'offline_access' was deleted in Keycloak: an import may bring"
                             + " it back")
-                    .contains("Realm 'shop' opened (1 clients, 0 roles, 0 groups)")
+                    .contains("✔ Realm 'shop' opened (1 clients, 0 roles, 0 groups)")
                     .doesNotContain("users from a directory");
             assertThat(filesOf("shop")).containsExactly("00-realm.yaml", "20-clients.yaml");
             assertThat(context.getBean(ShellSession.class).openedRealm()).contains("shop");
             assertThat(this.calls).containsExactly("extract shop false", "secrets shop");
+        });
+    }
+
+    @Test
+    void aColouredSessionPaintsTheExtraction() {
+        ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+        contexts().run(context -> {
+            context.getBean(ShellSession.class).useStyle(style);
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+            shell.sendCommand("connect local");
+
+            String output =
+                    String.join("\n", shell.sendCommand("realm extract shop").lines());
+
+            assertThat(output)
+                    .contains(style.paint(Tone.SUCCESS, "✔ Realm '")
+                            + style.paint(Tone.NAME, "shop")
+                            + style.paint(Tone.SUCCESS, "' extracted to shop/: 00-realm.yaml, 20-clients.yaml"))
+                    .contains(style.paint(Tone.MUTED, "(client secrets read from local and kept for this session)"))
+                    .contains(style.paint(
+                            Tone.WARNING,
+                            "⚠ Default realm role 'offline_access' was deleted in Keycloak: an import may bring"
+                                    + " it back"));
         });
     }
 
@@ -244,7 +268,7 @@ class RealmExtractCommandsIT {
             Outcome outcome = script(context, "connect local", "realm extract shop --format json");
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
-            assertThat(outcome.output()).contains("Realm 'shop' extracted to shop/: 00-realm.json, 20-clients.json");
+            assertThat(outcome.output()).contains("✔ Realm 'shop' extracted to shop/: 00-realm.json, 20-clients.json");
             assertThat(filesOf("shop")).containsExactly("00-realm.json", "20-clients.json");
         });
         contexts().run(context -> {
@@ -263,7 +287,7 @@ class RealmExtractCommandsIT {
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
             assertThat(this.calls).first().isEqualTo("extract users true");
             assertThat(outcome.output())
-                    .contains("Realm 'users' extracted to users/: 00-realm.yaml")
+                    .contains("✔ Realm 'users' extracted to users/: 00-realm.yaml")
                     .contains("3 users from a directory or service accounts not extracted")
                     .doesNotContain("Variables to give at import")
                     .doesNotContain("client secrets read from");
@@ -300,8 +324,8 @@ class RealmExtractCommandsIT {
                     "\n", shell.sendCommand("realm extract shop --format json").lines());
 
             assertThat(output)
-                    .contains("Realm 'shop' extracted to shop/: 00-realm.json, 20-clients.json")
-                    .contains("Realm 'shop' opened")
+                    .contains("✔ Realm 'shop' extracted to shop/: 00-realm.json, 20-clients.json")
+                    .contains("✔ Realm 'shop' opened")
                     .doesNotContain(SECRET);
             assertThat(context.getBean(ShellSession.class).variables().get("shopSecret"))
                     .contains(SECRET);
@@ -315,10 +339,10 @@ class RealmExtractCommandsIT {
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
             assertThat(outcome.output())
-                    .contains("Realm 'secretless' extracted to secretless/")
+                    .contains("✔ Realm 'secretless' extracted to secretless/")
                     .contains("Variables to give at import: googleClientSecret, shopSecret, smtpPassword")
                     .contains("The client secrets could not be read from local: give them at import")
-                    .contains("Realm 'secretless' opened")
+                    .contains("✔ Realm 'secretless' opened")
                     .doesNotContain("kept for this session")
                     .doesNotContain(SECRET);
         });

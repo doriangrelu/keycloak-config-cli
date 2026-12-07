@@ -295,7 +295,7 @@ class RealmImportCommandsIT {
             assertThat(outcome.output())
                     .contains("  + Client 'shop'")
                     .doesNotContain("Apply these")
-                    .contains("Realm 'demo' imported on local: 1 change(s) applied");
+                    .contains("✔ Realm 'demo' imported on local: 1 change(s) applied");
             assertThat(this.calls).containsExactly("dry-run local", "apply local");
             // the files of the plan, not a second reading of the folder
             assertThat(this.applied).singleElement().isSameAs(this.dryRuns.getFirst());
@@ -444,7 +444,7 @@ class RealmImportCommandsIT {
                     "realm import --apply");
 
             assertThat(outcome.exitCode()).isEqualTo(10);
-            assertThat(outcome.output()).contains("Realm 'demo' imported on local: 1 change(s) applied");
+            assertThat(outcome.output()).contains("✔ Realm 'demo' imported on local: 1 change(s) applied");
             assertThat(this.applied).hasSize(1);
             assertThat(sentContent(this.applied.getFirst()))
                     .contains("secret: \"" + SECRET + "\"")
@@ -478,7 +478,7 @@ class RealmImportCommandsIT {
             Outcome outcome = command(context, "realm import --apply", "demo", "local");
 
             assertThat(outcome.exitCode()).isZero();
-            assertThat(outcome.output()).contains("Realm 'demo' imported on local: 1 change(s) applied");
+            assertThat(outcome.output()).contains("✔ Realm 'demo' imported on local: 1 change(s) applied");
             assertThat(sentContent(this.applied.getFirst())).contains("secret: \"" + SECRET + "\"");
         });
     }
@@ -500,7 +500,7 @@ class RealmImportCommandsIT {
             String output = String.join("\n", lines);
             assertThat(output)
                     .contains("Apply these 1 change(s) to local? [y/N]")
-                    .contains("Realm 'demo' imported on local: 1 change(s) applied")
+                    .contains("✔ Realm 'demo' imported on local: 1 change(s) applied")
                     .doesNotContain(SECRET);
             assertThat(this.applied).singleElement().isSameAs(this.dryRuns.getFirst());
         });

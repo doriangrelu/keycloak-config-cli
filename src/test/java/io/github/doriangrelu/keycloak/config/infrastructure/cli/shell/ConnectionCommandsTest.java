@@ -40,6 +40,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.GrantType;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -124,10 +125,50 @@ class ConnectionCommandsTest {
 
         String result = this.commands.connect("local", questions());
 
-        assertThat(result).isEqualTo("Connected to local (http://local:8080, Keycloak 26.5.3)");
+        assertThat(result).isEqualTo("✔ Connected to local (http://local:8080, Keycloak 26.5.3)");
         assertThat(this.secretsSeen).containsEntry("local", "from-env");
         assertThat(this.askedPrompts).isEmpty();
         assertThat(this.session.connection()).isPresent();
+    }
+
+    @Test
+    void inAColouredSessionTheConnectionAndTheTargetsAreInColour() {
+        this.session.useStyle(ShellStyle.of(true, false, StandardCharsets.UTF_8));
+        ShellStyle style = this.session.style();
+        this.environment.put("KCC_LOCAL_PASSWORD", "a");
+        this.environment.put("KCC_DEV_EU_SECRET", "b");
+
+        String connected = this.commands.connect("local", questions());
+        String targets = this.commands.list();
+        String disconnected = this.commands.disconnect();
+
+        assertThat(connected)
+                .isEqualTo(style.paint(Tone.SUCCESS, "✔ Connected to local (http://local:8080, Keycloak 26.5.3)"));
+        assertThat(targets)
+                .isEqualTo(style.paint(Tone.NAME, "local")
+                        + style.paint(Tone.MUTED, "  http://local:8080  password  (connected)")
+                        + System.lineSeparator()
+                        + style.paint(Tone.NAME, "dev-eu")
+                        + style.paint(Tone.MUTED, "  http://dev-eu:8080  client_credentials"));
+        assertThat(disconnected).isEqualTo(style.paint(Tone.SUCCESS, "✔ Disconnected from local"));
+    }
+
+    @Test
+    void aColouredWarningAboutThePreviousConnectionIsInYellow() {
+        this.session.useStyle(ShellStyle.of(true, false, StandardCharsets.UTF_8));
+        this.environment.put("KCC_LOCAL_PASSWORD", "a");
+        this.environment.put("KCC_DEV_EU_SECRET", "b");
+        this.failingToClose.add("local");
+        this.commands.connect("local", questions());
+
+        String result = this.commands.connect("dev-eu", questions());
+
+        assertThat(result)
+                .contains(this.session
+                        .style()
+                        .paint(
+                                Tone.WARNING,
+                                "⚠ Warning: the previous connection to local could not be closed cleanly"));
     }
 
     @Test
@@ -210,8 +251,8 @@ class ConnectionCommandsTest {
         String result = this.commands.connect("dev-eu", questions());
 
         assertThat(result)
-                .startsWith("Connected to dev-eu (http://dev-eu:8080, Keycloak 26.5.3)")
-                .contains("Warning")
+                .startsWith("✔ Connected to dev-eu (http://dev-eu:8080, Keycloak 26.5.3)")
+                .contains("⚠ Warning")
                 .contains("local");
         assertThat(this.session.connection()).map(c -> c.target().name()).contains("dev-eu");
     }
@@ -240,7 +281,7 @@ class ConnectionCommandsTest {
         this.environment.put("KCC_LOCAL_PASSWORD", "a");
         this.commands.connect("local", questions());
 
-        assertThat(this.commands.disconnect()).isEqualTo("Disconnected from local");
+        assertThat(this.commands.disconnect()).isEqualTo("✔ Disconnected from local");
 
         assertThat(this.events).containsExactly("open local", "close local");
         assertThat(this.session.connection()).isEmpty();

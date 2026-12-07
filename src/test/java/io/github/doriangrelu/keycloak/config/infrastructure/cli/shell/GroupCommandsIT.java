@@ -79,6 +79,28 @@ class GroupCommandsIT {
     }
 
     @Test
+    void aColouredSessionPaintsTheResultAndTheList() {
+        contexts().run(context -> {
+            ShellTestClient shell = shellOf(context);
+            ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+            context.getBean(ShellSession.class).useStyle(style);
+            assertThat(run(shell, "group list")).isEqualTo(style.paint(Tone.MUTED, "No group"));
+            run(shell, "role create --name admin --description d --declare-type");
+
+            String output =
+                    run(shell, "group create --name top --realm-roles admin --client-roles none --declare-type");
+
+            assertThat(output)
+                    .contains(style.paint(Tone.SUCCESS, "✔ Group '")
+                            + style.paint(Tone.NAME, "/top")
+                            + style.paint(Tone.SUCCESS, "' written to demo/40-groups.yaml"));
+            assertThat(run(shell, "group list"))
+                    .startsWith(style.paint(Tone.NAME, "top"))
+                    .contains("\u001b[90m [realm: admin]  40-groups.yaml:");
+        });
+    }
+
+    @Test
     void aSubgroupIsCreatedByOptions() {
         contexts().run(context -> {
             ShellTestClient shell = shellOf(context);
@@ -86,7 +108,7 @@ class GroupCommandsIT {
 
             String output = run(shell, "group create --name sub --parent /top --realm-roles admin --client-roles none");
 
-            assertThat(output).contains("Group '/top/sub' written to demo/40-groups.yaml");
+            assertThat(output).contains("✔ Group '/top/sub' written to demo/40-groups.yaml");
             assertThat(groups()).contains("top").contains("sub").contains("admin");
         });
     }
@@ -115,7 +137,7 @@ class GroupCommandsIT {
 
             String output = run(shell, "group edit /top --realm-roles viewer");
 
-            assertThat(output).contains("Group '/top' written to demo/40-groups.yaml");
+            assertThat(output).contains("✔ Group '/top' written to demo/40-groups.yaml");
             assertThat(groups()).contains("viewer").doesNotContain("admin");
         });
     }

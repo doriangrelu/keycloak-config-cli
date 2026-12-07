@@ -239,7 +239,7 @@ class InteractiveShellSessionIT {
 
             assertThat(exitCode).isZero();
             assertThat(this.printed.toString())
-                    .contains("Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
+                    .contains("✔ Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
                     .doesNotContain(PASSWORD);
             assertThat(this.keycloak.requestsTo(TOKEN))
                     .singleElement()
@@ -294,7 +294,7 @@ class InteractiveShellSessionIT {
 
             assertThat(exitCode).isZero();
             assertThat(screen.toString(StandardCharsets.UTF_8))
-                    .contains("Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
+                    .contains("✔ Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
                     .doesNotContain(PASSWORD);
             assertThat(this.printed.toString()).doesNotContain("Connected to local");
         });

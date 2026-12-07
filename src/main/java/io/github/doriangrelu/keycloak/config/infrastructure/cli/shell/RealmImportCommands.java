@@ -150,11 +150,15 @@ public class RealmImportCommands {
             this.session.forgetBuiltIns();
         }
         Map<String, ?> realms = applied.plans().isEmpty() ? plan.plans() : applied.plans();
-        return "Realm '%s' imported on %s: %d change(s) applied"
-                .formatted(
-                        String.join(", ", realms.keySet()),
-                        target.name(),
-                        DryRunReport.of(applied.plans()).pendingChanges());
+        ShellStyle style = this.session.style();
+        return style.paint(Tone.SUCCESS, style.ok() + " Realm '")
+                + style.paint(Tone.NAME, String.join(", ", realms.keySet()))
+                + style.paint(
+                        Tone.SUCCESS,
+                        "' imported on %s: %d change(s) applied"
+                                .formatted(
+                                        target.name(),
+                                        DryRunReport.of(applied.plans()).pendingChanges()));
     }
 
     private ImportOpenedRealm importer(final InputReader reader, final PrintWriter writer) {

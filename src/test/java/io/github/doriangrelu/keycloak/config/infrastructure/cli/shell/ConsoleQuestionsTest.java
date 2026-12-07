@@ -390,7 +390,15 @@ class ConsoleQuestionsTest {
     void aMessageIsPrintedIndented() {
         answering().tell("Client 'x' already exists");
 
-        assertThat(this.output.toString()).contains("  Client 'x' already exists");
+        assertThat(this.output.toString()).contains("  ⚠ Client 'x' already exists");
+    }
+
+    @Test
+    void aColouredMessageIsAYellowWarning() {
+        answering(COLOURED).tell("Client 'x' already exists");
+
+        assertThat(this.output.toString())
+                .isEqualTo("  " + COLOURED.paint(Tone.WARNING, "⚠ Client 'x' already exists") + System.lineSeparator());
     }
 
     /** A reader that hides what is typed: a password is read by {@code readPassword}, never by {@code readInput}. */

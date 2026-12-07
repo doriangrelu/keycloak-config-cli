@@ -84,9 +84,33 @@ class ClientCommandsIT {
                             + " --url \"{{appUrl}}\" --declare-type");
 
             assertThat(output)
-                    .contains("Client 'frontend' written to demo/20-clients.yaml")
-                    .contains("set by the rules");
+                    .contains("✔ Client 'frontend' written to demo/20-clients.yaml")
+                    .contains("  Set by the rules");
             assertThat(clients()).contains("{{appUrl}}/*").contains("pkce.code.challenge.method");
+        });
+    }
+
+    @Test
+    void aColouredSessionPaintsTheResultAndTheList() {
+        contexts().run(context -> {
+            ShellTestClient shell = shellOf(context);
+            ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+            context.getBean(ShellSession.class).useStyle(style);
+            assertThat(run(shell, "client list")).isEqualTo(style.paint(Tone.MUTED, "No client"));
+
+            String output = run(
+                    shell,
+                    "client create --id frontend --name Front --description \"The front\" --type spa"
+                            + " --url \"{{appUrl}}\" --declare-type");
+
+            assertThat(output)
+                    .contains(style.paint(Tone.SUCCESS, "✔ Client '")
+                            + style.paint(Tone.NAME, "frontend")
+                            + style.paint(Tone.SUCCESS, "' written to demo/20-clients.yaml"))
+                    .contains("\u001b[90m  Set by the rules: ");
+            assertThat(run(shell, "client list"))
+                    .startsWith(style.paint(Tone.NAME, "frontend"))
+                    .contains("\u001b[90m  spa  20-clients.yaml:");
         });
     }
 
@@ -197,7 +221,7 @@ class ClientCommandsIT {
 
             String output = run(shell, "client edit svc --name S --description after --type api --secret none");
 
-            assertThat(output).contains("Client 'svc' written to demo/20-clients.yaml");
+            assertThat(output).contains("✔ Client 'svc' written to demo/20-clients.yaml");
             assertThat(clients()).contains("after").doesNotContain("before");
         });
     }

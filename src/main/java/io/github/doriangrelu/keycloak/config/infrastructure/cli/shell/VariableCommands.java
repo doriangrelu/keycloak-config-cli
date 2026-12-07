@@ -45,11 +45,12 @@ public class VariableCommands {
     public String list() {
         List<VariableUse> uses = this.listVariables.list(this.session.requireOpenedRealm());
         if (uses.isEmpty()) {
-            return "No variable";
+            return this.session.style().paint(Tone.MUTED, "No variable");
         }
+        ShellStyle style = this.session.style();
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        uses.forEach(use ->
-                lines.add("%s  %s  %s".formatted(use.name(), defaults(use), String.join(", ", use.files()))));
+        uses.forEach(use -> lines.add(style.paint(Tone.NAME, use.name())
+                + style.paint(Tone.MUTED, "  %s  %s".formatted(defaults(use), String.join(", ", use.files())))));
         return lines.toString();
     }
 

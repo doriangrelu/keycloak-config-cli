@@ -31,17 +31,18 @@ final class DisabledRules {
     private DisabledRules() {}
 
     /** Nothing when no rule is switched off; otherwise a title and a line per disablement. */
-    static List<String> lines(final List<Disablement> disablements) {
+    static List<String> lines(final ShellStyle style, final List<Disablement> disablements) {
         List<String> lines = new ArrayList<>();
         if (disablements.isEmpty()) {
             return lines;
         }
-        lines.add("Disabled rules:");
+        lines.add(style.paint(Tone.TITLE, "Disabled rules:"));
         for (Disablement disablement : disablements) {
             String scope = disablement.forElements().isEmpty()
                     ? "all"
                     : String.join(", ", new TreeSet<>(disablement.forElements()));
-            lines.add("  %s (%s): %s".formatted(disablement.id(), scope, disablement.reason()));
+            lines.add("  " + style.paint(Tone.NAME, disablement.id())
+                    + style.paint(Tone.MUTED, " (%s): %s".formatted(scope, disablement.reason())));
         }
         return lines;
     }

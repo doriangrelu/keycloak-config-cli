@@ -69,20 +69,29 @@ public class RealmExtractCommands {
         DefinitionFormat format =
                 given(formatOption).map(RealmCommands::formatOf).orElse(DefinitionFormat.YAML);
         ExtractRealm.Extraction extraction = this.extractRealm.extract(realm, folder, format, withUsers, connection);
+        ShellStyle style = this.session.style();
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        lines.add("Realm '%s' extracted to %s/: %s"
-                .formatted(realm, extraction.folder(), String.join(", ", extraction.files())));
+        lines.add(style.paint(Tone.SUCCESS, style.ok() + " Realm '")
+                + style.paint(Tone.NAME, realm)
+                + style.paint(
+                        Tone.SUCCESS,
+                        "' extracted to %s/: %s"
+                                .formatted(extraction.folder(), String.join(", ", extraction.files()))));
         if (!extraction.variablesToGive().isEmpty()) {
             lines.add("Variables to give at import: " + String.join(", ", extraction.variablesToGive()));
         }
         if (extraction.clientSecretsKept()) {
-            lines.add("(client secrets read from %s and kept for this session)"
-                    .formatted(connection.target().name()));
+            lines.add(style.paint(
+                    Tone.MUTED,
+                    "(client secrets read from %s and kept for this session)"
+                            .formatted(connection.target().name())));
         }
-        extraction.warnings().forEach(lines::add);
+        extraction.warnings().forEach(text -> lines.add(style.paint(Tone.WARNING, style.warn() + " " + text)));
         if (extraction.skippedUsers() > 0) {
-            lines.add(
-                    "%d users from a directory or service accounts not extracted".formatted(extraction.skippedUsers()));
+            lines.add(style.paint(
+                    Tone.MUTED,
+                    "%d users from a directory or service accounts not extracted"
+                            .formatted(extraction.skippedUsers())));
         }
         // opening forgets the values of the variables: the secrets are kept after
         lines.add(this.realmCommands.open(extraction.folder()));

@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.doriangrelu.keycloak.config.application.definition.NoRealmOpenedException;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.CommandLineConfiguration;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -53,7 +54,7 @@ class RealmCommandsIT {
                     .contains("split")
                     .contains("broken");
             assertThat(String.join("\n", shell.sendCommand("realm open split").lines()))
-                    .contains("Realm 'split' opened (3 clients, 2 roles, 2 groups)");
+                    .contains("✔ Realm 'split' opened (3 clients, 2 roles, 2 groups)");
             assertThat(String.join("\n", shell.sendCommand("realm show").lines()))
                     .contains("frontend")
                     .contains("SPA")
@@ -144,8 +145,67 @@ class RealmCommandsIT {
                     new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
 
             assertThat(String.join("\n", shell.sendCommand("realm open broken").lines()))
-                    .contains("Realm 'broken' opened")
+                    .contains("✔ Realm 'broken' opened")
                     .contains("read-only");
         });
+    }
+
+    @Test
+    void aColouredSessionPaintsTheListsAndTheShow() {
+        ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+        this.contexts.run(context -> {
+            context.getBean(ShellSession.class).useStyle(style);
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            assertThat(String.join("\n", shell.sendCommand("realm list").lines()))
+                    .contains(style.paint(Tone.NAME, "split"));
+            assertThat(String.join("\n", shell.sendCommand("realm open split").lines()))
+                    .contains(style.paint(Tone.SUCCESS, "✔ Realm '")
+                            + style.paint(Tone.NAME, "split")
+                            + style.paint(Tone.SUCCESS, "' opened (3 clients, 2 roles, 2 groups)"));
+            String shown = String.join("\n", shell.sendCommand("realm show").lines());
+            assertThat(shown)
+                    .contains(style.paint(Tone.TITLE, "Clients:"))
+                    .contains(style.paint(Tone.TITLE, "Roles:"))
+                    .contains(style.paint(Tone.TITLE, "Groups:"))
+                    .contains(style.paint(Tone.NAME, "frontend"))
+                    .contains(style.paint(Tone.MUTED, " (SPA) — 20-clients.yaml:3"))
+                    .contains(style.paint(Tone.NAME, "/team/devs"));
+        });
+    }
+
+    @Test
+    void aColouredSessionPaintsTheFindingsAndTheDisabledRules() {
+        ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+        this.contexts
+                .withPropertyValues("shell.root=src/test/resources/definition/findings")
+                .run(context -> {
+                    context.getBean(ShellSession.class).useStyle(style);
+                    ShellTestClient shell = new ShellTestClient(
+                            context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+                    String opened = String.join(
+                            "\n", shell.sendCommand("realm open wildcard").lines());
+
+                    assertThat(opened)
+                            .contains(style.paint(Tone.TITLE, "Rule findings:"))
+                            .contains("  " + style.paint(Tone.MUTED, "20-clients.yaml:2") + " "
+                                    + style.paint(Tone.NAME, "open-door"))
+                            .contains("\u001b[31m    [required] client.redirect-uris.no-wildcard: ");
+                });
+        this.contexts
+                .withPropertyValues("shell.rules=src/test/resources/rules/disable-pkce.yaml")
+                .run(context -> {
+                    context.getBean(ShellSession.class).useStyle(style);
+                    ShellTestClient shell = new ShellTestClient(
+                            context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+                    assertThat(String.join(
+                                    "\n", shell.sendCommand("realm open split").lines()))
+                            .contains(style.paint(Tone.TITLE, "Disabled rules:"))
+                            .contains("  " + style.paint(Tone.NAME, "client.spa.pkce")
+                                    + style.paint(Tone.MUTED, " (legacy-portal): Legacy portal without PKCE support."));
+                });
     }
 }

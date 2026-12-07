@@ -121,7 +121,7 @@ class RealmReorganizeIT {
                     .contains("Moves planned:")
                     .contains("  clients (2)  demo.yaml -> 20-clients.yaml")
                     .contains("  demo.yaml -> 00-realm.yaml (what is left)")
-                    .contains("Comments around moved elements may be lost. Commit your files first, then run a dry"
+                    .contains("⚠ Comments around moved elements may be lost. Commit your files first, then run a dry"
                             + " run after.")
                     .contains("Apply these moves?");
             assertThat(outcome.output().stripTrailing()).endsWith("Nothing written: run again with --apply");
@@ -139,7 +139,7 @@ class RealmReorganizeIT {
             assertThat(outcome.exitCode()).isZero();
             assertThat(outcome.output())
                     .doesNotContain("Apply these moves?")
-                    .contains("Realm 'demo' reorganized: 5 files written, 0 removed");
+                    .contains("✔ Realm 'demo' reorganized: 5 files written, 0 removed");
             assertThat(names())
                     .containsExactly(
                             "00-realm.yaml", "20-clients.yaml", "30-roles.yaml", "40-groups.yaml", "50-links.yaml");
@@ -157,7 +157,7 @@ class RealmReorganizeIT {
             assertThat(outcome.exitCode()).isZero();
             assertThat(outcome.output())
                     .contains("  my-clients.yaml removed")
-                    .contains("Realm 'demo' reorganized: 4 files written, 1 removed");
+                    .contains("✔ Realm 'demo' reorganized: 4 files written, 1 removed");
             assertThat(names()).doesNotContain("my-clients.yaml");
         });
     }
@@ -190,6 +190,34 @@ class RealmReorganizeIT {
             shell.sendCommand(providerFor("realm reorganize").withInput("y").build());
 
             assertThat(names()).contains("20-clients.yaml").doesNotContain("demo.yaml");
+        });
+    }
+
+    @Test
+    void aColouredSessionPaintsThePlanAndTheResult() throws IOException {
+        copy("monolithic-yaml");
+        ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+        contexts().run(context -> {
+            context.getBean(ShellSession.class).useStyle(style);
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+            shell.sendCommand("realm open demo");
+            shell.sendCommand("realm format");
+
+            String applied = String.join(
+                    "\n", shell.sendCommand("realm reorganize --apply").lines());
+
+            assertThat(applied)
+                    .contains(style.paint(Tone.TITLE, "Moves planned:"))
+                    .contains(style.paint(
+                            Tone.WARNING,
+                            "⚠ Comments around moved elements may be lost. Commit your files first, then run a"
+                                    + " dry run after."))
+                    .contains(style.paint(Tone.SUCCESS, "✔ Realm '")
+                            + style.paint(Tone.NAME, "demo")
+                            + style.paint(Tone.SUCCESS, "' reorganized: 5 files written, 0 removed"));
+            assertThat(String.join("\n", shell.sendCommand("realm reorganize").lines()))
+                    .isEqualTo(style.paint(Tone.MUTED, "Nothing to move"));
         });
     }
 
