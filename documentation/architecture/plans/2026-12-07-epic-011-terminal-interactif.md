@@ -44,7 +44,7 @@ Conséquence : `JLineShellAutoConfiguration` est exclue (`spring.autoconfigure.e
 
 ---
 
-### Tâche 1 : JLine sur le classpath, sans terminal hors session
+### Task 1: JLine sur le classpath, sans terminal hors session
 
 **Fichiers :**
 - Modifier : `pom.xml` (propriété `jline.version` = `3.30.6`, dépendance `org.jline:jline` ; `maven-jar-plugin` : `<manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries>`)
@@ -61,7 +61,7 @@ Conséquence : `JLineShellAutoConfiguration` est exclue (`spring.autoconfigure.e
 - [ ] **Étape 4 : vérifier** — `./mvnw -B -q test -Dtest='ShellTerminalTest,ArchitectureTest'` puis `./mvnw -B -q verify -Dtest=NoUnit -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='NoTerminalOutsideASessionIT,ShellLauncherIT,InteractiveShellSessionIT' -Dfailsafe.failIfNoSpecifiedTests=false` ; `./mvnw -B -q clean package -DskipTests` puis `unzip -p target/keycloak-config-cli.jar META-INF/MANIFEST.MF` montre `Enable-Native-Access: ALL-UNNAMED`.
 - [ ] **Étape 5 : commit** `feat(shell): JLine on the classpath, a terminal only for an interactive session`
 
-### Tâche 2 : la sélection aux flèches
+### Task 2: la sélection aux flèches
 
 **Fichiers :**
 - Créer : `src/main/java/.../infrastructure/cli/shell/TerminalSelector.java`, `SelectorOption.java`, `CommandCancelledException.java`
@@ -86,7 +86,7 @@ Conséquence : `JLineShellAutoConfiguration` est exclue (`spring.autoconfigure.e
 - [ ] **Étape 4 : vérifier** — `./mvnw -B -q test -Dtest='TerminalSelectorTest,ArchitectureTest'`.
 - [ ] **Étape 5 : commit** `feat(shell): choose in a list with the arrow keys`
 
-### Tâche 3 : le lecteur et le runner JLine
+### Task 3: le lecteur et le runner JLine
 
 **Fichiers :**
 - Créer : `src/main/java/.../infrastructure/cli/shell/SelectingReader.java`, `TerminalInputReader.java`, `TerminalInputProvider.java`, `TerminalShellRunner.java`, `InteractiveRunners.java`
@@ -113,7 +113,7 @@ Conséquence : `JLineShellAutoConfiguration` est exclue (`spring.autoconfigure.e
 - [ ] **Étape 4 : vérifier** — `./mvnw -B -q test -Dtest='TerminalInputReaderTest,TerminalInputProviderTest,InteractiveRunnersTest,ShellLauncherTest,ArchitectureTest'` puis les IT `ShellLauncherIT,InteractiveShellSessionIT,ConnectionCommandsIT`.
 - [ ] **Étape 5 : commit** `feat(shell): an interactive session reads through JLine when a terminal is there`
 
-### Tâche 4 : `ConsoleQuestions` choisit aux flèches et n'écrit l'invite qu'une fois
+### Task 4: `ConsoleQuestions` choisit aux flèches et n'écrit l'invite qu'une fois
 
 **Fichiers :**
 - Modifier : `ConsoleQuestions.java`, `RealmImportCommands.java` (`WatchedReader` : ne pas envelopper un `SelectingReader`, qui ne rend jamais `null`)
@@ -138,7 +138,7 @@ Conséquence : `JLineShellAutoConfiguration` est exclue (`spring.autoconfigure.e
 - [ ] **Étape 4 : vérifier** — `./mvnw -B -q test -Dtest='ConsoleQuestionsTest,ArchitectureTest'` puis les IT `RealmImportCommandsIT,ClientCommandsIT,RealmCreateIT,InteractiveShellSessionIT`.
 - [ ] **Étape 5 : commit** `feat(shell): questions use the arrow keys in a terminal and write their prompt once`
 
-### Tâche 5 : sortie en UTF-8, non-régression, documentation
+### Task 5: sortie en UTF-8, non-régression, documentation
 
 **Fichiers :**
 - Modifier : `ShellCommandConfiguration.java` (méthode `static PrintWriter shellOutput(OutputStream out)` = `new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8), true)`, utilisée avec `System.out` pour `ShellLauncher`)
