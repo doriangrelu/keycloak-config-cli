@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Shell: in a terminal, a choice is made with the arrow keys (Space checks an option when several are allowed, typing filters a list of more than 8 options, Enter confirms), and Ctrl+C abandons the command being answered (`Command cancelled.`) while Ctrl+D at the prompt quits. Without a terminal (pipe, script) the numbered choices are unchanged. See [Keyboard](documentation/shell/README.md#keyboard).
 
+- Shell: colours and breathing room in an interactive terminal session: green for success, yellow for warnings and advice, red for errors and required rules, cyan for the opened realm and bold cyan for names, grey for help and defaults, blank lines before each question and around the result of each command. Each outcome has a symbol (`✔ ⚠ ✖ ❯`, or `OK ! X >` when the output is not UTF-8), so the meaning never rests on colour alone. Colours are off with `NO_COLOR` (defined and not empty), in script mode (`shell.command`, `shell.script`), with a redirected output and in a `dumb` terminal: none of those outputs holds an escape sequence. The command-line import and normalization are unchanged. See [Colours](documentation/shell/README.md#colours).
+
+### Changed
+
+- Shell: a proposal is written `(default: <value>)`; an optional answer has a help line (`Enter keeps the default · - for none`, or `Enter for none`) and is typed on the next line after `❯`. The choices of the client type and of the secret say what they imply, and the messages end with what to do next. The results start with `✔`, and the lines under a written element are `Set by the rules:`, `[advice]`, `[required] … (still to fix)` and `Not checked (placeholders)`. An error shows `✖ <message>` in red in an interactive session; in script mode the message is written as it is, without `Unable to run command`. Scripts that read these texts need the new ones. See [Shell Commands](documentation/shell/commands.md).
+
 ### Fixed
 
 - Shell: a question writes its prompt once instead of twice, and a secret that cannot be hidden warns once, then asks once.

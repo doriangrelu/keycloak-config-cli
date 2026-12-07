@@ -266,9 +266,9 @@ java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms
 ```text
 > realm create
 ? Folder of the realm: shop
-? Name of the realm [shop]: {{env}}-shop
+? Name of the realm (default: shop): {{env}}-shop
 ...
-Realm 'shop' created: shop/00-realm.yaml
+✔ Realm 'shop' created: shop/00-realm.yaml
 > client create
 > role create
 > group create
@@ -340,7 +340,7 @@ targets:
 ```text
 kcc> realm open shop
 kcc:shop> connect dev
-Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
+✔ Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
 kcc:shop@dev> realm dry-run
 Dry run of 'shop' on dev (https://keycloak.dev.example.org)
 ? Value of 'shopSecret':
@@ -350,7 +350,7 @@ Dry run: 1 change(s) pending.
 kcc:shop@dev> realm import
 ...
 ? Apply these 1 change(s) to dev? [y/N]: y
-Realm 'shop' imported on dev: 1 change(s) applied
+✔ Realm 'shop' imported on dev: 1 change(s) applied
 ```
 
 The values of the placeholders come from `--var <name>=<value>`, the session, `KCC_VAR_<name>`, the default of the placeholder, or a question. In a script:
@@ -366,7 +366,7 @@ Without `--apply`, a script writes nothing (`Nothing written: run again with --a
 
 ```text
 kcc@dev> realm extract shop
-Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+✔ Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
 ...
 kcc:shop@dev> realm dry-run
 ...

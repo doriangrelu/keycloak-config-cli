@@ -120,9 +120,9 @@ Once connected, the shell imports the opened realm: connect, look at the changes
 
 ```text
 kcc> realm open shop
-Realm 'shop' opened (2 clients, 3 roles, 1 groups)
+✔ Realm 'shop' opened (2 clients, 3 roles, 1 groups)
 kcc:shop> connect dev
-Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
+✔ Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
 kcc:shop@dev> realm dry-run
 Dry run of 'shop' on dev (https://keycloak.dev.example.org)
 ? Value of 'shopSecret':
@@ -134,7 +134,7 @@ Import of 'shop' on dev (https://keycloak.dev.example.org)
 Realm 'shop': 1 change(s)
   + Client 'shop-web'
 ? Apply these 1 change(s) to dev? [y/N]: y
-Realm 'shop' imported on dev: 1 change(s) applied
+✔ Realm 'shop' imported on dev: 1 change(s) applied
 kcc:shop@dev> realm dry-run
 Dry run of 'shop' on dev (https://keycloak.dev.example.org)
 Realm 'shop': 0 change(s)
@@ -158,12 +158,12 @@ A realm made by hand in the admin console is brought under the files with [`real
 
 ```text
 kcc> connect dev
-Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
+✔ Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
 kcc@dev> realm extract shop
-Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+✔ Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
 Variables to give at import: googleClientSecret, smtpPassword
 (client secrets read from dev and kept for this session)
-Realm 'shop' opened (2 clients, 2 roles, 2 groups)
+✔ Realm 'shop' opened (2 clients, 2 roles, 2 groups)
 kcc:shop@dev> realm dry-run --var googleClientSecret=... --var smtpPassword=...
 Dry run of 'shop' on dev (https://keycloak.dev.example.org)
 Realm 'shop': 0 change(s)
@@ -221,11 +221,11 @@ Connect, extract the realm, and check right away that the files match the target
 
 ```text
 kcc> connect sample
-Connected to sample (http://keycloak:8080, Keycloak 26.5.3)
+✔ Connected to sample (http://keycloak:8080, Keycloak 26.5.3)
 kcc@sample> realm extract handmade
-Realm 'handmade' extracted to handmade/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+✔ Realm 'handmade' extracted to handmade/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
 (client secrets read from sample and kept for this session)
-Realm 'handmade' opened (2 clients, 2 roles, 1 groups)
+✔ Realm 'handmade' opened (2 clients, 2 roles, 1 groups)
 Rule findings:
   20-clients.yaml:13 web
     [required] client.spa.pkce: A front-end application must use PKCE with S256: the browser cannot keep a secret.
@@ -286,7 +286,7 @@ kcc:handmade@sample> realm import --apply
 Import of 'handmade' on sample (http://keycloak:8080)
 Realm 'handmade': 1 change(s)
   ~ Client 'shop' (redirectUris)
-Realm 'handmade' imported on sample: 1 change(s) applied
+✔ Realm 'handmade' imported on sample: 1 change(s) applied
 kcc:handmade@sample> client diff shop
 Client 'shop' on sample, compared with the files of 'handmade':
 In Keycloak, not in the files:
@@ -332,7 +332,7 @@ A raw export of Keycloak must go through `realm format` first; see [`realm reorg
 > realm list
 shop
 > realm open shop
-Realm 'shop' opened (2 clients, 3 roles, 1 groups)
+✔ Realm 'shop' opened (2 clients, 3 roles, 1 groups)
 > client list
 shop-api  api  20-clients.yaml:2
 shop-web  spa  20-clients.yaml:9
@@ -341,8 +341,8 @@ shop-web  spa  20-clients.yaml:9
 Answering a question:
 
 - type the answer and press Enter;
-- an answer in square brackets, such as `[shop]`, is the proposal: press Enter to take it;
-- for an optional answer, Enter keeps the proposal, or gives nothing when there is none, and `-` gives nothing;
+- a proposal is written `(default: shop)` after the question: press Enter to take it;
+- an optional answer has a grey help line under the question, and is typed on the next line after `❯`: Enter keeps the default, or gives nothing when there is none, and `-` gives nothing;
 - in a numbered list, answer with the number (several numbers separated by commas when the question allows it); in a terminal, the list is chosen with the arrow keys instead, see [Keyboard](#keyboard).
 
 Every text answer accepts a value, a Mustache placeholder (`{{appUrl}}`) or a mix (`{{env}}-shop`). See [Files](files.md).
@@ -368,6 +368,46 @@ The commands typed at the prompt are kept in a history for the session, in memor
 Git Bash runs the shell directly, without `winpty`: `java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=<folder>`.
 
 Without a terminal (input piped from another command or read from a file, as in [script mode](#script-mode)), nothing changes: a choice is a numbered list, answered with the number.
+
+## Colours
+
+In an interactive session on a terminal, the shell colours its output and leaves a blank line before each question and around the result of each command. Colours help to read; they never carry the meaning alone, since the symbols and the words are always written.
+
+| Element | Colour |
+|---------|--------|
+| Success `✔`, creation `+` of a dry run or an import, "In the files, not in Keycloak" of a diff | Green |
+| Warning `⚠`, update `~`, `[advice]`, "Different" of a diff | Yellow |
+| Error `✖`, deletion `-`, `[required]`, "In Keycloak, not in the files" | Red |
+| The opened realm in the prompt | Cyan |
+| The connected target in the prompt | Magenta |
+| The selected item of a list, the names of clients, roles and groups | Bold cyan |
+| Titles (the question, `Realm 'x': n change(s)`, sections) | Bold |
+| Help, explanations, defaults, file and line, `Not compared` | Grey |
+
+The symbols are `✔`, `⚠`, `✖` and `❯` when the output is UTF-8, and `OK`, `!`, `X` and `>` when it is not (a console in a legacy code page), so a message is never written with `?` or damaged characters.
+
+Colours are off, with the same text, symbols and exit codes:
+
+- when `NO_COLOR` is defined and not empty (`NO_COLOR=1 java -jar keycloak-config-cli.jar --run.operation=SHELL ...`), see [configuration](../getting-started/configuration.md#run-properties);
+- in [script mode](#script-mode) (`shell.command`, `shell.script`), where the output is also compact, without blank lines, and holds no escape sequence, so a log or a CI report stays readable;
+- when the output is redirected to a file or a pipe, or the terminal is `dumb`.
+
+The command-line import and normalization never write colours either.
+
+An error shows `✖ <message>` in red in an interactive session, and still `Unable to run command <command> : <message>` in a `dumb` terminal; in script mode the message is written as it is. Abandoning a command with Ctrl+C writes `Command cancelled.` in grey.
+
+```text
+kcc:shop> client create
+
+? Client id (default: shop-web)
+...
+✔ Client 'shop-web' written to shop/20-clients.yaml
+  Set by the rules: fullScopeAllowed = false
+
+kcc:shop> client edit unknown
+
+✖ Client 'unknown' does not exist: 'client list' shows the clients of the realm
+```
 
 ## Script mode
 

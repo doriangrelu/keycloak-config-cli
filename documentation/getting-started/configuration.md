@@ -81,6 +81,8 @@ The former per-type properties under `import` (`managed.group`, `managed.client`
 
 The `shell.*` properties (`shell.root`, `shell.realm`, `shell.command`, `shell.script`, `shell.rules`) are described in [Interactive Shell](../shell/README.md).
 
+The interactive [shell](../shell/README.md#colours) writes colours in a terminal session only. The standard `NO_COLOR` environment variable turns them off when it is defined and not empty (`NO_COLOR=1`); the symbols and the text stay. It is not a property: it is read from the environment, and it changes nothing for the import and the normalization, which never write colours.
+
 ### Example
 
 ```yaml

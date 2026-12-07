@@ -2,22 +2,26 @@
 
 Every command is interactive by default: it asks what its options do not give, with numbered choices that explain themselves. The same options make a command usable in [script mode](README.md#script-mode). In a script, a question without an answer takes its proposal, and fails with exit code `2` (`No answer to "...": give it as an option of the command`) when it has none.
 
-Prompts follow the same conventions everywhere: Enter keeps the proposal shown in square brackets, `-` gives no value to an optional answer or a list, and values or numbers are separated by commas. In a terminal, a numbered list is chosen with the arrow keys instead (see [Keyboard](README.md#keyboard)); the numbers shown in the examples below are what a script or a pipe sees. A yes or no question accepts `y` or `yes`, `n` or `no`; the capital letter of `[Y/n]` or `[y/N]` is the default.
+Prompts follow the same conventions everywhere: a proposal is shown as `(default: <value>)` after the question and Enter keeps it. An optional answer has a help line under its question (`Enter keeps the default · - for none`, or `Enter for none` when there is no default) and is typed on the next line, after `❯`. `-` gives no value to an optional answer or a list, and values or numbers are separated by commas. In a terminal, a numbered list is chosen with the arrow keys instead (see [Keyboard](README.md#keyboard)); the numbers shown in the examples below are what a script or a pipe sees. A yes or no question accepts `y` or `yes`, `n` or `no`; the capital letter of `[Y/n]` or `[y/N]` is the default.
 
 After an element is written, the shell says where, then what the rules did:
 
 ```text
-Client 'shop-web' written to shop/20-clients.yaml
-  set by the rules: attributes."pkce.code.challenge.method" = S256
-  advice client.example: ...
-  still to fix client.redirect-uris.no-wildcard: A redirect URI '*' lets any site receive the tokens. ...
-  not checked (placeholders): client.example
+✔ Client 'shop-web' written to shop/20-clients.yaml
+  Set by the rules: attributes."pkce.code.challenge.method" = S256
+  [advice] client.example: ...
+  [required] client.redirect-uris.no-wildcard: A redirect URI '*' lets any site receive the tokens. ... (still to fix)
+  Not checked (placeholders): client.example
 ```
 
-- `set by the rules`: a default value that a [rule](rules.md) wrote.
-- `advice`: a rule of severity `advice` is not met; the element is written anyway.
-- `still to fix`: a required rule was already not met before your change; your change did not introduce it, so it does not block.
-- `not checked (placeholders)`: the rules that could not judge a value containing a placeholder.
+- `Set by the rules`: a default value that a [rule](rules.md) wrote.
+- `[advice]`: a rule of severity `advice` is not met; the element is written anyway.
+- `[required] … (still to fix)`: a required rule was already not met before your change; your change did not introduce it, so it does not block.
+- `Not checked (placeholders)`: the rules that could not judge a value containing a placeholder.
+
+The first line starts with `✔` (`OK` when the output is not UTF-8); the other symbols are `⚠` (`!`) for a warning and `✖` (`X`) for an error. In an interactive session they are also coloured, see [Colours](README.md#colours).
+
+An error ends with what to do next. In an interactive terminal it is shown as `✖ <message>` in red; in a script or with `shell.command` the message is written as it is, without `Unable to run command`.
 
 A required rule that your change would break refuses it: nothing is written and the exit code is `2`.
 
@@ -47,12 +51,12 @@ Since `30-roles` declares the realm roles, the next import deletes the realm rol
 ```text
 > realm create
 ? Folder of the realm: shop
-? Name of the realm [shop]: {{env}}-shop
+? Name of the realm (default: shop): {{env}}-shop
 ? Format of the files
   1. YAML — readable, accepts comments
   2. JSON — no comment
   Number: 1
-Realm 'shop' created: shop/00-realm.yaml
+✔ Realm 'shop' created: shop/00-realm.yaml
 The realm roles are declared in 30-roles.yaml: an import deletes the realm roles the files do not declare.
 ```
 
@@ -62,7 +66,7 @@ Opens a realm and reports how it conforms to the rules: the disabled rules, then
 
 ```text
 > realm open shop
-Realm 'shop' opened (2 clients, 3 roles, 1 groups)
+✔ Realm 'shop' opened (2 clients, 3 roles, 1 groups)
 Disabled rules:
   client.spa.pkce (legacy-portal): Legacy portal without PKCE support, replacement planned in 2027.
 Rule findings:
@@ -102,7 +106,7 @@ Moves planned:
   demo.yaml -> 00-realm.yaml (what is left)
 Comments around moved elements may be lost. Commit your files first, then run a dry run after.
 ? Apply these moves? [y/N]: y
-Realm 'demo' reorganized: 5 files written, 0 removed
+✔ Realm 'demo' reorganized: 5 files written, 0 removed
 ```
 
 A realm already in the standard layout prints `Nothing to move`.
@@ -143,8 +147,12 @@ The application type is the choice that matters: it sets the flows of the client
 ```text
 > client create
 ? Client id: shop-web
-? Name (Enter for none): Shop
-? Description (Enter for none): -
+? Name
+  Enter for none
+  ❯ Shop
+? Description
+  Enter for none
+  ❯ -
 ? Application type
   1. Front-end application (SPA, public client) — runs in the browser, cannot keep a secret · PKCE, no client secret
   2. Web application with a server (confidential client) — logs users in, the secret stays on the server · authorization code flow
@@ -152,12 +160,16 @@ The application type is the choice that matters: it sets the flows of the client
   4. API (resource server) — logs nobody in, checks the tokens it receives · secret for introspection
   Number: 1
 ? Application URL: https://shop.example.com
-? Redirect URIs [https://shop.example.com/*] (Enter keeps them, - for none):
-? Web origins [https://shop.example.com] (Enter keeps them, - for none):
-Client 'shop-web' written to shop/20-clients.yaml
-  set by the rules: attributes."pkce.code.challenge.method" = S256
-  set by the rules: attributes."client.use.lightweight.access.token.enabled" = true
-  set by the rules: fullScopeAllowed = false
+? Redirect URIs (default: https://shop.example.com/*)
+  Enter keeps the default · - for none
+  ❯
+? Web origins (default: https://shop.example.com)
+  Enter keeps the default · - for none
+  ❯
+✔ Client 'shop-web' written to shop/20-clients.yaml
+  Set by the rules: attributes."pkce.code.challenge.method" = S256
+  Set by the rules: attributes."client.use.lightweight.access.token.enabled" = true
+  Set by the rules: fullScopeAllowed = false
 ```
 
 A front-end application has no secret: `--secret` with a `spa` is refused (`A front-end application cannot keep a secret`). For the other types the secret is asked: a variable (recommended, the value is given at import) or none, in which case Keycloak generates it. A secret is always a variable without a default value: a value written in the file is refused. In a script, a client that is not a `spa` needs `--secret`.
@@ -194,8 +206,10 @@ When the realm has clients, the question `Role of` offers the realm or each clie
   2. Client 'shop-web' — a role of this client
   Number:
 ? Name: customer
-? Description (Enter for none): A person who buys on the shop
-Role 'customer' written to shop/30-roles.yaml
+? Description
+  Enter for none
+  ❯ A person who buys on the shop
+✔ Role 'customer' written to shop/30-roles.yaml
 ```
 
 ### `role edit <name>`
@@ -230,8 +244,10 @@ When groups exist, the question `Parent group` offers `None` (a top-level group)
 ? Roles
   1. customer — realm
   2. offline_access — realm (Keycloak)
-  Numbers (Enter for none): 1
-Group '/customers' written to shop/40-groups.yaml
+  Numbers
+  Enter for none
+  ❯ 1
+✔ Group '/customers' written to shop/40-groups.yaml
 ```
 
 #### Where the roles and clients of Keycloak come from
@@ -305,7 +321,7 @@ Opens a connection to the named target and checks it with a first call, which re
 ```text
 kcc> connect dev
 ? Secret of client 'kcc-dev' (or KCC_DEV_SECRET):
-Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
+✔ Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
 kcc@dev>
 ```
 
@@ -323,7 +339,7 @@ Closes the connection to the current target.
 
 ```text
 kcc@dev> disconnect
-Disconnected from dev
+✔ Disconnected from dev
 kcc> disconnect
 Not connected: use 'connect <target>'
 ```
@@ -354,11 +370,11 @@ Reads a realm of the connected target and writes it to a new realm folder, ready
 
 ```text
 kcc@dev> realm extract shop
-Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+✔ Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
 Variables to give at import: googleClientSecret, smtpPassword
 (client secrets read from dev and kept for this session)
 Default realm role 'offline_access' was deleted in Keycloak: an import may bring it back
-Realm 'shop' opened (2 clients, 2 roles, 2 groups)
+✔ Realm 'shop' opened (2 clients, 2 roles, 2 groups)
 kcc:shop@dev> realm dry-run --var googleClientSecret=... --var smtpPassword=...
 Dry run of 'shop' on dev (https://keycloak.dev.example.org)
 Realm 'shop': 0 change(s)
@@ -480,7 +496,7 @@ Import of 'shop' on dev (https://keycloak.dev.example.org)
 Realm 'shop': 1 change(s)
   + Client 'shop-web'
 ? Apply these 1 change(s) to dev? [y/N]: y
-Realm 'shop' imported on dev: 1 change(s) applied
+✔ Realm 'shop' imported on dev: 1 change(s) applied
 ```
 
 Answering no prints `Nothing written`. In a script, where nothing answers, the question takes its default: nothing is written, the command ends with `Nothing written: run again with --apply` and exit code `0`.
@@ -522,7 +538,7 @@ Not compared:
   secret (a secret)
 ```
 
-With nothing to list, the command prints the first line, then `No difference`.
+With nothing to list, the command prints the first line, then `✔ No difference`.
 
 ### The sections
 
