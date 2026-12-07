@@ -38,8 +38,7 @@ public final class KeycloakAuthenticationException extends ApplicationException 
     public KeycloakAuthenticationException(final Target target, final int status, final Throwable cause) {
         this(
                 "Keycloak at " + target.url() + " " + whatHappened(status) + " to target '" + target.name() + "' ("
-                        + accountOf(target) + "): HTTP " + status + ": check the account and its secret for target '"
-                        + target.name() + "' in kcc-targets.yaml",
+                        + accountOf(target) + "): HTTP " + status + ": " + whatToCheck(target, status),
                 cause);
     }
 
@@ -78,6 +77,15 @@ public final class KeycloakAuthenticationException extends ApplicationException 
 
     private static String whatHappened(final int status) {
         return status == 404 ? "has no such login realm or URL for the login" : "refused the login";
+    }
+
+    private static String whatToCheck(final Target target, final int status) {
+        if (status == 404) {
+            return "check the url and the login realm of target '" + target.name() + "' in kcc-targets.yaml";
+        }
+        String secret = target.grantType() == GrantType.PASSWORD ? "password" : "secret";
+        return "check the account of target '" + target.name() + "' in kcc-targets.yaml and its " + secret
+                + " (environment variable " + target.secretVariable() + ", or typed at connect)";
     }
 
     private static String accountOf(final Target target) {

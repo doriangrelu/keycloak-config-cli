@@ -45,6 +45,32 @@ class KeycloakAuthenticationExceptionTest {
         assertThat(new KeycloakAuthenticationException(TARGET, 401, null))
                 .hasMessage("Keycloak at https://dev.example.org refused the login to target 'dev'"
                         + " (realm master, client admin-cli, user admin): HTTP 401:"
-                        + " check the account and its secret for target 'dev' in kcc-targets.yaml");
+                        + " check the account of target 'dev' in kcc-targets.yaml and its password"
+                        + " (environment variable KCC_DEV_PASSWORD, or typed at connect)");
+    }
+
+    @Test
+    void aClientTargetNamesItsSecretVariable() {
+        Target client = new Target(
+                "ci-prod",
+                "https://dev.example.org",
+                "master",
+                "kcc",
+                GrantType.CLIENT_CREDENTIALS,
+                Optional.empty(),
+                true,
+                Duration.ofSeconds(10));
+
+        assertThat(new KeycloakAuthenticationException(client, 401, null))
+                .hasMessageEndingWith("check the account of target 'ci-prod' in kcc-targets.yaml and its secret"
+                        + " (environment variable KCC_CI_PROD_SECRET, or typed at connect)");
+    }
+
+    @Test
+    void aMissingLoginRealmOrUrlSaysToCheckThem() {
+        assertThat(new KeycloakAuthenticationException(TARGET, 404, null))
+                .hasMessage("Keycloak at https://dev.example.org has no such login realm or URL for the login"
+                        + " to target 'dev' (realm master, client admin-cli, user admin): HTTP 404:"
+                        + " check the url and the login realm of target 'dev' in kcc-targets.yaml");
     }
 }

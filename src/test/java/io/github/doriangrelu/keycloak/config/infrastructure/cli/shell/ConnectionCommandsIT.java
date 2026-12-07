@@ -173,7 +173,8 @@ class ConnectionCommandsIT {
             assertThat(outcome.exitCode()).isEqualTo(4);
             assertThat(outcome.output())
                     .contains("refused the login")
-                    .contains("check the account and its secret for target 'local' in kcc-targets.yaml")
+                    .contains("check the account of target 'local' in kcc-targets.yaml and its password"
+                            + " (environment variable KCC_LOCAL_PASSWORD, or typed at connect)")
                     .contains("'local'")
                     .doesNotContain(PASSWORD)
                     .doesNotContain("Exception")
