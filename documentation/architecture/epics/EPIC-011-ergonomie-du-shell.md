@@ -45,7 +45,7 @@ Un dossier de realm est un dossier dont un fichier `.json`, `.yaml` ou `.yml` d�
 
 ### US-011-02 — Le terminal interactif : sélection aux flèches, saisie, repli
 
-**Statut :** À faire
+**Statut :** Terminée
 JLine pour une session interactive : choix unique aux flèches, choix multiple avec Espace et filtre, saisie de texte et de secret, invite des commandes ; Ctrl+C abandonne la commande en cours. Sans terminal interactif : choix numérotés et lecture ligne à ligne inchangés, avertissement de JLine masqué. Correction de l'invite écrite deux fois ; sortie en UTF-8. Tests de l'adaptateur sur un terminal simulé, et non-régression du mode script (tests et sample).
 
 ### US-011-03 — Couleurs, aération et messages explicites
@@ -92,3 +92,26 @@ Mineurs reportés :
 - L'ouverture automatique ne signale pas un realm en lecture seule.
 - Un JSON sur une ligne, illisible avant rendu, dont la première clé n'est pas `realm`, n'est pas reconnu par la recherche dans le texte.
 - Le test d'un sous-dossier illisible ne s'exécute que sous POSIX ; un test de script vérifie le code `2` de façon indirecte.
+
+### US-011-02
+
+Branche `feature/US-011-02-terminal`, plan [2026-12-07-epic-011-terminal-interactif](../plans/2026-12-07-epic-011-terminal-interactif.md).
+
+- JLine 3.30.6 utilisé directement (pas `spring-shell-jline`) ; `NoSpringShellJLine` écarte l'autoconfiguration JLine de Spring Shell, si bien qu'aucun terminal n'est ouvert hors d'une session interactive (import, normalisation, `shell.command`, `shell.script`). `org.jline..` n'est vu que d'`infrastructure.cli.shell` (`ArchitectureTest`).
+- `ShellTerminal` : terminal système cherché d'abord avec les fournisseurs natifs (`ffm`, `jni`), puis, s'ils ne donnent pas de terminal, avec ceux par défaut de JLine (`exec`, nécessaire à Git Bash/mintty) ; repli sur un terminal `dumb`, sans jamais lever d'exception. Une session est interactive quand le terminal n'est ni `dumb` ni `dumb-color`.
+- `TerminalSelector` : choix unique aux flèches, choix multiple avec Espace, filtre au-delà de 8 choix, fenêtre qui suit la taille réelle du terminal ; Ctrl+C, Ctrl+D ou Échap deux fois annulent la commande (`Command cancelled.`), le shell continue. Les attributs du terminal (mode brut, ISIG) sont toujours rendus.
+- `TerminalInputReader`, `TerminalInputProvider`, `TerminalShellRunner`, `InteractiveRunners` : invite et saisie par JLine, secret masqué, expansion des événements désactivée (`\` et `!` lus tels quels) ; Ctrl+D à l'invite quitte le shell. La connexion au démarrage (`shell.target`) écrit dans le terminal ; Ctrl+C sur son secret arrête le lancement avec le code `2`, sans trace.
+- `ConsoleQuestions` : liste aux flèches avec un `SelectingReader`, choix numérotés inchangés sinon ; l'invite n'est écrite qu'une fois ; un `%` n'est échappé qu'une fois ; un secret qui ne peut pas être masqué avertit sur sa ligne puis pose sa question une fois ; une annulation n'est jamais prise pour une réponse vide.
+- La sortie du lanceur suit l'encodage de la sortie standard (ADR-013 §2 amendé) ; le terminal JLine garde le sien.
+- Documentation : section « Keyboard » du shell, `commands.md`, CHANGELOG ; ADR-013 §2 amendé (encodage, Ctrl+C sans code 130).
+- Revue finale : prête à fusionner avec corrections ; corrigés ensuite Ctrl+C dans une liste qui fermait le shell, les antislashs retirés et `!` interprété par JLine, Ctrl+C sur le secret du démarrage, l'encodage forcé en UTF-8, la sonde `exec` à chaque démarrage, une invite de secret laissée en mode script.
+- Décisions : un test existant de `ConsoleQuestionsTest` adapté à l'invite écrite par `ConsoleQuestions` ; le fournisseur `exec` reste en production pour Git Bash, les tests n'utilisent que des terminaux simulés.
+- Verify : 1316 tests unitaires, 676 tests d'intégration, seules les 20 erreurs MockServer connues sous Windows ; sample : 222 contrôles. Essai manuel de l'utilisateur concluant (terminal de l'application et Git Bash).
+
+Mineurs reportés :
+
+- À l'annulation, la liste reste affichée au-dessus de `Command cancelled.`.
+- Dans Git Bash, `shell.command` et `shell.script` écrivent dans l'encodage de la sortie standard (un tube, donc Cp1252) : accents mal affichés sans `-Dstdout.encoding=UTF-8`.
+- `exit-codes.md` ne cite pas le secret du démarrage du shell pour le code `2`.
+- La détection d'un lecteur qui masque la saisie repose sur la réflexion ; un lecteur qui en enveloppe un autre pourrait lire un secret en clair sans avertir (aucun cas aujourd'hui).
+- Le repli `dumb` de `ShellTerminal` lit et écrit directement `System.in`/`System.out`.
