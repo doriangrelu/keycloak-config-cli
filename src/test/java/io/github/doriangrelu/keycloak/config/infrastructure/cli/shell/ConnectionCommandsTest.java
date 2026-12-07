@@ -147,7 +147,9 @@ class ConnectionCommandsTest {
         this.commands.connect("local", questions());
 
         assertThat(this.secretsSeen).containsEntry("local", "typed-password");
-        assertThat(this.askedPrompts).singleElement().asString().contains("Password of 'admin'", "KCC_LOCAL_PASSWORD");
+        // the questions write the prompt; the reader only reads the hidden input, once
+        assertThat(this.askedPrompts).hasSize(1);
+        assertThat(this.output.toString()).contains("Password of 'admin'", "KCC_LOCAL_PASSWORD");
         assertThat(this.output.toString()).doesNotContain("typed-password");
     }
 
@@ -157,10 +159,8 @@ class ConnectionCommandsTest {
 
         this.commands.connect("dev-eu", questions());
 
-        assertThat(this.askedPrompts)
-                .singleElement()
-                .asString()
-                .contains("Secret of client 'kcc-dev'", "KCC_DEV_EU_SECRET");
+        assertThat(this.askedPrompts).hasSize(1);
+        assertThat(this.output.toString()).contains("Secret of client 'kcc-dev'", "KCC_DEV_EU_SECRET");
     }
 
     @Test
