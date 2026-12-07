@@ -804,6 +804,42 @@ class ReorganizeFilesTest {
         assertThat(plan.renames()).containsExactly(new Rename("settings/demo.yaml", "00-realm.yaml"));
         assertThat(names()).containsExactly("00-realm.yaml", "20-clients.yaml");
         assertThat(keysOf("00-realm.yaml")).containsExactly("realm", "enabled");
+        assertThat(folder().resolve("settings")).doesNotExist();
+    }
+
+    @Test
+    void sameNamedFilesOfTwoSubFoldersAreBothMerged() throws IOException {
+        Files.createDirectories(folder().resolve("a"));
+        Files.createDirectories(folder().resolve("b"));
+        Files.writeString(folder().resolve("00-realm.yaml"), "realm: demo\n");
+        Files.writeString(folder().resolve("a/clients.yaml"), "realm: demo\nclients:\n  - clientId: from-a\n");
+        Files.writeString(folder().resolve("b/clients.yaml"), "realm: demo\nclients:\n  - clientId: from-b\n");
+        this.files = new RealmDefinitionFiles(this.root);
+
+        apply();
+
+        assertThat(DocumentTrees.parse("20-clients.yaml", read("20-clients.yaml")).root().objects("clients").stream()
+                        .map(client -> client.text("clientId").orElseThrow()))
+                .containsExactly("from-a", "from-b");
+        assertThat(folder().resolve("a/clients.yaml")).doesNotExist();
+        assertThat(folder().resolve("b/clients.yaml")).doesNotExist();
+        assertThat(folder().resolve("a")).doesNotExist();
+        assertThat(folder().resolve("b")).doesNotExist();
+        assertThat(folder()).exists();
+    }
+
+    @Test
+    void nestedEmptiedSubFoldersAreRemovedDeepestFirst() throws IOException {
+        Files.createDirectories(folder().resolve("a/b"));
+        Files.writeString(folder().resolve("00-realm.yaml"), "realm: demo\n");
+        Files.writeString(folder().resolve("a/b/x.yaml"), "realm: demo\nclients:\n  - clientId: x\n");
+        this.files = new RealmDefinitionFiles(this.root);
+
+        apply();
+
+        assertThat(folder().resolve("a/b")).doesNotExist();
+        assertThat(folder().resolve("a")).doesNotExist();
+        assertThat(read("20-clients.yaml")).contains("clientId: x");
     }
 
     @Test

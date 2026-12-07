@@ -139,13 +139,13 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final Optional<Written> written) {
         Path directory = directoryOf(folder);
         requireFolder(folder, directory);
-        requireOneRealm(folderName(directory, folder), directory, RealmFiles.realmFiles(directory));
+        List<Path> realmFiles = RealmFiles.realmFiles(directory);
+        requireOneRealm(folderName(directory, folder), directory, realmFiles);
         // The import defaults: no exclusion, hidden files ignored
         FileLocations locations = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false);
         // Only the files that declare the realm: the others (the targets of the shell) are no import file
-        List<String> fileLocations = RealmFiles.realmFiles(directory).stream()
-                .map(file -> file.toUri().toString())
-                .toList();
+        List<String> fileLocations =
+                realmFiles.stream().map(file -> file.toUri().toString()).toList();
         // The files are read one by one, and all come from the folder
         String location = directory.toUri() + "*";
         MustacheTemplates templates = new MustacheTemplates(values);
@@ -172,7 +172,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             String added = written.get().file().toFile().toURI().toString();
             // The files are in the import order: the new one goes where that order puts it
             int rank = 0;
-            while (rank < files.size() && files.get(rank).name().compareTo(added) <= 0) {
+            while (rank < files.size() && sortKey(files.get(rank)).compareTo(added) <= 0) {
                 rank++;
             }
             files.add(rank, new ImportFile(location, added, written.get().content()));
@@ -180,6 +180,11 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         return files.stream()
                 .map(file -> new ImportFile(location, file.name(), templates.render(file.name(), file.content())))
                 .toList();
+    }
+
+    /** The name of an import file in the form of {@link java.io.File#toURI()}, the form the new file is named with. */
+    private static String sortKey(final ImportFile file) {
+        return Path.of(URI.create(file.name())).toFile().toURI().toString();
     }
 
     /** The path of the file in the realm folder, decoded: the name of an import file is a URI, where a space is {@code %20}. */

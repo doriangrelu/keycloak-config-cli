@@ -197,20 +197,24 @@ final class Reorganization {
                 .sorted(Comparator.comparingInt(Path::getNameCount).reversed())
                 .toList();
         for (Path folder : deepestFirst) {
-            if (isEmptyFolder(folder)) {
-                delete(folder);
+            // The files are in their final state: a folder that cannot be listed or removed (a folder held open
+            // on Windows, say) is left in place, quietly
+            try {
+                if (isEmptyFolder(folder)) {
+                    Files.delete(folder);
+                }
+            } catch (IOException | RuntimeException e) {
+                // left in place
             }
         }
     }
 
-    private static boolean isEmptyFolder(final Path folder) {
+    private static boolean isEmptyFolder(final Path folder) throws IOException {
         if (!Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)) {
             return false;
         }
         try (Stream<Path> children = Files.list(folder)) {
             return children.findAny().isEmpty();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 

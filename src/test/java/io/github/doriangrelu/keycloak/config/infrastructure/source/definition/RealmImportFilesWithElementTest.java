@@ -246,6 +246,31 @@ class RealmImportFilesWithElementTest {
     }
 
     @Test
+    void aNewFileIsPlacedAmongTheFilesOfANonAsciiSubFolderAsSaveWouldPlaceIt() throws IOException {
+        Files.createDirectories(this.folder.resolve("équipe"));
+        write("équipe/clients.yaml", "realm: master\nclients:\n  - clientId: one\n");
+        ElementDefinition element = group("team");
+
+        List<ImportFile> predicted = this.files.importFilesWith("master", element, Map.of());
+
+        Path copyRoot = this.root.resolve("copy");
+        Path copy = Files.createDirectories(copyRoot.resolve("master/équipe"));
+        Files.copy(this.folder.resolve("00-realm.yaml"), copy.getParent().resolve("00-realm.yaml"));
+        Files.copy(this.folder.resolve("équipe/clients.yaml"), copy.resolve("clients.yaml"));
+        RealmDefinitionFiles other = new RealmDefinitionFiles(copyRoot);
+        other.save("master", element, Optional.empty(), ElementKeys.empty());
+        List<ImportFile> actual = other.importFiles("master", Map.of());
+
+        assertThat(predicted).hasSize(3);
+        assertThat(view(predicted)).isEqualTo(view(actual));
+        assertThat(predicted)
+                .extracting(RealmImportFilesWithElementTest::simpleName)
+                .isEqualTo(actual.stream()
+                        .map(RealmImportFilesWithElementTest::simpleName)
+                        .toList());
+    }
+
+    @Test
     void replacesTheSubFolderFileOfTheElement() throws IOException {
         Files.createDirectories(this.folder.resolve("a"));
         Files.createDirectories(this.folder.resolve("b"));

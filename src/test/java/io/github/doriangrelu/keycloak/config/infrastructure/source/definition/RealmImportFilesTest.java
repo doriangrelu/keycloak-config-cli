@@ -201,4 +201,27 @@ class RealmImportFilesTest {
                 .hasSize(3)
                 .noneMatch(name -> name.endsWith("clients/09-test.qua.yaml"));
     }
+
+    @Test
+    void aRealmSettingInARootFileAndASubFolderFileIsImportedInTheImportOrder() throws IOException {
+        Files.createDirectories(this.folder.resolve("a"));
+        write("00-realm.yaml", "realm: master\ndisplayName: root\n");
+        write("a/override.yaml", "realm: master\ndisplayName: nested\n");
+        String prefix = URLDecoder.decode(this.folder.toFile().toURI().toString(), StandardCharsets.UTF_8);
+        List<String> commandLine = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false)
+                .read(List.of(this.folder.toUri() + "**/*")).stream()
+                        .map(file -> URLDecoder.decode(file.name(), StandardCharsets.UTF_8)
+                                .substring(prefix.length()))
+                        .toList();
+
+        List<String> read = this.files.importFiles("master", Map.of()).stream()
+                .map(file ->
+                        URLDecoder.decode(file.name(), StandardCharsets.UTF_8).substring(prefix.length()))
+                .toList();
+
+        // The later file is read last, so its value wins at import: the shell reads in the order of the command line
+        assertThat(read).isEqualTo(commandLine).hasSize(2);
+        assertThat(read.get(read.size() - 1)).isEqualTo(commandLine.get(commandLine.size() - 1));
+        assertThat(read.get(1)).endsWith("override.yaml");
+    }
 }
