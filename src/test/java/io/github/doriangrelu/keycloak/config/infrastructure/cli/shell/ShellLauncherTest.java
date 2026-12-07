@@ -21,11 +21,122 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
+import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
+import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.jline.terminal.impl.ExternalTerminal;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.shell.core.ShellRunner;
+import org.springframework.shell.core.command.CommandRegistry;
+import org.springframework.shell.core.command.DefaultCommandParser;
 
+@Timeout(value = 30, unit = TimeUnit.SECONDS)
 class ShellLauncherTest {
+
+    @TempDir
+    Path folder;
+
+    private final ShellSession session = new ShellSession();
+
+    private ShellLauncher launcher(final ShellProperties properties, final Map<String, String> environment) {
+        CommandRegistry registry = new CommandRegistry();
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        beans.addBean("runner", mock(ShellRunner.class));
+        // Built directly: TerminalBuilder probes providers by starting processes, which hangs on some machines
+        ShellTerminal terminal = terminal();
+        InteractiveRunners runners = new InteractiveRunners(
+                () -> terminal,
+                beans.getBeanProvider(ShellRunner.class),
+                new ShellPrompt(this.session),
+                new DefaultCommandParser(registry),
+                registry);
+        return new ShellLauncher(
+                properties,
+                mock(RuleBook.class),
+                mock(ReadRealms.class),
+                this.session,
+                new DefaultCommandParser(registry),
+                registry,
+                runners,
+                new PrintWriter(new ByteArrayOutputStream(), true),
+                mock(ConnectionCommands.class),
+                environment::get);
+    }
+
+    private static ShellTerminal terminal() {
+        try {
+            return ShellTerminal.of(new ExternalTerminal(
+                    "test",
+                    "xterm-256color",
+                    new ByteArrayInputStream(new byte[0]),
+                    new ByteArrayOutputStream(),
+                    StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private ShellProperties interactive() {
+        return new ShellProperties(this.folder, null, null, null, null, null);
+    }
+
+    @Test
+    void aScriptLeavesAPlainStyleInTheSession() throws Exception {
+        Path script = Files.writeString(this.folder.resolve("run.kcc"), "# nothing");
+        ShellProperties properties = new ShellProperties(this.folder, null, null, null, script, null);
+
+        launcher(properties, Map.of()).run(null);
+
+        assertThat(this.session.style().colours()).isFalse();
+        assertThat(this.session.style().airy()).isFalse();
+    }
+
+    @Test
+    void aSingleCommandLeavesAPlainStyleInTheSession() throws Exception {
+        ShellProperties properties = new ShellProperties(this.folder, null, "help", null, null, null);
+
+        launcher(properties, Map.of()).run(null);
+
+        assertThat(this.session.style().colours()).isFalse();
+        assertThat(this.session.style().airy()).isFalse();
+    }
+
+    @Test
+    void anInteractiveTerminalGivesAColouredAiryStyle() throws Exception {
+        launcher(interactive(), Map.of()).run(null);
+
+        assertThat(this.session.style().colours()).isTrue();
+        assertThat(this.session.style().airy()).isTrue();
+    }
+
+    @Test
+    void noColorKeepsTheAiryStyleWithoutColours() throws Exception {
+        launcher(interactive(), Map.of("NO_COLOR", "1")).run(null);
+
+        assertThat(this.session.style().colours()).isFalse();
+        assertThat(this.session.style().airy()).isTrue();
+    }
+
+    @Test
+    void anEmptyNoColorIsIgnored() throws Exception {
+        launcher(interactive(), Map.of("NO_COLOR", "")).run(null);
+
+        assertThat(this.session.style().colours()).isTrue();
+    }
 
     @ParameterizedTest
     @CsvSource(

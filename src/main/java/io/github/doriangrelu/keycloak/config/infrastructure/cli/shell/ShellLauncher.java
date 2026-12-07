@@ -76,6 +76,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
     private final InteractiveRunners interactiveRunners;
     private final PrintWriter output;
     private final ConnectionCommands connections;
+    private final EnvironmentVariables environment;
     private int exitCode = ExitCode.SUCCESS.code();
 
     public ShellLauncher(
@@ -88,6 +89,30 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
             final InteractiveRunners interactiveRunners,
             final PrintWriter output,
             final ConnectionCommands connections) {
+        this(
+                properties,
+                ruleBook,
+                readRealms,
+                session,
+                parser,
+                registry,
+                interactiveRunners,
+                output,
+                connections,
+                EnvironmentVariables.ofProcess());
+    }
+
+    public ShellLauncher(
+            final ShellProperties properties,
+            final RuleBook ruleBook,
+            final ReadRealms readRealms,
+            final ShellSession session,
+            final CommandParser parser,
+            final CommandRegistry registry,
+            final InteractiveRunners interactiveRunners,
+            final PrintWriter output,
+            final ConnectionCommands connections,
+            final EnvironmentVariables environment) {
         this.properties = Objects.requireNonNull(properties, "properties");
         this.ruleBook = Objects.requireNonNull(ruleBook, "ruleBook");
         this.readRealms = Objects.requireNonNull(readRealms, "readRealms");
@@ -97,6 +122,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
         this.interactiveRunners = Objects.requireNonNull(interactiveRunners, "interactiveRunners");
         this.output = Objects.requireNonNull(output, "output");
         this.connections = Objects.requireNonNull(connections, "connections");
+        this.environment = Objects.requireNonNull(environment, "environment");
     }
 
     @Override
@@ -112,6 +138,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
             openRealm();
             // the terminal is opened for an interactive session only, never for a command or a script
             ShellRunner interactive = command.isEmpty() && script.isEmpty() ? this.interactiveRunners.open() : null;
+            this.session.useStyle(styleOf(interactive));
             connectAtStart(interactive);
             if (command.isPresent()) {
                 this.exitCode = runSafely(command.get());
@@ -129,6 +156,18 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
             this.interactiveRunners.close();
             this.session.close();
         }
+    }
+
+    /**
+     * The style of the session, chosen once before the first command: coloured and airy on a JLine terminal unless
+     * {@code NO_COLOR} says otherwise; plain everywhere else (script, single command, dumb terminal).
+     */
+    private ShellStyle styleOf(final ShellRunner interactive) {
+        boolean noColor = this.environment.noColor();
+        if (interactive instanceof TerminalShellRunner terminal) {
+            return ShellStyle.of(true, noColor, terminal.charset());
+        }
+        return ShellStyle.of(false, noColor, System.out.charset());
     }
 
     /**

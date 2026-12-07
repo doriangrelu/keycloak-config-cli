@@ -44,6 +44,17 @@ public final class ShellSession {
     private final VariableValues variables = new VariableValues();
     private boolean pendingChanges;
     private CachedBuiltIns builtIns;
+    private ShellStyle style = ShellStyle.plain();
+
+    /** How the session presents its output: plain until the launcher chooses. */
+    public ShellStyle style() {
+        return this.style;
+    }
+
+    /** Set once, when the session starts, before the first command. */
+    public void useStyle(final ShellStyle chosen) {
+        this.style = Objects.requireNonNull(chosen, "style");
+    }
 
     public Optional<String> openedRealm() {
         return Optional.ofNullable(this.openedRealm);

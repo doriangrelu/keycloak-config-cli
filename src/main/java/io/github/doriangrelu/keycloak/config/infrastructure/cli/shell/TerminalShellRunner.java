@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import java.io.PrintWriter;
+import java.nio.charset.Charset;
 import java.util.Objects;
 import org.jline.terminal.Terminal;
 import org.springframework.shell.core.InputReader;
@@ -54,6 +55,11 @@ final class TerminalShellRunner extends InteractiveShellRunner {
     @Override
     public void flush() {
         this.terminal.writer().flush();
+    }
+
+    /** The encoding of the terminal, which tells whether it can write the symbols. */
+    Charset charset() {
+        return this.terminal.encoding();
     }
 
     @Override

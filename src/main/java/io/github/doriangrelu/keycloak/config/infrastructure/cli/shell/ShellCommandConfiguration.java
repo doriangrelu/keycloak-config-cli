@@ -257,7 +257,8 @@ public class ShellCommandConfiguration {
             final CommandParser commandParser,
             final CommandRegistry commandRegistry,
             final InteractiveRunners interactiveRunners,
-            final ConnectionCommands connectionCommands) {
+            final ConnectionCommands connectionCommands,
+            final EnvironmentVariables environmentVariables) {
         return new ShellLauncher(
                 properties,
                 ruleBook,
@@ -267,7 +268,8 @@ public class ShellCommandConfiguration {
                 commandRegistry,
                 interactiveRunners,
                 shellOutput(System.out),
-                connectionCommands);
+                connectionCommands,
+                environmentVariables);
     }
 
     /**
