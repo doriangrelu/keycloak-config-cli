@@ -1,0 +1,204 @@
+/*-
+ * ---license-start
+ * keycloak-config-cli
+ * ---
+ * Copyright (C) 2017 - 2026 keycloak-config-cli contributors
+ * ---
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * ---license-end
+ */
+
+package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import org.jline.keymap.BindingReader;
+import org.jline.keymap.KeyMap;
+import org.jline.terminal.Attributes;
+import org.jline.terminal.Terminal;
+import org.jline.utils.AttributedString;
+import org.jline.utils.Display;
+import org.jline.utils.InfoCmp.Capability;
+
+/**
+ * Chooses in a list with the arrow keys on a JLine terminal (US-011-02): one answer with Enter, several with Space
+ * and Enter. A list of more than {@value #WINDOW} options shows {@value #WINDOW} lines at a time and is filtered by
+ * typing. Ctrl+C, Escape twice or the end of the input abandon the command.
+ */
+final class TerminalSelector {
+
+    private static final int WINDOW = 8;
+
+    private final Terminal terminal;
+
+    TerminalSelector(Terminal terminal) {
+        this.terminal = terminal;
+    }
+
+    /** Returns the index of the chosen option; a {@code start} outside the list means the first option. */
+    int selectOne(String question, List<SelectorOption> options, int start) {
+        int first = start >= 0 && start < options.size() ? start : 0;
+        return run(question, options, Set.of(first), false).iterator().next();
+    }
+
+    /** Returns the indices of the checked options, in the order of the list. */
+    Set<Integer> selectMany(String question, List<SelectorOption> options, Set<Integer> checked) {
+        return run(question, options, checked, true);
+    }
+
+    private Set<Integer> run(String question, List<SelectorOption> options, Set<Integer> initial, boolean many) {
+        boolean filterable = options.size() > WINDOW;
+        int labelWidth =
+                options.stream().mapToInt(o -> o.label().length()).max().orElse(0);
+        Set<Integer> checked = new TreeSet<>();
+        for (int index : initial) {
+            if (index >= 0 && index < options.size()) {
+                checked.add(index);
+            }
+        }
+        // index, in the full list, of the highlighted option
+        int at = many || checked.isEmpty() ? 0 : checked.iterator().next();
+        StringBuilder filter = new StringBuilder();
+
+        Attributes saved = terminal.enterRawMode();
+        terminal.puts(Capability.cursor_invisible);
+        Display display = new Display(terminal, false);
+        display.resize(
+                Math.max(terminal.getSize().getRows(), 24),
+                Math.max(terminal.getSize().getColumns(), 80));
+        BindingReader reader = new BindingReader(terminal.reader());
+        KeyMap<String> keys = keys();
+        try {
+            while (true) {
+                List<Integer> shown = shown(options, filter.toString());
+                int position = shown.indexOf(at);
+                if (position < 0) {
+                    position = 0;
+                    at = shown.isEmpty() ? -1 : shown.get(0);
+                }
+                display.update(
+                        view(question, options, shown, position, checked, many, filterable, filter, labelWidth), -1);
+                String operation = reader.readBinding(keys);
+                if (operation == null || operation.equals("cancel")) {
+                    throw new CommandCancelledException();
+                }
+                switch (operation) {
+                    case "up" -> at = shown.isEmpty() ? at : shown.get((position + shown.size() - 1) % shown.size());
+                    case "down" -> at = shown.isEmpty() ? at : shown.get((position + 1) % shown.size());
+                    case "space" -> {
+                        if (many && at >= 0 && !checked.remove(at)) {
+                            checked.add(at);
+                        }
+                    }
+                    case "backspace" -> {
+                        if (filterable && !filter.isEmpty()) {
+                            filter.setLength(filter.length() - 1);
+                            at = -1;
+                        }
+                    }
+                    case "char" -> {
+                        if (filterable) {
+                            filter.append(reader.getLastBinding());
+                            at = -1;
+                        }
+                    }
+                    case "enter" -> {
+                        if (at >= 0) {
+                            Set<Integer> answer = many ? new TreeSet<>(checked) : Set.of(at);
+                            // the list is erased, then the answer is written as plain text where the question was
+                            display.update(List.of(), 0);
+                            terminal.writer().print(summary(question, options, answer, many));
+                            return answer;
+                        }
+                    }
+                    default -> {}
+                }
+            }
+        } finally {
+            terminal.puts(Capability.cursor_visible);
+            terminal.setAttributes(saved);
+            terminal.writer().println();
+            terminal.flush();
+        }
+    }
+
+    private static List<Integer> shown(List<SelectorOption> options, String filter) {
+        String wanted = filter.toLowerCase(Locale.ROOT);
+        List<Integer> shown = new ArrayList<>();
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).label().toLowerCase(Locale.ROOT).contains(wanted)) {
+                shown.add(i);
+            }
+        }
+        return shown;
+    }
+
+    private static List<AttributedString> view(
+            String question,
+            List<SelectorOption> options,
+            List<Integer> shown,
+            int position,
+            Set<Integer> checked,
+            boolean many,
+            boolean filterable,
+            CharSequence filter,
+            int labelWidth) {
+        List<AttributedString> lines = new ArrayList<>();
+        lines.add(new AttributedString("? " + question + (filter.isEmpty() ? "" : "  filter: " + filter)));
+        int from = Math.max(0, Math.min(position - WINDOW / 2, shown.size() - WINDOW));
+        for (int k = from; k < Math.min(shown.size(), from + WINDOW); k++) {
+            int index = shown.get(k);
+            SelectorOption option = options.get(index);
+            String line = (k == position ? "  ❯ " : "    ")
+                    + (many ? (checked.contains(index) ? "[x] " : "[ ] ") : "")
+                    + option.label()
+                    + " ".repeat(Math.max(0, labelWidth - option.label().length()))
+                    + "  "
+                    + option.explanation();
+            lines.add(new AttributedString(line));
+        }
+        if (shown.isEmpty()) {
+            lines.add(new AttributedString("    (no match)"));
+        }
+        String help = many ? "  ↑↓ move · Space check · Enter confirm" : "  ↑↓ choose · Enter confirm";
+        lines.add(new AttributedString(filterable ? help + " · type to filter" : help));
+        return lines;
+    }
+
+    private static String summary(String question, List<SelectorOption> options, Set<Integer> answer, boolean many) {
+        if (many && answer.isEmpty()) {
+            return "? " + question + ": none";
+        }
+        return "? " + question + ": "
+                + answer.stream().map(i -> options.get(i).label()).collect(Collectors.joining(", "));
+    }
+
+    private KeyMap<String> keys() {
+        KeyMap<String> keys = new KeyMap<>();
+        keys.bind("up", KeyMap.key(terminal, Capability.key_up), "\033[A", "\033OA");
+        keys.bind("down", KeyMap.key(terminal, Capability.key_down), "\033[B", "\033OB");
+        keys.bind("enter", "\r", "\n");
+        keys.bind("space", " ");
+        keys.bind("backspace", "\177", "\b");
+        keys.bind("cancel", KeyMap.ctrl('C'), "\033\033");
+        for (char c = '!'; c <= '~'; c++) {
+            keys.bind("char", String.valueOf(c));
+        }
+        keys.setUnicode("char");
+        return keys;
+    }
+}
