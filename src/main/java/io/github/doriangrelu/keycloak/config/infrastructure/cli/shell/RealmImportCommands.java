@@ -75,11 +75,12 @@ public class RealmImportCommands {
         Connection connection = this.session.requireConnection();
         PrintWriter writer = context.outputWriter();
         ShellStyle style = this.session.style();
-        writer.println(style.paint(Tone.TITLE, "Dry run of '%s' on %s".formatted(folder, where(connection.target()))));
+        writer.println(
+                ReportColours.header("Dry run of '%s' on %s".formatted(folder, where(connection.target())), style));
         writer.flush();
         PreparedImport prepared =
                 importer(context.inputReader(), writer).dryRun(folder, connection, given, this.session.variables());
-        prepared.skipped().forEach(skipped -> writer.println(style.paint(Tone.MUTED, skipped)));
+        prepared.skipped().forEach(skipped -> writer.println(ReportColours.skipped(skipped, style)));
         writer.flush();
         ImportReport plan = prepared.report();
         DryRunReport report = DryRunReport.of(plan);
@@ -113,11 +114,11 @@ public class RealmImportCommands {
         Target target = connection.target();
         PrintWriter writer = context.outputWriter();
         ShellStyle style = this.session.style();
-        writer.println(style.paint(Tone.TITLE, "Import of '%s' on %s".formatted(folder, where(target))));
+        writer.println(ReportColours.header("Import of '%s' on %s".formatted(folder, where(target)), style));
         writer.flush();
         ImportOpenedRealm importer = importer(context.inputReader(), writer);
         PreparedImport prepared = importer.prepare(folder, connection, given, this.session.variables());
-        prepared.skipped().forEach(skipped -> writer.println(style.paint(Tone.MUTED, skipped)));
+        prepared.skipped().forEach(skipped -> writer.println(ReportColours.skipped(skipped, style)));
         writer.flush();
         ImportReport plan = prepared.report();
         DryRunReport planned = DryRunReport.of(plan);
@@ -128,7 +129,7 @@ public class RealmImportCommands {
         }
         int pending = planned.pendingChanges();
         if (pending == 0) {
-            return style.paint(Tone.MUTED, "Nothing to import");
+            return ReportColours.nothingToImport(style);
         }
         if (!apply) {
             // a selecting reader never returns null on end of input, it throws: nothing to watch

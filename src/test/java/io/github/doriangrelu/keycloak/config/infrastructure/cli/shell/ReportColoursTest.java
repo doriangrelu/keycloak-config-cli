@@ -121,4 +121,21 @@ class ReportColoursTest {
 
         assertThat(ReportColours.diff(lines, PLAIN)).isEqualTo(String.join(NL, lines));
     }
+
+    @Test
+    void theHeaderIsATitleTheSkippedLineAndNothingToImportAreMuted() {
+        assertThat(ReportColours.header("Dry run of 'demo' on local (http://x)", COLOURED))
+                .isEqualTo(painted(Tone.TITLE, "Dry run of 'demo' on local (http://x)"));
+        assertThat(ReportColours.skipped("Skipped for environment dev: a.json", COLOURED))
+                .isEqualTo(painted(Tone.MUTED, "Skipped for environment dev: a.json"));
+        assertThat(ReportColours.nothingToImport(COLOURED)).isEqualTo(painted(Tone.MUTED, "Nothing to import"));
+    }
+
+    @Test
+    void theHeaderTheSkippedLineAndNothingToImportAreUnchangedInPlainStyle() {
+        assertThat(ReportColours.header("Import of 'demo'", PLAIN)).isEqualTo("Import of 'demo'");
+        assertThat(ReportColours.skipped("Skipped for environment dev", PLAIN))
+                .isEqualTo("Skipped for environment dev");
+        assertThat(ReportColours.nothingToImport(PLAIN)).isEqualTo("Nothing to import");
+    }
 }

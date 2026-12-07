@@ -57,6 +57,21 @@ final class ReportColours {
         return out.toString();
     }
 
+    /** A header line of a command, in bold. */
+    static String header(final String text, final ShellStyle style) {
+        return style.paint(Tone.TITLE, text);
+    }
+
+    /** A line that tells what was left out, in grey. */
+    static String skipped(final String text, final ShellStyle style) {
+        return style.paint(Tone.MUTED, text);
+    }
+
+    /** The answer of an import with nothing to do, in grey. */
+    static String nothingToImport(final ShellStyle style) {
+        return style.paint(Tone.MUTED, "Nothing to import");
+    }
+
     private static String dryRunLine(final String line, final ShellStyle style) {
         if (line.startsWith("Realm '") || line.startsWith("Dry run:")) {
             return style.paint(Tone.TITLE, line);
