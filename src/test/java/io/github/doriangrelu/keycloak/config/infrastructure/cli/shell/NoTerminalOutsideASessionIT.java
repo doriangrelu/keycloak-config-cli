@@ -64,4 +64,19 @@ class NoTerminalOutsideASessionIT {
                     assertThat(output.getAll()).doesNotContain("Unable to create a system terminal");
                 });
     }
+
+    @Test
+    void aContextWithoutApplicationPropertiesOpensNoTerminalEither() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(SpringShellAutoConfiguration.class))
+                .withUserConfiguration(
+                        CommandLineConfiguration.class,
+                        ShellCommandConfiguration.class,
+                        ShellAdaptersConfiguration.class)
+                .withPropertyValues("run.operation=SHELL")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBeansOfType(Terminal.class)).isEmpty();
+                });
+    }
 }

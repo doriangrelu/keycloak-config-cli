@@ -85,9 +85,6 @@ class InteractiveShellSessionIT {
 
     private final ApplicationContextRunner contexts = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(SpringShellAutoConfiguration.class))
-            // application.properties is not loaded by a context runner: exclude the JLine auto-configuration by hand
-            .withPropertyValues(
-                    "spring.autoconfigure.exclude=org.springframework.shell.core.autoconfigure.JLineShellAutoConfiguration")
             .withUserConfiguration(
                     CommandLineConfiguration.class, ShellCommandConfiguration.class, ShellAdaptersConfiguration.class);
 

@@ -38,6 +38,13 @@ final class ShellTerminal implements AutoCloseable {
     /** Held so that the level survives garbage collection: {@code java.util.logging} keeps loggers weakly. */
     private static final Logger JLINE_LOGGER = Logger.getLogger("org.jline");
 
+    /**
+     * The providers that call the operating system directly. The {@code exec} provider is left out: it starts a
+     * {@code sh} or {@code stty} process to probe the terminal, which can hang for minutes where no usable shell exists
+     * (Git Bash, a CI without a console); without a native provider the terminal is dumb and the session stays plain.
+     */
+    static final String NATIVE_PROVIDERS = "ffm,jni";
+
     private final Terminal terminal;
 
     private ShellTerminal(Terminal terminal) {
@@ -50,6 +57,7 @@ final class ShellTerminal implements AutoCloseable {
         try {
             return new ShellTerminal(TerminalBuilder.builder()
                     .system(true)
+                    .provider(NATIVE_PROVIDERS)
                     .dumb(true)
                     .encoding(StandardCharsets.UTF_8)
                     .build());

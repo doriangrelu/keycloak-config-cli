@@ -26,8 +26,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import org.jline.terminal.Terminal;
-import org.jline.terminal.TerminalBuilder;
 import org.jline.terminal.impl.DumbTerminal;
+import org.jline.terminal.impl.ExternalTerminal;
 import org.junit.jupiter.api.Test;
 
 class ShellTerminalTest {
@@ -42,12 +42,14 @@ class ShellTerminalTest {
 
     @Test
     void aRealTerminalTypeIsInteractive() throws Exception {
-        Terminal terminal = TerminalBuilder.builder()
-                .system(false)
-                .streams(new ByteArrayInputStream(new byte[0]), new ByteArrayOutputStream())
-                .type("xterm-256color")
-                .encoding(StandardCharsets.UTF_8)
-                .build();
+        // Built directly: TerminalBuilder probes providers by starting processes, which hangs for minutes where no
+        // usable shell exists (Git Bash)
+        Terminal terminal = new ExternalTerminal(
+                "test",
+                "xterm-256color",
+                new ByteArrayInputStream(new byte[0]),
+                new ByteArrayOutputStream(),
+                StandardCharsets.UTF_8);
         try (ShellTerminal shell = ShellTerminal.of(terminal)) {
             assertThat(shell.interactive()).isTrue();
             assertThat(shell.terminal()).isSameAs(terminal);
