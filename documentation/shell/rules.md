@@ -8,7 +8,7 @@ The shell ships built-in rules, active for everybody. An organisation adds its o
 
 - At **creation**, a rule sets default values for the keys the element does not have. A question of the shell on the same key proposes that value.
 - **Before each write**, and when a realm is opened, the rules check the element as it will be written.
-- A rule of severity `required` refuses a change that **introduces** a failure: nothing is written, the exit code is `2`. A failure that was already in the file, written by hand, is only recalled as `still to fix`: the developer is never stuck on a defect the shell cannot fix, and a change never makes things worse. For a new element, every failure is introduced by the change.
+- A rule of severity `required` refuses a change that **introduces** a failure: nothing is written, the exit code is `2`. A failure that was already in the file, written by hand, is only recalled as `[required] … (still to fix)`: the developer is never stuck on a defect the shell cannot fix, and a change never makes things worse. For a new element, every failure is introduced by the change.
 - A rule of severity `advice` warns and the element is written.
 - When a realm is opened, the elements that do not meet a rule are listed with their file and line.
 
@@ -311,7 +311,7 @@ A rule that must judge a key only when the file writes it puts `present` in its 
 
 ### Values that cannot be verified
 
-A value that contains a placeholder (`{{url}}`, `{{appUrl}}/*`) is not judged: the check that reads it is listed as `not checked (placeholders)`, without a refusal or a warning. The value is only known at import; a [dry run](../advanced/dry-run.md) completes the verification. `present` and `absent` are still judged, since the presence of a key does not depend on its value. A key whose shape does not fit the operator (an object where a value is expected) is also not verifiable.
+A value that contains a placeholder (`{{url}}`, `{{appUrl}}/*`) is not judged: the check that reads it is listed as `Not checked (placeholders):`, without a refusal or a warning. The value is only known at import; a [dry run](../advanced/dry-run.md) completes the verification. `present` and `absent` are still judged, since the presence of a key does not depend on its value. A key whose shape does not fit the operator (an object where a value is expected) is also not verifiable.
 
 ### Defaults
 

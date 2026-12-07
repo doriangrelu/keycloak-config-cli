@@ -178,7 +178,7 @@ The first client of a realm asks for a confirmation (`--declare-type` in a scrip
 
 ### `client edit <clientId>`
 
-Edits a client: every question proposes the current value. The options are those of `client create`, except `--id`, `--url` and `--declare-type`. Changing the type rewrites the flows of the client, and the defaults of the rules for the new type are applied to the keys the client does not write. This includes every default that applies, such as `fullScopeAllowed: false` and the lightweight access token for a client written by hand without them: the command lists them as `set by the rules:`. A client whose flows match no type (`custom`) only has its name, description and URIs edited: `--type` and `--secret` are refused for it.
+Edits a client: every question proposes the current value. The options are those of `client create`, except `--id`, `--url` and `--declare-type`. Changing the type rewrites the flows of the client, and the defaults of the rules for the new type are applied to the keys the client does not write. This includes every default that applies, such as `fullScopeAllowed: false` and the lightweight access token for a client written by hand without them: the command lists them as `Set by the rules:`. A client whose flows match no type (`custom`) only has its name, description and URIs edited: `--type` and `--secret` are refused for it.
 
 ### `client list`
 
@@ -421,7 +421,7 @@ These exceptions, and the other limits of the connected mode, are gathered in [K
 |---------|-----------|
 | Not connected (`Not connected: use 'connect <target>'`), an invalid folder name, an existing folder, or an unknown format: Keycloak is not called and nothing is written | `2` |
 | Keycloak cannot be reached or does not answer in time: nothing is written | `3` |
-| The target has no such realm (`Realm '<realm>' not found on <target>: check the 'realm' key of the files, or run 'realm import' to create it`), or Keycloak refuses the account of the target: nothing is written | `4` |
+| The target has no such realm (`Realm '<realm>' not found on <target>: check the name of the realm in the Keycloak console of the target`), or Keycloak refuses the account of the target: nothing is written | `4` |
 
 ## Importing the opened realm
 
