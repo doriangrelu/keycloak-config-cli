@@ -117,8 +117,6 @@ public class DiffCommands {
         ElementRef element =
                 ref != null ? ref : ElementRef.realm(diff.realmName(folder, given, this.session.variables()));
         ElementDiff result = diff.diff(folder, element, connection, given, this.session.variables());
-        return String.join(
-                System.lineSeparator(),
-                result.lines(element, connection.target().name(), folder));
+        return ReportColours.diff(result.lines(element, connection.target().name(), folder), this.session.style());
     }
 }
