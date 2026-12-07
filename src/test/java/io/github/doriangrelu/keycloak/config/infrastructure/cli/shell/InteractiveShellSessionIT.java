@@ -56,11 +56,16 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
 import org.springframework.shell.core.ConsoleInputProvider;
 import org.springframework.shell.core.ShellRunner;
@@ -75,6 +80,7 @@ import org.springframework.test.util.ReflectionTestUtils;
  * prints when a command fails, where the secret of {@code shell.target} is asked, what the prompt may hold.
  */
 @Timeout(value = 60, unit = TimeUnit.SECONDS)
+@ExtendWith(OutputCaptureExtension.class)
 class InteractiveShellSessionIT {
 
     private static final String PASSWORD = "p4ssw0rd-never-printed-88";
@@ -290,6 +296,36 @@ class InteractiveShellSessionIT {
                     .contains("Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
                     .doesNotContain(PASSWORD);
             assertThat(this.printed.toString()).doesNotContain("Connected to local");
+        });
+    }
+
+    /** A real terminal where the keys are typed once the prompt is on the screen. */
+    private ShellTerminal xterm(final ByteArrayOutputStream screen, final String prompt, final String keys) {
+        try {
+            return ShellTerminal.of(new ExternalTerminal(
+                    "test",
+                    "xterm-256color",
+                    new KeysAfterPrompt(screen, prompt, keys),
+                    screen,
+                    StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // Ctrl+C, then Ctrl+D
+    @ParameterizedTest
+    @ValueSource(strings = {"\u0003", "\u0004"})
+    void aCancelledSecretAtStartEndsTheLaunchWithAShortMessage(final String typed, final CapturedOutput logs) {
+        ByteArrayOutputStream screen = new ByteArrayOutputStream();
+
+        shellContexts().run(context -> {
+            int exitCode = interactiveOn(context, () -> xterm(screen, "Password of 'admin'", typed), "local");
+
+            assertThat(exitCode).as("as when no secret can be read at start").isEqualTo(2);
+            assertThat(screen.toString(StandardCharsets.UTF_8)).contains("Command cancelled.");
+            assertThat(logs.getAll()).doesNotContain("Unexpected error").doesNotContain("\tat ");
+            assertThat(this.keycloak.requestsTo(TOKEN)).isEmpty();
         });
     }
 

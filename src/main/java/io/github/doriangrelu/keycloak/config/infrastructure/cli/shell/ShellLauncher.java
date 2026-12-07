@@ -135,6 +135,9 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
             } else {
                 interactive.run(new String[0]);
             }
+        } catch (CommandCancelledException e) {
+            // the user abandoned the secret of shell.target, which the session has said: as when it cannot be read
+            this.exitCode = ExitCode.INVALID_CONFIGURATION.code();
         } catch (Exception e) {
             this.exitCode = FailureReporter.report(logger, "shell", e).code();
         } finally {
@@ -145,7 +148,8 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
 
     /**
      * The target of {@code shell.target} is connected before the first command; a failure stops the launch with the
-     * code of its cause. In a session the secret is asked on the console; otherwise it comes from the environment.
+     * code of its cause. In a session the secret is asked on the console; otherwise it comes from the environment. A
+     * secret abandoned with Ctrl+C or Ctrl+D stops the launch as a secret that cannot be read does (code 2).
      */
     private void connectAtStart(final ShellRunner interactive) {
         Optional<String> target = this.properties.getTarget();
@@ -157,7 +161,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
         try {
             writer.println(this.connections.connect(target.get(), new ConsoleQuestions(reader, writer)));
             writer.flush();
-        } catch (ApplicationException e) {
+        } catch (ApplicationException | CommandCancelledException e) {
             writer.println(e.getMessage());
             writer.flush();
             throw e;
