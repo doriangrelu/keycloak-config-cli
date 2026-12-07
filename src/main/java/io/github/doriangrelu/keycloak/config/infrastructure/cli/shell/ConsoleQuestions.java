@@ -134,6 +134,20 @@ public final class ConsoleQuestions implements Questions {
 
     @Override
     public <T> T choose(final String question, final List<Choice<T>> choices, final Optional<T> proposed) {
+        if (this.reader instanceof SelectingReader selecting) {
+            if (choices.isEmpty()) {
+                return proposed.orElseThrow(() -> new MissingAnswerException(question));
+            }
+            int start = 0;
+            for (int i = 0; i < choices.size(); i++) {
+                if (proposed.filter(choices.get(i).value()::equals).isPresent()) {
+                    start = i;
+                    break;
+                }
+            }
+            return choices.get(selecting.selectOne(question, optionsOf(choices), start))
+                    .value();
+        }
         this.writer.println("? " + question);
         for (int i = 0; i < choices.size(); i++) {
             Choice<T> choice = choices.get(i);
@@ -161,6 +175,22 @@ public final class ConsoleQuestions implements Questions {
     public <T> List<T> chooseMany(final String question, final List<Choice<T>> choices, final List<T> proposed) {
         if (choices.isEmpty()) {
             return List.of();
+        }
+        if (this.reader instanceof SelectingReader selecting) {
+            Set<Integer> checked = new HashSet<>();
+            for (int i = 0; i < choices.size(); i++) {
+                if (proposed.contains(choices.get(i).value())) {
+                    checked.add(i);
+                }
+            }
+            Set<Integer> chosen = selecting.selectMany(question, optionsOf(choices), checked);
+            List<T> values = new ArrayList<>();
+            for (int i = 0; i < choices.size(); i++) {
+                if (chosen.contains(i)) {
+                    values.add(choices.get(i).value());
+                }
+            }
+            return values;
         }
         this.writer.println("? " + question);
         List<Integer> proposedNumbers = new ArrayList<>();
@@ -262,9 +292,17 @@ public final class ConsoleQuestions implements Questions {
      * read in clear, after a warning that says so: the question is then still answered rather than lost.
      */
     private String readSecret(final String prompt) {
+        boolean selecting = this.reader instanceof SelectingReader;
+        if (!selecting) {
+            // written here, as plain text: the reader is given no prompt, which it would write once more
+            this.writer.print(prompt);
+            this.writer.flush();
+        }
         try {
-            // the reader of the console takes the prompt for a format: a "%" of a user or a folder name is escaped
-            return asText(this.reader.readPassword(prompt.replace("%", "%%")));
+            // a selecting reader writes the prompt and escapes it; the others have none to take for a format
+            return asText(this.reader.readPassword(selecting ? prompt : ""));
+        } catch (CommandCancelledException cancelled) {
+            throw cancelled;
         } catch (UnsupportedOperationException cannotHide) {
             // the reader has no hidden input: the console or, failing that, a plain read
         } catch (Exception e) {
@@ -272,7 +310,7 @@ public final class ConsoleQuestions implements Questions {
         }
         Console console = System.console();
         if (console != null && console.isTerminal()) {
-            return asText(console.readPassword("%s", prompt));
+            return asText(console.readPassword("%s", selecting ? prompt : ""));
         }
         this.writer.println("  Warning: this input cannot be hidden, what you type is echoed.");
         return read(prompt);
@@ -290,15 +328,27 @@ public final class ConsoleQuestions implements Questions {
 
     /** The answer, or null when there is none to read: a script does not answer, and the question takes its proposal. */
     private String read(final String prompt) {
-        this.writer.print(prompt);
-        this.writer.flush();
+        boolean selecting = this.reader instanceof SelectingReader;
+        if (!selecting) {
+            // written here: the reader is given no prompt, which it would write once more
+            this.writer.print(prompt);
+            this.writer.flush();
+        }
         String answer;
         try {
-            answer = this.reader.readInput(prompt);
+            answer = this.reader.readInput(selecting ? prompt : "");
+        } catch (CommandCancelledException cancelled) {
+            throw cancelled;
         } catch (Exception e) {
             return null;
         }
         return answer == null ? null : answer.trim();
+    }
+
+    private static <T> List<SelectorOption> optionsOf(final List<Choice<T>> choices) {
+        return choices.stream()
+                .map(choice -> new SelectorOption(choice.label(), choice.explanation()))
+                .toList();
     }
 
     /** The numbers of a comma separated answer, none outside 1 to {@code max}; empty when the answer is invalid. */

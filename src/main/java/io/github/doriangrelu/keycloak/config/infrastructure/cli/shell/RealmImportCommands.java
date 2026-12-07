@@ -129,11 +129,15 @@ public class RealmImportCommands {
             return "Nothing to import";
         }
         if (!apply) {
-            WatchedReader reader = new WatchedReader(context.inputReader());
-            boolean confirmed = new ConsoleQuestions(reader, writer)
+            // a selecting reader never returns null on end of input, it throws: nothing to watch
+            InputReader input = context.inputReader();
+            WatchedReader watched = input instanceof SelectingReader ? null : new WatchedReader(input);
+            boolean confirmed = new ConsoleQuestions(watched == null ? input : watched, writer)
                     .confirm("Apply these %d change(s) to %s?".formatted(pending, target.name()), false);
             if (!confirmed) {
-                return reader.unanswered ? "Nothing written: run again with --apply" : "Nothing written";
+                return watched != null && watched.unanswered
+                        ? "Nothing written: run again with --apply"
+                        : "Nothing written";
             }
         }
         // the files of the plan the user saw, not a second reading of the folder

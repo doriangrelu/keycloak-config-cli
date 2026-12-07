@@ -34,6 +34,7 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.shell.core.InputReader;
 
@@ -381,6 +382,208 @@ class ConsoleQuestionsTest {
 
         assertThat(questions.askSecret("Password of '100%d%s'")).isEqualTo("typed");
 
-        assertThat(reader.shown).singleElement().asString().contains("Password of '100%d%s'");
+        // the question is written by the console as plain text; the reader gets no prompt to take for a format
+        assertThat(this.output.toString()).contains("? Password of '100%d%s': ");
+        assertThat(reader.shown).singleElement().isEqualTo("");
+    }
+
+    /** A reader that chooses in lists and records what it was asked; it writes the prompt of a text question. */
+    private static final class FakeSelectingReader implements SelectingReader {
+
+        private final Deque<String> answers = new ArrayDeque<>();
+        private int one;
+        private Set<Integer> many = Set.of();
+        private RuntimeException failure;
+        private int start = -1;
+        private Set<Integer> checkedAtStart;
+        private List<SelectorOption> options;
+        private int selections;
+        private final List<String> prompts = new ArrayList<>();
+
+        @Override
+        public String readInput() {
+            return readInput("");
+        }
+
+        @Override
+        public String readInput(final String prompt) {
+            this.prompts.add(prompt);
+            if (this.failure != null) {
+                throw this.failure;
+            }
+            return this.answers.poll();
+        }
+
+        @Override
+        public char[] readPassword(final String prompt) {
+            this.prompts.add(prompt);
+            if (this.failure != null) {
+                throw this.failure;
+            }
+            return "typed".toCharArray();
+        }
+
+        @Override
+        public int selectOne(final String question, final List<SelectorOption> options, final int start) {
+            this.selections++;
+            if (this.failure != null) {
+                throw this.failure;
+            }
+            this.options = options;
+            this.start = start;
+            return this.one;
+        }
+
+        @Override
+        public Set<Integer> selectMany(
+                final String question, final List<SelectorOption> options, final Set<Integer> checked) {
+            this.selections++;
+            this.options = options;
+            this.checkedAtStart = checked;
+            return this.many;
+        }
+    }
+
+    private ConsoleQuestions with(final SelectingReader reader) {
+        return new ConsoleQuestions(reader, new PrintWriter(this.output, true));
+    }
+
+    @Test
+    void aSelectingReaderChoosesWithTheArrows() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        reader.one = 1;
+
+        assertThat(with(reader).choose("Application type", TYPES, Optional.empty()))
+                .isEqualTo("web");
+
+        assertThat(this.output.toString()).doesNotContain("Number:").doesNotContain("1. ");
+    }
+
+    @Test
+    void theProposalIsTheStartOfTheList() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+
+        with(reader).choose("Application type", TYPES, Optional.of("service"));
+        assertThat(reader.start).isEqualTo(2);
+
+        with(reader).choose("Application type", TYPES, Optional.empty());
+        assertThat(reader.start).isZero();
+    }
+
+    @Test
+    void aProposalOutsideTheListStartsAtTheFirst() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        reader.start = 5;
+
+        with(reader).choose("Application type", TYPES, Optional.of("unknown"));
+
+        assertThat(reader.start).isZero();
+    }
+
+    @Test
+    void theProposalsAreChecked() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        reader.many = Set.of(2, 0);
+
+        List<String> chosen = with(reader).chooseMany("Types", TYPES, List.of("web", "service"));
+
+        assertThat(reader.checkedAtStart).containsExactlyInAnyOrder(1, 2);
+        assertThat(chosen).containsExactly("spa", "service");
+    }
+
+    @Test
+    void optionsCarryTheLabelAndTheExplanation() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+
+        with(reader).choose("Application type", TYPES, Optional.empty());
+
+        assertThat(reader.options)
+                .contains(new SelectorOption("Web application with a server", "the secret stays on the server"));
+    }
+
+    @Test
+    void aCancelledQuestionIsNotAnEmptyAnswer() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        reader.failure = new CommandCancelledException();
+        ConsoleQuestions questions = with(reader);
+
+        assertThatThrownBy(() -> questions.ask("Client id", Optional.of("frontend")))
+                .isInstanceOf(CommandCancelledException.class);
+        assertThatThrownBy(() -> questions.askOptionalValue("Name", Optional.of(TemplatedValue.of("x"))))
+                .isInstanceOf(CommandCancelledException.class);
+        assertThatThrownBy(() -> questions.choose("Application type", TYPES, Optional.of("web")))
+                .isInstanceOf(CommandCancelledException.class);
+        assertThatThrownBy(() -> questions.confirm("Sure?", true)).isInstanceOf(CommandCancelledException.class);
+        assertThatThrownBy(() -> questions.askSecret("Password")).isInstanceOf(CommandCancelledException.class);
+    }
+
+    @Test
+    void thePromptIsWrittenOnce() {
+        // a reader of the console writes the prompt it receives, to the same output
+        PrintWriter shared = new PrintWriter(this.output, true);
+        InputReader writing = new InputReader() {
+            @Override
+            public String readInput() {
+                return readInput("");
+            }
+
+            @Override
+            public String readInput(final String prompt) {
+                shared.print(prompt);
+                return "frontend";
+            }
+        };
+
+        new ConsoleQuestions(writing, shared).ask("Client id", Optional.empty());
+
+        assertThat(this.output.toString().split("\\? Client id: ", -1)).hasSize(2);
+    }
+
+    @Test
+    void aSelectingReaderWritesTheTextPromptItself() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        reader.answers.add("frontend");
+
+        assertThat(with(reader).ask("Client id", Optional.empty())).isEqualTo("frontend");
+
+        assertThat(reader.prompts).containsExactly("? Client id: ");
+        assertThat(this.output.toString()).doesNotContain("Client id");
+    }
+
+    @Test
+    void aPercentInAQuestionOrALabel() {
+        List<Choice<String>> percent = List.of(new Choice<>("a", "50% off", "100%d of it"));
+
+        assertThat(answering("1").choose("Folder 100%", percent, Optional.empty()))
+                .isEqualTo("a");
+        FakeSelectingReader reader = new FakeSelectingReader();
+        assertThat(with(reader).choose("Folder 100%", percent, Optional.empty()))
+                .isEqualTo("a");
+
+        // a plain question and a secret reach a selecting reader as they are: it escapes them, once
+        reader.answers.add("x");
+        with(reader).ask("Folder 100%", Optional.empty());
+        with(reader).askSecret("Password of '100%'");
+        assertThat(reader.prompts).containsExactly("? Folder 100%: ", "? Password of '100%': ");
+
+        // without a selecting reader the console writes the question itself, and the reader gets none
+        FormattingReader formatting = new FormattingReader();
+        new ConsoleQuestions(formatting, new PrintWriter(this.output, true)).askSecret("Password of '100%'");
+        assertThat(this.output.toString()).contains("? Password of '100%': ");
+        assertThat(formatting.shown).containsExactly("");
+    }
+
+    @Test
+    void anEmptyListNeverReachesTheSelector() {
+        FakeSelectingReader reader = new FakeSelectingReader();
+        ConsoleQuestions questions = with(reader);
+        List<Choice<String>> none = List.of();
+
+        assertThat(questions.choose("Type", none, Optional.of("web"))).isEqualTo("web");
+        assertThatThrownBy(() -> questions.choose("Type", none, Optional.empty()))
+                .isInstanceOf(MissingAnswerException.class);
+        assertThat(questions.chooseMany("Types", none, List.of())).isEmpty();
+
+        assertThat(reader.selections).isZero();
     }
 }
