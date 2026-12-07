@@ -56,9 +56,73 @@ class ShellTerminalTest {
         }
     }
 
+    private static ShellTerminal xterm() {
+        try {
+            return ShellTerminal.of(new ExternalTerminal(
+                    "test",
+                    "xterm-256color",
+                    new ByteArrayInputStream(new byte[0]),
+                    new ByteArrayOutputStream(),
+                    StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** A dumb terminal that remembers it was closed. */
+    private static final class ClosedDumb {
+        boolean closed;
+
+        ShellTerminal open() {
+            try {
+                return ShellTerminal.of(
+                        new DumbTerminal(new ByteArrayInputStream(new byte[0]), new ByteArrayOutputStream()) {
+                            @Override
+                            protected void doClose() throws java.io.IOException {
+                                closed = true;
+                                super.doClose();
+                            }
+                        });
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+    }
+
+    @Test
+    void theNativeProvidersAreTriedFirstAndAreEnoughWhenTheyFindATerminal() {
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        ShellTerminal found = xterm();
+
+        ShellTerminal shell = ShellTerminal.firstInteractive(providers -> {
+            asked.add(String.valueOf(providers));
+            return found;
+        });
+
+        assertThat(shell).isSameAs(found);
+        // never the exec provider, which starts a process to probe the terminal
+        assertThat(asked).containsExactly("ffm,jni");
+    }
+
+    @Test
+    void withoutANativeTerminalTheDefaultProvidersAreTriedThenAndTheDumbOneIsClosed() {
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        ClosedDumb nativeOnly = new ClosedDumb();
+        ShellTerminal found = xterm();
+
+        ShellTerminal shell = ShellTerminal.firstInteractive(providers -> {
+            asked.add(String.valueOf(providers));
+            return providers == null ? found : nativeOnly.open();
+        });
+
+        assertThat(shell).isSameAs(found);
+        assertThat(asked).containsExactly("ffm,jni", "null");
+        assertThat(nativeOnly.closed).isTrue();
+    }
+
     @Test
     void theSystemTerminalNeverThrows() {
-        try (ShellTerminal shell = ShellTerminal.system("ffm,jni")) {
+        try (ShellTerminal shell = ShellTerminal.system(ShellTerminal.NATIVE_PROVIDERS)) {
             assertThat(shell.terminal()).isNotNull();
         }
     }

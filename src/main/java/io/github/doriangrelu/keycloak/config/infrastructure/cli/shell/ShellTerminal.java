@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.jline.terminal.Terminal;
@@ -44,13 +45,30 @@ final class ShellTerminal implements AutoCloseable {
         this.terminal = terminal;
     }
 
+    /** The providers that find a terminal without starting a process. */
+    static final String NATIVE_PROVIDERS = "ffm,jni";
+
     /**
-     * The system terminal, found by JLine's default provider order; never fails: when JLine cannot open one, the result
-     * is a dumb terminal. The {@code exec} provider stays in that order on purpose: Git Bash (mintty) is a Cygwin pty
-     * that the native providers do not see as a console, and JLine only reaches it through {@code exec}.
+     * The system terminal; never fails: when JLine cannot open one, the result is a dumb terminal. The native providers
+     * are tried first. Only when they find no terminal are JLine's default providers tried, {@code exec} among them:
+     * Git Bash (mintty) is a Cygwin pty that the native providers do not see as a console, and JLine only reaches it
+     * through {@code exec}, which starts a process to probe it.
      */
     static ShellTerminal system() {
-        return system(null);
+        return firstInteractive(ShellTerminal::system);
+    }
+
+    /**
+     * The terminal that {@code open} gives for the native providers when it is interactive; otherwise that one is
+     * closed and the terminal of the default providers ({@code null}) is returned, interactive or not.
+     */
+    static ShellTerminal firstInteractive(Function<String, ShellTerminal> open) {
+        ShellTerminal nativeOnly = open.apply(NATIVE_PROVIDERS);
+        if (nativeOnly.interactive()) {
+            return nativeOnly;
+        }
+        nativeOnly.close();
+        return open.apply(null);
     }
 
     /** As {@link #system()}, with the given JLine providers (comma-separated), or the defaults when null. */
