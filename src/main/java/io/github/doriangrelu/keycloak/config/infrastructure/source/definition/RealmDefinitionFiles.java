@@ -22,8 +22,8 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.doriangrelu.keycloak.config.application.definition.DifferentRealmsInFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealmFolderException;
-import io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
 import io.github.doriangrelu.keycloak.config.application.definition.SingleRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.UnknownRealmFolderException;
@@ -139,6 +139,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final Optional<Written> written) {
         Path directory = directoryOf(folder);
         requireFolder(folder, directory);
+        requireOneRealm(folderName(directory, folder), directory, RealmFiles.realmFiles(directory));
         // The import defaults: no exclusion, hidden files ignored
         FileLocations locations = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false);
         // Only the files that declare the realm: the others (the targets of the shell) are no import file
@@ -186,17 +187,43 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         return RealmFiles.relativeName(directory, Path.of(URI.create(file.name())));
     }
 
+    /** The folder as the realm reports it: the name of the root for the folder of a single realm. */
+    private String folderName(final Path directory, final String folder) {
+        return directory.equals(this.root) ? rootName() : folder;
+    }
+
+    /**
+     * Checks the files of a realm folder declare one realm, the values of {@code realm} compared as written, before
+     * rendering. A file that cannot be read before rendering is not compared.
+     */
+    private static void requireOneRealm(final String folder, final Path directory, final List<Path> files) {
+        Map<String, List<String>> filesByRealm = new LinkedHashMap<>();
+        for (Path file : files) {
+            String name = RealmFiles.relativeName(directory, file);
+            try {
+                DocumentTrees.parse(name, Files.readString(file, StandardCharsets.UTF_8))
+                        .root()
+                        .text("realm")
+                        .ifPresent(realm -> filesByRealm
+                                .computeIfAbsent(realm, ignored -> new ArrayList<>())
+                                .add(name));
+            } catch (UnreadableDocumentException | DomainException | IOException e) {
+                // Not compared: the files that cannot be read are reported by loading
+            }
+        }
+        requireOneRealm(folder, filesByRealm);
+    }
+
+    private static void requireOneRealm(final String folder, final Map<String, List<String>> filesByRealm) {
+        if (filesByRealm.size() > 1) {
+            throw new DifferentRealmsInFolderException(folder, filesByRealm);
+        }
+    }
+
     @Override
     public Optional<String> singleRealmFolder() {
-        // The root is checked first: the sub-folders are read only when it holds a realm file
-        if (!rootDeclaresRealm()) {
-            return Optional.empty();
-        }
-        List<String> realmFolders = realmFolderNames();
-        if (!realmFolders.isEmpty()) {
-            throw new MixedRealmLayoutException(realmFolders);
-        }
-        return Optional.of(rootName());
+        // The sub-folders belong to the realm of the root: whether they declare the same realm is checked on loading
+        return rootDeclaresRealm() ? Optional.of(rootName()) : Optional.empty();
     }
 
     @Override
@@ -255,8 +282,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
      */
     private Optional<Path> realmDirectory(final String folder) {
         if (rootDeclaresRealm()) {
-            // Throws when the root also holds realm folders
-            String single = singleRealmFolder().orElseThrow();
+            String single = rootName();
             return single.equals(folder) || ".".equals(folder) ? Optional.of(this.root) : Optional.empty();
         }
         // The name of the entry as the file system spells it: a variant of the case is not the folder
@@ -293,7 +319,8 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         }
         Path directory = found.get();
         // "." designates the root: the realm is known by the name of the root folder
-        String realmFolder = directory.equals(this.root) ? rootName() : folder;
+        String realmFolder = folderName(directory, folder);
+        Map<String, List<String>> filesByRealm = new LinkedHashMap<>();
         Optional<TemplatedValue> realm = Optional.empty();
         List<Defined<ClientDefinition>> clients = new ArrayList<>();
         List<Defined<RoleDefinition>> roles = new ArrayList<>();
@@ -307,8 +334,12 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             try {
                 TreeObject document = DocumentTrees.parse(name, Files.readString(file, StandardCharsets.UTF_8))
                         .root();
+                Optional<String> realmName = document.text("realm");
+                realmName.ifPresent(value -> filesByRealm
+                        .computeIfAbsent(value, ignored -> new ArrayList<>())
+                        .add(name));
                 if (realm.isEmpty()) {
-                    realm = document.text("realm").map(TemplatedValue::of);
+                    realm = realmName.map(TemplatedValue::of);
                 }
                 if (document.has(ElementType.CLIENT.key())) {
                     declared.add(ElementType.CLIENT);
@@ -341,6 +372,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
                 unreadable.add(new UnreadableFile(name, 1, "cannot be read: " + e.getMessage()));
             }
         }
+        requireOneRealm(realmFolder, filesByRealm);
         return Optional.of(new RealmDefinition(
                 realmFolder,
                 realm,

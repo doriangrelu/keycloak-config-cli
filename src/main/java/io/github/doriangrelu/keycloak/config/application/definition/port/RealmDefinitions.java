@@ -44,19 +44,13 @@ public interface RealmDefinitions {
 
     /**
      * The folders of the realms, sorted: the sub-folders of the root that hold a realm file, or the root itself when it
-     * is the folder of a single realm.
-     *
-     * @throws io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException when the root holds
-     *     both realm files and realm folders
+     * is the folder of a single realm. Whether the files of a folder declare one realm is checked by {@link #load}.
      */
     List<String> folders();
 
     /**
      * The name of the root folder when it is the folder of a single realm ({@code "."} designates it too), empty
-     * otherwise.
-     *
-     * @throws io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException when the root holds
-     *     both realm files and realm folders
+     * otherwise: the sub-folders of this root belong to its realm.
      */
     Optional<String> singleRealmFolder();
 
@@ -66,7 +60,12 @@ public interface RealmDefinitions {
      */
     boolean holdsEntry(String folder);
 
-    /** Every file of the folder of a realm, read before rendering; empty when the folder does not exist. */
+    /**
+     * Every file of the folder of a realm, read before rendering; empty when the folder does not exist.
+     *
+     * @throws io.github.doriangrelu.keycloak.config.application.definition.DifferentRealmsInFolderException when the files
+     *     declare different realms
+     */
     Optional<RealmDefinition> load(String folder);
 
     /** The files of a realm that are not in the layout of keycloak-config-cli yet: writing them would change them. */

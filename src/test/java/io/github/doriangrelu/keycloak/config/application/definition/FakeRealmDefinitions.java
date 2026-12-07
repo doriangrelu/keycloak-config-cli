@@ -90,14 +90,11 @@ final class FakeRealmDefinitions implements RealmDefinitions {
 
     @Override
     public Optional<String> singleRealmFolder() {
-        if (this.mixedWith != null) {
-            throw new MixedRealmLayoutException(this.mixedWith);
-        }
         return this.singleRealmFolder;
     }
 
     private List<String> folders;
-    private List<String> mixedWith;
+    private boolean differentRealms;
     private final List<String> otherEntries = new ArrayList<>();
 
     /** Entries of the root that are not realm folders, such as an empty folder or {@code bin}. */
@@ -117,17 +114,14 @@ final class FakeRealmDefinitions implements RealmDefinitions {
         return this;
     }
 
-    /** Makes the root hold both realm files and these realm folders. */
-    FakeRealmDefinitions mixedWith(final String... names) {
-        this.mixedWith = List.of(names);
+    /** Makes the files of the realm folder declare different realms, which loading refuses. */
+    FakeRealmDefinitions differentRealms() {
+        this.differentRealms = true;
         return this;
     }
 
     @Override
     public List<String> folders() {
-        if (this.mixedWith != null) {
-            throw new MixedRealmLayoutException(this.mixedWith);
-        }
         if (this.folders != null) {
             return this.folders;
         }
@@ -136,6 +130,10 @@ final class FakeRealmDefinitions implements RealmDefinitions {
 
     @Override
     public Optional<RealmDefinition> load(final String folder) {
+        if (this.differentRealms) {
+            throw new DifferentRealmsInFolderException(
+                    folder, Map.of("shop", List.of("00-realm.yaml"), "billing", List.of("billing/00-realm.yaml")));
+        }
         return Optional.of(this.realm).filter(found -> found.folder().equals(folder));
     }
 

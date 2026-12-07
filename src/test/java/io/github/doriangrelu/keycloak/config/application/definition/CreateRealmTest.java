@@ -119,17 +119,6 @@ class CreateRealmTest {
     }
 
     @Test
-    void aMixedRootIsRefusedByCheckFolderAndCreate() {
-        FakeRealmDefinitions mixed = new FakeRealmDefinitions(DEMO).mixedWith("a", "b");
-        CreateRealm onMixed = new CreateRealm(mixed, Rules.none());
-
-        assertThatThrownBy(() -> onMixed.checkFolder("shop")).isInstanceOf(MixedRealmLayoutException.class);
-        assertThatThrownBy(() -> onMixed.create("shop", REALM, DefinitionFormat.YAML))
-                .isInstanceOf(MixedRealmLayoutException.class);
-        assertThat(mixed.created).isEmpty();
-    }
-
-    @Test
     void checkRootAcceptsARootOfRealmFolders() {
         this.createRealm.checkRoot();
     }
