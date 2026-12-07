@@ -263,4 +263,25 @@ class ImportOpenedRealmTest {
         @Override
         public void close() {}
     }
+
+    @Test
+    void skippedFilesShowTheirRelativePath() {
+        this.definitions.sources = Map.of(
+                "00-realm.yaml", "realm: demo\n",
+                "clients/09-test.qua.yaml", "clients: []\n");
+        this.definitions.importFiles.add(RENDERED);
+        ImportOpenedRealm importOpenedRealm = new ImportOpenedRealm(
+                new ResolveVariables(
+                        new ListVariables(this.definitions),
+                        name -> Optional.empty(),
+                        new ScriptedQuestions(),
+                        Optional.of("env")),
+                this.definitions);
+
+        PreparedImport prepared =
+                importOpenedRealm.prepare("demo", this.connection, Map.of("env", "prod"), this.remembered);
+
+        assertThat(prepared.skipped())
+                .containsExactly("Skipped for environment 'prod': clients/09-test.qua.yaml (environment 'qua')");
+    }
 }

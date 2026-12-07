@@ -30,7 +30,10 @@ import io.github.doriangrelu.keycloak.config.application.importation.InvalidImpo
 import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ExitCode;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ExitCodeResolver;
+import io.github.doriangrelu.keycloak.config.infrastructure.source.FileLocations;
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -39,6 +42,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 class RealmImportFilesTest {
 
@@ -170,5 +174,31 @@ class RealmImportFilesTest {
                 .extracting(file ->
                         Path.of(java.net.URI.create(file.name())).getFileName().toString())
                 .containsExactly("00-realm.yaml", "20-clients.yaml");
+    }
+
+    @Test
+    void importsTheFilesOfSubFoldersInImportOrder() throws IOException {
+        write("00-realm.yaml", "realm: master\n");
+        for (String name : List.of("a/clients.yaml", "b/clients.yaml", "clients/09-test.qua.yaml")) {
+            Files.createDirectories(this.folder.resolve(name).getParent());
+            write(name, "realm: master\nclients:\n  - clientId: x\n");
+        }
+        String prefix = URLDecoder.decode(this.folder.toFile().toURI().toString(), StandardCharsets.UTF_8);
+        List<String> expected = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false)
+                .read(List.of(this.folder.toUri() + "**/*")).stream()
+                        .map(file -> URLDecoder.decode(file.name(), StandardCharsets.UTF_8))
+                        .map(name -> name.substring(prefix.length()))
+                        .toList();
+
+        List<String> read = this.files.importFiles("master", Map.of()).stream()
+                .map(file -> URLDecoder.decode(file.name(), StandardCharsets.UTF_8))
+                .map(name -> name.substring(prefix.length()))
+                .toList();
+
+        assertThat(read).hasSize(4).isEqualTo(expected);
+        assertThat(this.files.importFiles("master", Map.of(), Optional.of(new EnvironmentSelection("prod"))))
+                .extracting(file -> URLDecoder.decode(file.name(), StandardCharsets.UTF_8))
+                .hasSize(3)
+                .noneMatch(name -> name.endsWith("clients/09-test.qua.yaml"));
     }
 }

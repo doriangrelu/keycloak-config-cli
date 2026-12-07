@@ -272,4 +272,45 @@ class RealmDefinitionFilesTest {
             Files.setPosixFilePermissions(locked, PosixFilePermissions.fromString("rwx------"));
         }
     }
+
+    private static Path subFoldersRealm(final Path root) throws IOException {
+        Path shop = Files.createDirectories(root.resolve("shop"));
+        Files.writeString(shop.resolve("00-realm.yaml"), "realm: shop\n");
+        Files.createDirectories(shop.resolve("a"));
+        Files.writeString(shop.resolve("a/clients.yaml"), "realm: shop\nclients:\n  - clientId: one\n");
+        Files.createDirectories(shop.resolve("b"));
+        Files.writeString(shop.resolve("b/clients.yaml"), "realm: shop\nclients:\n  - clientId: two\n");
+        Files.createDirectories(shop.resolve("clients"));
+        Files.writeString(shop.resolve("clients/09-test.qua.yaml"), "realm: shop\nclients:\n  - clientId: qa-only\n");
+        return shop;
+    }
+
+    @Test
+    void loadsTheElementsOfSubFoldersWithTheirRelativePath(@TempDir final Path root) throws IOException {
+        subFoldersRealm(root);
+
+        RealmDefinition realm = new RealmDefinitionFiles(root).load("shop").orElseThrow();
+
+        assertThat(realm.clients())
+                .extracting(
+                        client -> client.definition().clientId().raw(),
+                        client -> client.origin().file())
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("one", "a/clients.yaml"),
+                        org.assertj.core.groups.Tuple.tuple("two", "b/clients.yaml"),
+                        org.assertj.core.groups.Tuple.tuple("qa-only", "clients/09-test.qua.yaml"));
+    }
+
+    @Test
+    void formatNamesTheFilesOfSubFolders(@TempDir final Path root) throws IOException {
+        Path shop = subFoldersRealm(root);
+        Files.writeString(shop.resolve("a/clients.yaml"), "realm: shop\nenabled:   true\n");
+        Files.writeString(shop.resolve("b/clients.yaml"), "realm: shop\nenabled:   true\n");
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.unformattedFiles("shop")).containsExactly("a/clients.yaml", "b/clients.yaml");
+        assertThat(definitions.format("shop")).containsExactly("a/clients.yaml", "b/clients.yaml");
+        assertThat(definitions.sources("shop"))
+                .containsOnlyKeys("00-realm.yaml", "a/clients.yaml", "b/clients.yaml", "clients/09-test.qua.yaml");
+    }
 }

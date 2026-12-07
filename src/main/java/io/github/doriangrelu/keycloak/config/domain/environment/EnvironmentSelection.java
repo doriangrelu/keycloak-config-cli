@@ -77,12 +77,24 @@ public record EnvironmentSelection(String environment) {
      * @throws IllegalArgumentException when the file is retained
      */
     public String skippedMessage(String fileName) {
+        return skippedMessage(fileName, simpleName(fileName));
+    }
+
+    /**
+     * The message that explains why a file is skipped, the file shown under another name, such as its path in the
+     * realm folder.
+     *
+     * @param fileName the file, whose environment is read from its name
+     * @param shownName the name the message gives
+     * @throws IllegalArgumentException when the file is retained
+     */
+    public String skippedMessage(String fileName, String shownName) {
         String fileEnvironment = environmentOf(fileName)
                 .filter(candidate -> !candidate.equals(environment))
                 .orElseThrow(
                         () -> new IllegalArgumentException("The file is retained, it is not skipped: " + fileName));
-        return "Skipped for environment '" + environment + "': " + simpleName(fileName) + " (environment '"
-                + fileEnvironment + "')";
+        return "Skipped for environment '" + environment + "': " + shownName + " (environment '" + fileEnvironment
+                + "')";
     }
 
     private static String simpleName(String fileName) {

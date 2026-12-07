@@ -33,6 +33,8 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys
 import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -241,5 +243,29 @@ class RealmImportFilesWithElementTest {
                 .extracting(RealmImportFilesWithElementTest::simpleName)
                 .containsExactly("00-realm.yaml", "20-clients.yaml");
         assertThat(named(read, "20-clients.yaml").content()).contains("clientId: added");
+    }
+
+    @Test
+    void replacesTheSubFolderFileOfTheElement() throws IOException {
+        Files.createDirectories(this.folder.resolve("a"));
+        Files.createDirectories(this.folder.resolve("b"));
+        write("a/clients.yaml", "realm: master\nclients:\n  - clientId: one\n");
+        write("b/clients.yaml", "realm: master\nclients:\n  - clientId: two\n");
+
+        List<ImportFile> read = this.files.importFilesWith("master", client("added"), Map.of());
+
+        assertThat(read).hasSize(3);
+        // Two files share a simple name: only the first file of the type holds the element
+        assertThat(contentOf(read, "/a/clients.yaml")).contains("clientId: one").contains("clientId: added");
+        assertThat(contentOf(read, "/b/clients.yaml")).isEqualTo("realm: master\nclients:\n  - clientId: two\n");
+    }
+
+    private static String contentOf(final List<ImportFile> files, final String suffix) {
+        return files.stream()
+                .filter(file ->
+                        URLDecoder.decode(file.name(), StandardCharsets.UTF_8).endsWith(suffix))
+                .findFirst()
+                .orElseThrow()
+                .content();
     }
 }
