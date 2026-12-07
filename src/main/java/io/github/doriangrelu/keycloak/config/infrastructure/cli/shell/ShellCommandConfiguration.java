@@ -39,7 +39,10 @@ import io.github.doriangrelu.keycloak.config.application.definition.ReorganizeRe
 import io.github.doriangrelu.keycloak.config.application.definition.ResolveVariables;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -264,7 +267,12 @@ public class ShellCommandConfiguration {
                 commandParser,
                 commandRegistry,
                 interactiveRunners,
-                new PrintWriter(System.out, true),
+                shellOutput(System.out),
                 connectionCommands);
+    }
+
+    /** The output of the launcher is UTF-8 whatever the default charset of the platform. */
+    static PrintWriter shellOutput(final OutputStream out) {
+        return new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8), true);
     }
 }
