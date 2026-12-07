@@ -1,0 +1,11 @@
+realm: sub-folders
+clients:
+  - clientId: sub-web
+    name: Sub-folders web
+    enabled: true
+    publicClient: true
+    standardFlowEnabled: true
+    redirectUris:
+      - https://app.example.org/*
+    webOrigins:
+      - https://app.example.org

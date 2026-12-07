@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Shell: a realm folder owns its sub-folders, at any depth. The realm files of `clients/`, `roles/` and so on belong to the realm of the folder, named by their path (`clients/20-web.yaml`) and read in the order of the command-line import; hidden files and folders are not read, and a linked sub-folder is not walked (the command-line import with `**` follows it). `realm reorganize` brings the files of the sub-folders to the standard files and removes the sub-folders it empties. See [Two layouts](documentation/shell/README.md#two-layouts).
+
+### Changed
+
+- Shell: a root that holds realm files and realm folders is no longer refused. A realm folder whose files declare different realms is refused instead, with exit code `2`: `The files of the realm folder '<folder>' declare different realms: ...`.
+- Shell: a file of an environment (`20-clients.qua.yaml`) is never the target of a new element, and `realm reorganize` leaves it in place (`Kept for its environment: <file>`). In the shell, a file left out for the environment is shown by its path in the realm folder.
+
 ## [7.0.0-rc.4] - 2026-12-04
 
 Fourth release candidate of 7.0.0: the shell recognises realm folders on its own (one folder per realm, or a root that is the folder of a single realm), and each release holds the checksum and the provenance attestation of the JAR.

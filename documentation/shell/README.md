@@ -47,9 +47,21 @@ realms/                    realms/
 ```
 
 - **One folder per realm** (left): each subfolder with a realm file is a realm. [`realm list`](commands.md#realm-list) shows those only, and [`realm open`](commands.md#realm-open-folder) refuses the others.
-- **The root is the realm** (right): the root holds realm files and no realm subfolder, so it is the folder of a single realm. `realm list` shows the name of the root folder alone, and `realm open` and `shell.realm` accept that name or `.`. The prompt shows the name of the folder (`kcc:realms>`), and `kcc-targets.yaml` is read in that folder, next to the realm files. [`realm create`](commands.md#realm-create) and [`realm extract`](commands.md#realm-extract-realm) are refused with exit code `2`: `The root of the shell is the folder of the realm 'realms': start the shell on its parent folder to create or extract another realm`.
+- **The root is the realm** (right): the root holds realm files, so it is the folder of a single realm. `realm list` shows the name of the root folder alone, and `realm open` and `shell.realm` accept that name or `.`. The prompt shows the name of the folder (`kcc:realms>`), and `kcc-targets.yaml` is read in that folder, next to the realm files. [`realm create`](commands.md#realm-create) and [`realm extract`](commands.md#realm-extract-realm) are refused with exit code `2`: `The root of the shell is the folder of the realm 'realms': start the shell on its parent folder to create or extract another realm`.
 
-A root that holds both realm files and realm folders is ambiguous: the shell stops with exit code `2` and names the folders, `The root of the shell holds both realm files and realm folders (hr, shop): keep one layout, one folder per realm or the files of a single realm`. A root with neither has no realm: [`realm create`](commands.md#realm-create) or [`realm extract`](commands.md#realm-extract-realm) makes the first one.
+A realm folder owns its sub-folders, at any depth: the realm files of `clients/` or `clients/web/` belong to the realm of the folder, and a file is named by its path in the folder (`clients/20-web.yaml`).
+
+```text
+shop/
+├── 00-realm.yaml
+├── clients/
+│   ├── 20-web.yaml
+│   └── 09-test.qua.yaml
+└── roles/
+    └── 30-roles.yaml
+```
+
+Hidden files and folders (a name that starts with `.`) are not read, and neither is a sub-folder reached through a link (the command-line import with `**` does follow it, the shell does not). `realm list` and the detection of a realm folder look at the first level only. The files of one realm folder must all declare the same realm: otherwise the shell stops with exit code `2`, `The files of the realm folder 'shop' declare different realms: 'shop' (00-realm.yaml), 'other' (other/00-realm.yaml): keep the files of one realm per folder`. A root that holds realm files and realm folders is no longer refused: the realm folders are sub-folders of the realm of the root. A root with no realm file: [`realm create`](commands.md#realm-create) or [`realm extract`](commands.md#realm-extract-realm) makes the first one.
 
 ### The realm opened at start
 
@@ -58,7 +70,7 @@ Without `shell.realm`, the shell opens the realm when the folder leaves no doubt
 - the root is the folder of a single realm: opened in every mode, interactive or script, `Opened the realm folder 'realms': the root of the shell is the folder of a single realm`;
 - the root holds one realm folder only: opened in an interactive session only (no `shell.command`, no `shell.script`), `Opened the realm folder 'shop': the only realm folder of the root`. A script keeps opening nothing by itself, so its commands do not depend on what the root happens to hold.
 
-`shell.realm` has priority, but a root that mixes both layouts still stops the launch. The command-line import (without `--run.operation=SHELL`) is not affected: it imports the folders you give it in `import.files.locations`.
+`shell.realm` has priority, but a realm folder whose files declare different realms still stops the launch. The command-line import (without `--run.operation=SHELL`) is not affected: it imports the folders you give it in `import.files.locations`.
 
 ## Connecting to Keycloak
 

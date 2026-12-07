@@ -192,7 +192,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
     /**
      * The realm of {@code shell.realm} is opened before the first command; an unknown one stops the launch. Without it,
      * the folder that leaves no doubt is opened (the root of a single realm, or the only realm folder in an interactive
-     * session) and said. A root that mixes realm files and realm folders stops the launch, whatever
+     * session) and said. A realm folder whose files declare different realms stops the launch (exit code 2), whatever
      * {@code shell.realm} says.
      */
     private void openRealm() {
