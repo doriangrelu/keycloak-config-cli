@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté le 04/12/2026. Complète l'[ADR-008](ADR-008-shell-edition-des-definitions.md) (shell, questions, dossiers de realm) et l'[ADR-010](ADR-010-shell-mode-connecte.md) (`kcc-targets.yaml` dans `shell.root`).
+Accepté le 04/12/2026. Complète l'[ADR-008](ADR-008-shell-edition-des-definitions.md) (shell, questions, dossiers de realm) et l'[ADR-010](ADR-010-shell-mode-connecte.md) (`kcc-targets.yaml` dans `shell.root`). Le §1 est amendé par l'[ADR-014](ADR-014-sous-dossiers-de-realm.md) (07/12/2026) : sous-dossiers d'un dossier de realm, refus du dossier mixte remplacé par « un seul realm par dossier ».
 
 ## Contexte
 

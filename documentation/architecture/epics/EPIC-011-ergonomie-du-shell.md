@@ -1,7 +1,7 @@
 # EPIC-011 — Ergonomie du shell
 
 **Statut :** En cours (US-011-01 terminée)
-**ADR :** [ADR-013](../ADR-013-ergonomie-du-shell.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-010](../ADR-010-shell-mode-connecte.md)
+**ADR :** [ADR-013](../ADR-013-ergonomie-du-shell.md), [ADR-014](../ADR-014-sous-dossiers-de-realm.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-010](../ADR-010-shell-mode-connecte.md)
 
 Rendre le shell agréable et clair dès la première session, à partir des retours des essais de la 7.0.0-rc.3 depuis Git Bash : reconnaître seul les dossiers de realm (un dossier par realm, ou un dossier qui est le realm), choisir aux flèches dans une vraie liste, une sortie en couleurs, aérée, avec des défauts et des messages explicites, et des URL de client tirées de variables.
 
@@ -36,7 +36,7 @@ kcc:mon-realm> client create
 
 ## Stories
 
-L'US-011-01 est indépendante. L'US-011-02 précède l'US-011-03 et l'US-011-04, qui s'appuient sur son terminal.
+L'US-011-01 est indépendante. L'US-011-02 précède l'US-011-03 et l'US-011-04, qui s'appuient sur son terminal. L'US-011-05 (7.0.0-rc.5) prolonge l'US-011-01 et ne touche pas au terminal : elle est indépendante des US-011-02 à 04.
 
 ### US-011-01 — Les dossiers de realm reconnus seuls
 
@@ -58,9 +58,26 @@ La palette de l'ADR-013 sur toute la sortie (questions, choix, résultats, invit
 **Statut :** À faire
 `client create` (SPA, application avec serveur) : l'URL de l'application choisie parmi les variables d'URL du realm, une nouvelle variable nommée d'après le client, ou une valeur ; `rootUrl`, `baseUrl`, redirect URIs, post logout redirect URIs et web origins en découlent, proposés et modifiables. `client edit` : URL de déconnexion front-channel et back-channel et `adminUrl` ; une API qui a des redirect URIs se voit proposer de les retirer. Règles de durcissement inchangées. Documentation et sample.
 
+### US-011-05 — Les sous-dossiers d'un dossier de realm
+
+**Statut :** À faire (7.0.0-rc.5)
+Décision : [ADR-014](../ADR-014-sous-dossiers-de-realm.md). Les fichiers de realm des sous-dossiers d'un dossier de realm, à toute profondeur (cachés exclus, dossiers liés non parcourus), sont chargés, formatés, réorganisés, soumis au dry-run et importés par le shell comme ceux du premier niveau. La détection d'un dossier de realm reste au premier niveau. Un fichier est désigné par son chemin relatif avec des `/` (origines, messages, plan de réorganisation, fichiers écartés pour l'environnement), dans l'ordre de l'import en ligne de commande. Le refus du dossier mixte est retiré ; à la place, tous les fichiers d'un dossier de realm déclarent la même valeur de `realm` avant rendu, sinon refus à l'ouverture (code `2`, valeurs et fichiers nommés). Un nouvel élément va dans le premier fichier qui déclare son type et n'est pas propre à un environnement, sinon dans le fichier standard à la racine du realm ; `realm reorganize` ramène tout à la racine, sauf les fichiers d'environnement laissés à leur place, et supprime les sous-dossiers vidés. Import en ligne de commande : documentation du motif `**` et `kc-config.sh` de l'archétype. Documentation du shell (« Two layouts », `files.md`), CHANGELOG, scénario du sample avec des sous-dossiers.
+
+Critères d'acceptation :
+
+- Un dossier d'un seul realm avec `clients/` et `identity-providers/` (l'archétype) s'ouvre ; `realm show`, `realm dry-run` et `realm import` voient les éléments des sous-dossiers, avec leur chemin relatif.
+- Deux fichiers de même nom dans deux sous-dossiers sont deux fichiers distincts, chacun modifié à sa place.
+- Un fichier ou un dossier caché, un fichier sans `realm` dans un sous-dossier, ne sont jamais lus, réécrits ni importés.
+- Un sous-dossier dont les fichiers déclarent un autre realm fait refuser l'ouverture (code `2`), au démarrage comme par `realm open` ; `realm list` reste au premier niveau.
+- `client edit` modifie un client dans son fichier de sous-dossier ; `client create` écrit dans le premier fichier des clients, dans l'ordre des chemins.
+- `realm reorganize` montre et applique le passage des fichiers des sous-dossiers vers la disposition standard ; un sous-dossier qui garde un fichier sans `realm` ou un fichier d'environnement reste, et ce fichier n'est pas touché.
+- `client create` n'écrit jamais dans un fichier d'environnement.
+- `clients/09-test.qua.yaml` est écarté hors de `qua` par le dry-run du shell, avec son chemin relatif dans le message.
+- Le dry-run du shell et l'import en ligne de commande avec `<dossier>/**/*` donnent le même plan, dans le même ordre de fichiers, y compris avec un dossier `équipe/` ou `mes clients/` (hors liens symboliques).
+
 ## Hors périmètre
 
-- Les fichiers d'un realm rangés dans des sous-dossiers (`realm-config/clients/…` de l'archétype).
+- Un fichier par élément déduit d'un sous-dossier (`clients/<clientId>.yaml`) ; un environnement porté par un nom de dossier (ADR-014).
 - L'écriture de fichiers d'environnement par le shell (lot B de l'EPIC-010).
 - La complétion des commandes et de leurs options.
 
