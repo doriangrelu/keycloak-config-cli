@@ -24,14 +24,19 @@ import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * The files of a realm folder: the definition files that declare a {@code realm} at their first level. A file that
+ * The files of a realm folder and of its sub-folders: the definition files that declare a {@code realm} at their first level. A file that
  * does not, such as the targets file of the shell, belongs to no realm and is never read as one (ADR-013).
  */
 final class RealmFiles {
@@ -57,13 +62,48 @@ final class RealmFiles {
         }
     }
 
-    /** The definition files of the directory that declare a realm, sorted by name; hidden files are ignored. */
+    /**
+     * The realm files of the directory and of all its sub-folders, absolute paths, in the order of the command-line
+     * import (by URI). Hidden files and folders are ignored at any depth; a linked folder is not walked, a linked file
+     * is read. A folder that cannot be read fails the read: skipping its files would delete their resources.
+     */
     static List<Path> realmFiles(final Path directory) {
-        try (Stream<Path> files = Files.list(directory)) {
-            return candidates(files).filter(RealmFiles::declaresRealm).toList();
+        List<Path> found = new ArrayList<>();
+        try {
+            Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(final Path dir, final BasicFileAttributes attrs) {
+                    return !dir.equals(directory) && isHidden(dir)
+                            ? FileVisitResult.SKIP_SUBTREE
+                            : FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(final Path file, final BasicFileAttributes attrs) {
+                    if (isCandidate(file) && declaresRealm(file)) {
+                        found.add(file);
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(final Path file, final IOException exception) {
+                    throw new UncheckedIOException(exception);
+                }
+            });
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        found.sort(Comparator.comparing(file -> file.toUri().toString()));
+        return List.copyOf(found);
+    }
+
+    /** The name of a file of a realm folder: its path relative to the folder, segments joined by {@code /}. */
+    static String relativeName(final Path directory, final Path file) {
+        Path relative = directory.relativize(file);
+        List<String> segments = new ArrayList<>();
+        relative.forEach(segment -> segments.add(segment.toString()));
+        return String.join("/", segments);
     }
 
     /**
@@ -80,11 +120,13 @@ final class RealmFiles {
 
     /** The definition files, hidden ones left out as the import does, by name. */
     private static Stream<Path> candidates(final Stream<Path> files) {
-        return files.filter(Files::isRegularFile)
-                .filter(file -> DefinitionFormat.ofFileName(file.getFileName().toString())
-                        .isPresent())
-                .filter(file -> !isHidden(file))
-                .sorted();
+        return files.filter(RealmFiles::isCandidate).sorted();
+    }
+
+    private static boolean isCandidate(final Path file) {
+        return Files.isRegularFile(file)
+                && DefinitionFormat.ofFileName(file.getFileName().toString()).isPresent()
+                && !isHidden(file);
     }
 
     private static boolean isHidden(final Path file) {

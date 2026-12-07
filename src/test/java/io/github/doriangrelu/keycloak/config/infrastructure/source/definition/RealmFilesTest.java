@@ -21,12 +21,21 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
+import io.github.doriangrelu.keycloak.config.infrastructure.source.FileLocations;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 class RealmFilesTest {
 
@@ -134,5 +143,108 @@ class RealmFilesTest {
         assertThat(RealmFiles.declaresRealm("a.json", content)).isTrue();
         assertThat(RealmFiles.declaresRealm("b.json", "{\"clients\":[{\"realm\": \"x\", \"a\": {{b}}}]}"))
                 .isFalse();
+    }
+
+    private Path write(final String relative, final String content) throws IOException {
+        Path file = this.directory.resolve(relative);
+        Files.createDirectories(file.getParent());
+        return Files.writeString(file, content);
+    }
+
+    @Test
+    void readsTheFilesOfSubFoldersAtAnyDepth() throws IOException {
+        write("00-realm.yaml", "realm: shop\n");
+        write("clients/04-a.yaml", "realm: shop\n");
+        write("idp/saml/06-b.yaml", "realm: shop\n");
+
+        List<Path> files = RealmFiles.realmFiles(this.directory);
+
+        assertThat(files)
+                .extracting(file -> RealmFiles.relativeName(this.directory, file))
+                .containsExactly("00-realm.yaml", "clients/04-a.yaml", "idp/saml/06-b.yaml");
+    }
+
+    @Test
+    void skipsHiddenFilesAndFoldersAtAnyDepth() throws IOException {
+        write("00-realm.yaml", "realm: shop\n");
+        write(".git/x.yaml", "realm: shop\n");
+        write("clients/.draft.yaml", "realm: shop\n");
+        write(".idea/sub/y.yaml", "realm: shop\n");
+
+        assertThat(RealmFiles.realmFiles(this.directory))
+                .extracting(file -> RealmFiles.relativeName(this.directory, file))
+                .containsExactly("00-realm.yaml");
+    }
+
+    @Test
+    void skipsFilesWithoutRealmInSubFolders() throws IOException {
+        write("00-realm.yaml", "realm: shop\n");
+        write("clients/notes.yaml", "notes: x\n");
+
+        assertThat(RealmFiles.realmFiles(this.directory))
+                .extracting(file -> RealmFiles.relativeName(this.directory, file))
+                .containsExactly("00-realm.yaml");
+    }
+
+    @Test
+    void sortsLikeTheCommandLineImport() throws IOException {
+        for (String name : List.of(
+                "00-realm.yaml",
+                "Zeta.yaml",
+                "alpha/a.yaml",
+                "équipe/b.yaml",
+                "mes clients/c.yaml",
+                "clients.yaml",
+                "clients/d.yaml")) {
+            write(name, "realm: shop\n");
+        }
+
+        List<String> expected = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false)
+                .read(List.of(this.directory.toUri() + "**/*")).stream()
+                        .map(ImportFile::name)
+                        .toList();
+
+        assertThat(RealmFiles.realmFiles(this.directory).stream()
+                        .map(file -> file.toFile().toURI().toString())
+                        .toList())
+                .isEqualTo(expected);
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void doesNotWalkLinkedFolders() throws IOException {
+        Path other = Files.createDirectories(this.directory.resolveSibling(this.directory.getFileName() + "-other"));
+        Files.writeString(other.resolve("x.yaml"), "realm: shop\n");
+        Files.writeString(this.directory.resolveSibling(this.directory.getFileName() + "-f.yaml"), "realm: shop\n");
+        write("00-realm.yaml", "realm: shop\n");
+        Files.createSymbolicLink(this.directory.resolve("linked"), other);
+        Files.createSymbolicLink(
+                this.directory.resolve("l.yaml"),
+                this.directory.resolveSibling(this.directory.getFileName() + "-f.yaml"));
+
+        assertThat(RealmFiles.realmFiles(this.directory))
+                .extracting(file -> RealmFiles.relativeName(this.directory, file))
+                .containsExactly("00-realm.yaml", "l.yaml");
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void failsOnAnUnreadableSubFolder() throws IOException {
+        write("00-realm.yaml", "realm: shop\n");
+        Path locked = Files.createDirectories(this.directory.resolve("locked"));
+        Files.writeString(locked.resolve("a.yaml"), "realm: shop\n");
+        Files.setPosixFilePermissions(locked, PosixFilePermissions.fromString("---------"));
+        try {
+            assertThatThrownBy(() -> RealmFiles.realmFiles(this.directory)).isInstanceOf(UncheckedIOException.class);
+        } finally {
+            Files.setPosixFilePermissions(locked, PosixFilePermissions.fromString("rwx------"));
+        }
+    }
+
+    @Test
+    void holdsRealmFileOnlyLooksAtTheFirstLevel() throws IOException {
+        write("sub/00-realm.yaml", "realm: shop\n");
+
+        assertThat(RealmFiles.holdsRealmFile(this.directory)).isFalse();
     }
 }
