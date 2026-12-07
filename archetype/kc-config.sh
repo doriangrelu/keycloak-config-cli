@@ -67,10 +67,7 @@ cmd_import() {
   fi
 
   local locations
-  locations="$(printf '%s' \
-    "${SCRIPT_DIR}/realm-config/*.yaml," \
-    "${SCRIPT_DIR}/realm-config/clients/*.yaml," \
-    "${SCRIPT_DIR}/realm-config/identity-providers/*.yaml")"
+  locations="${SCRIPT_DIR}/realm-config/**/*.yaml"
 
   java -jar "${JAR_PATH}" \
     --keycloak.url="${KEYCLOAK_URL:-http://localhost:8080}" \

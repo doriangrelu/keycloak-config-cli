@@ -23,7 +23,8 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException;
+import io.github.doriangrelu.keycloak.config.application.definition.DifferentRealmsInFolderException;
+import io.github.doriangrelu.keycloak.config.application.definition.SingleRealmFolderException;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
@@ -185,17 +186,61 @@ class RealmDefinitionFilesTest {
     }
 
     @Test
-    void aRootThatHoldsBothRealmFilesAndRealmFoldersIsRefused(@TempDir final Path root) throws IOException {
-        Files.writeString(root.resolve("00-realm.yaml"), "realm: solo\n");
+    void aRootWithRealmFilesAndRealmFoldersOfTheSameRealmIsOneRealm(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: shop\n");
         Files.createDirectories(root.resolve("shop"));
         Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: shop\n");
+        String name = root.toAbsolutePath().normalize().getFileName().toString();
         RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
 
-        assertThatThrownBy(definitions::folders)
-                .isInstanceOf(MixedRealmLayoutException.class)
-                .hasMessage("The root of the shell holds both realm files and realm folders (shop): keep one layout,"
-                        + " one folder per realm or the files of a single realm");
-        assertThatThrownBy(definitions::singleRealmFolder).isInstanceOf(MixedRealmLayoutException.class);
+        assertThat(definitions.singleRealmFolder()).contains(name);
+        assertThat(definitions.folders()).containsExactly(name);
+        assertThat(definitions.load(".")).isPresent();
+    }
+
+    @Test
+    void aSingleRealmRootWithRealmSubFoldersOfTheSameRealmOpens(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: \"{{env}}-shop\"\n");
+        Files.createDirectories(root.resolve("clients"));
+        Files.writeString(root.resolve("clients/04-a.yaml"), "realm: \"{{env}}-shop\"\nclients:\n  - clientId: web\n");
+        String name = root.toAbsolutePath().normalize().getFileName().toString();
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.singleRealmFolder()).contains(name);
+        assertThat(definitions.folders()).containsExactly(name);
+        assertThat(definitions.load(".").orElseThrow().clients())
+                .extracting(client -> client.definition().clientId().raw())
+                .containsExactly("web");
+    }
+
+    @Test
+    void aSubFolderOfAnotherRealmIsRefusedAtLoading(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: shop\n");
+        Files.createDirectories(root.resolve("billing"));
+        Files.writeString(root.resolve("billing/00-realm.yaml"), "realm: billing\n");
+        String name = root.toAbsolutePath().normalize().getFileName().toString();
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+        String message = "The files of the realm folder '" + name + "' declare different realms: 'shop'"
+                + " (00-realm.yaml), 'billing' (billing/00-realm.yaml): keep the files of one realm per folder";
+
+        assertThatThrownBy(() -> definitions.load("."))
+                .isInstanceOf(DifferentRealmsInFolderException.class)
+                .hasMessage(message);
+        assertThatThrownBy(() -> definitions.importFiles(".", Map.of()))
+                .isInstanceOf(DifferentRealmsInFolderException.class)
+                .hasMessage(message);
+        assertThat(definitions.folders()).containsExactly(name);
+        assertThat(definitions.singleRealmFolder()).contains(name);
+    }
+
+    @Test
+    void aFileUnreadableBeforeRenderingIsNotCompared(@TempDir final Path root) throws IOException {
+        Files.writeString(root.resolve("00-realm.yaml"), "realm: shop\n");
+        Files.createDirectories(root.resolve("clients"));
+        Files.writeString(
+                root.resolve("clients/x.yaml"), "realm: shop\n{{#list}}\nrealm: other\n{{/list}}\nclients: []\n");
+
+        assertThat(new RealmDefinitionFiles(root).load(".")).isPresent();
     }
 
     @Test
@@ -227,17 +272,17 @@ class RealmDefinitionFilesTest {
     }
 
     @Test
-    void aMixedRootRefusesToCreateARealm(@TempDir final Path root) throws IOException {
+    void aRootWithRealmFilesRefusesToCreateARealm(@TempDir final Path root) throws IOException {
         Files.writeString(root.resolve("00-realm.yaml"), "realm: solo\n");
         Files.createDirectories(root.resolve("shop"));
-        Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: shop\n");
+        Files.writeString(root.resolve("shop/00-realm.yaml"), "realm: solo\n");
         RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
 
         assertThatThrownBy(() -> definitions.createRealm(
                         "new", TemplatedValue.of("new"), DefinitionFormat.YAML, ElementKeys.empty(), Optional.empty()))
-                .isInstanceOf(MixedRealmLayoutException.class);
+                .isInstanceOf(SingleRealmFolderException.class);
         assertThatThrownBy(() -> definitions.createExtractedRealm("new", DefinitionFormat.YAML, "{\"realm\":\"new\"}"))
-                .isInstanceOf(MixedRealmLayoutException.class);
+                .isInstanceOf(SingleRealmFolderException.class);
         assertThat(root.resolve("new")).doesNotExist();
     }
 
@@ -271,5 +316,46 @@ class RealmDefinitionFilesTest {
         } finally {
             Files.setPosixFilePermissions(locked, PosixFilePermissions.fromString("rwx------"));
         }
+    }
+
+    private static Path subFoldersRealm(final Path root) throws IOException {
+        Path shop = Files.createDirectories(root.resolve("shop"));
+        Files.writeString(shop.resolve("00-realm.yaml"), "realm: shop\n");
+        Files.createDirectories(shop.resolve("a"));
+        Files.writeString(shop.resolve("a/clients.yaml"), "realm: shop\nclients:\n  - clientId: one\n");
+        Files.createDirectories(shop.resolve("b"));
+        Files.writeString(shop.resolve("b/clients.yaml"), "realm: shop\nclients:\n  - clientId: two\n");
+        Files.createDirectories(shop.resolve("clients"));
+        Files.writeString(shop.resolve("clients/09-test.qua.yaml"), "realm: shop\nclients:\n  - clientId: qa-only\n");
+        return shop;
+    }
+
+    @Test
+    void loadsTheElementsOfSubFoldersWithTheirRelativePath(@TempDir final Path root) throws IOException {
+        subFoldersRealm(root);
+
+        RealmDefinition realm = new RealmDefinitionFiles(root).load("shop").orElseThrow();
+
+        assertThat(realm.clients())
+                .extracting(
+                        client -> client.definition().clientId().raw(),
+                        client -> client.origin().file())
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("one", "a/clients.yaml"),
+                        org.assertj.core.groups.Tuple.tuple("two", "b/clients.yaml"),
+                        org.assertj.core.groups.Tuple.tuple("qa-only", "clients/09-test.qua.yaml"));
+    }
+
+    @Test
+    void formatNamesTheFilesOfSubFolders(@TempDir final Path root) throws IOException {
+        Path shop = subFoldersRealm(root);
+        Files.writeString(shop.resolve("a/clients.yaml"), "realm: shop\nenabled:   true\n");
+        Files.writeString(shop.resolve("b/clients.yaml"), "realm: shop\nenabled:   true\n");
+        RealmDefinitionFiles definitions = new RealmDefinitionFiles(root);
+
+        assertThat(definitions.unformattedFiles("shop")).containsExactly("a/clients.yaml", "b/clients.yaml");
+        assertThat(definitions.format("shop")).containsExactly("a/clients.yaml", "b/clients.yaml");
+        assertThat(definitions.sources("shop"))
+                .containsOnlyKeys("00-realm.yaml", "a/clients.yaml", "b/clients.yaml", "clients/09-test.qua.yaml");
     }
 }

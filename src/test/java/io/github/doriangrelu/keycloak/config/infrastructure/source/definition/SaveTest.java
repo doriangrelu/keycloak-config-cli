@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
+import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
@@ -532,5 +533,58 @@ class SaveTest {
                 ElementKeys.empty());
 
         assertThat(read("20-clients.yaml")).doesNotContain("secret");
+    }
+
+    private void subFolderRealm() throws IOException {
+        write("00-realm.yaml", "realm: demo\n");
+        Files.createDirectories(this.folder.resolve("a"));
+        write("a/clients.yaml", "realm: demo\nclients:\n  - clientId: one\n");
+        Files.createDirectories(this.folder.resolve("b"));
+        write("b/clients.yaml", "realm: demo\nclients:\n  - clientId: two\n");
+        Files.createDirectories(this.folder.resolve("clients"));
+        write("clients/09-test.qua.yaml", "realm: demo\nclients:\n  - clientId: qa-only\n");
+    }
+
+    @Test
+    void editsAnElementInItsSubFolderFile() throws IOException {
+        subFolderRealm();
+        String untouched = read("a/clients.yaml");
+        Defined<ClientDefinition> two = realm().client("two").orElseThrow();
+        ClientDefinition changed = new ClientDefinition(
+                two.definition().clientId(),
+                two.definition().name(),
+                Optional.of(TemplatedValue.of("Changed")),
+                two.definition().applicationType(),
+                two.definition().redirectUris(),
+                two.definition().webOrigins(),
+                two.definition().attributes(),
+                two.definition().secret());
+
+        String written = this.files.save("demo", changed, Optional.of(two.origin()), ElementKeys.empty());
+
+        assertThat(written).isEqualTo("b/clients.yaml");
+        assertThat(read("b/clients.yaml")).contains("Changed");
+        assertThat(read("a/clients.yaml")).isEqualTo(untouched);
+        assertThat(read("clients/09-test.qua.yaml")).doesNotContain("Changed");
+    }
+
+    @Test
+    void newElementGoesToTheFirstFileOfItsTypeThatIsNoEnvironmentFile() throws IOException {
+        subFolderRealm();
+
+        assertThat(this.files.fileOf("demo", ElementType.CLIENT)).contains("a/clients.yaml");
+
+        Path other = this.root.resolve("other");
+        Path demo = Files.createDirectories(other.resolve("demo"));
+        Files.writeString(demo.resolve("00-realm.yaml"), "realm: demo\n");
+        Files.createDirectories(demo.resolve("clients"));
+        Files.writeString(demo.resolve("clients/09-test.qua.yaml"), "realm: demo\nclients:\n  - clientId: qa-only\n");
+        RealmDefinitionFiles qaOnly = new RealmDefinitionFiles(other);
+
+        assertThat(qaOnly.fileOf("demo", ElementType.CLIENT)).isEmpty();
+        assertThat(qaOnly.save("demo", client("fresh", ApplicationType.SERVICE), Optional.empty(), ElementKeys.empty()))
+                .isEqualTo("20-clients.yaml");
+        assertThat(demo.resolve("20-clients.yaml")).exists();
+        assertThat(Files.readString(demo.resolve("clients/09-test.qua.yaml"))).doesNotContain("fresh");
     }
 }

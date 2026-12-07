@@ -55,8 +55,6 @@ public final class ReadRealms {
     /**
      * The realm folder to open at start: the folder of a single realm, whatever the mode; otherwise the only realm
      * folder of the root, in an interactive session only.
-     *
-     * @throws MixedRealmLayoutException when the root holds both realm files and realm folders
      */
     public Optional<StartingFolder> startingFolder(final boolean interactive) {
         Optional<String> single = this.definitions.singleRealmFolder();

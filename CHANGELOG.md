@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - Shell: in a terminal, a choice is made with the arrow keys (Space checks an option when several are allowed, typing filters a list of more than 8 options, Enter confirms), and Ctrl+C abandons the command being answered (`Command cancelled.`) while Ctrl+D at the prompt quits. Without a terminal (pipe, script) the numbered choices are unchanged. See [Keyboard](documentation/shell/README.md#keyboard).
+- Shell: a realm folder owns its sub-folders, at any depth. The realm files of `clients/`, `roles/` and so on belong to the realm of the folder, named by their path (`clients/20-web.yaml`) and read in the order of the command-line import; hidden files and folders are not read, and a linked sub-folder is not walked (the command-line import with `**` follows it). `realm reorganize` brings the files of the sub-folders to the standard files and removes the sub-folders it empties. See [Two layouts](documentation/shell/README.md#two-layouts).
+
+### Changed
+
+- Shell: a root that holds realm files and realm folders is no longer refused. A realm folder whose files declare different realms is refused instead, with exit code `2`: `The files of the realm folder '<folder>' declare different realms: ...`.
+- Shell: realm files in sub-folders of a realm folder, ignored by the rc.4 shell (an old export in `backup/`, say), are now loaded, dry-run, imported, formatted and reorganized by the shell: move or rename such files out of the realm folder (or start the file name with `.`) to keep them out.
+- Shell: a file of an environment (`20-clients.qua.yaml`) is never the target of a new element, and `realm reorganize` leaves it in place (`Kept for its environment: <file>`). In the shell, a file left out for the environment is shown by its path in the realm folder.
 
 ### Fixed
 

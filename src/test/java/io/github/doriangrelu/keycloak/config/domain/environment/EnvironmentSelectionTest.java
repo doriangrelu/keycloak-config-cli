@@ -106,4 +106,11 @@ class EnvironmentSelectionTest {
         assertThatThrownBy(() -> new EnvironmentSelection("")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new EnvironmentSelection(null)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void skippedMessageShowsTheGivenName() {
+        assertThat(new EnvironmentSelection("prod")
+                        .skippedMessage("clients/09-test.qua.yaml", "clients/09-test.qua.yaml"))
+                .isEqualTo("Skipped for environment 'prod': clients/09-test.qua.yaml (environment 'qua')");
+    }
 }

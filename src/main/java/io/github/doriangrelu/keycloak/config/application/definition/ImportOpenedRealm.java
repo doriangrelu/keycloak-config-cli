@@ -95,7 +95,8 @@ public final class ImportOpenedRealm {
         EnvironmentSelection chosen = selection.get();
         return this.definitions.sources(folder).keySet().stream()
                 .filter(name -> !chosen.retains(name))
-                .map(chosen::skippedMessage)
+                // The name is the path of the file in the realm folder: shown as it is
+                .map(name -> chosen.skippedMessage(name, name))
                 .toList();
     }
 

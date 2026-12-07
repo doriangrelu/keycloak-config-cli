@@ -149,10 +149,11 @@ class ReadRealmsTest {
     }
 
     @Test
-    void aMixedRootIsRefused() {
-        ReadRealms mixed = new ReadRealms(new FakeRealmDefinitions(DEMO).mixedWith("a", "b"), Rules.none());
+    void aFolderOfDifferentRealmsIsRefusedWhenOpenedNotWhenListed() {
+        ReadRealms different = new ReadRealms(new FakeRealmDefinitions(DEMO).differentRealms(), Rules.none());
 
-        assertThatThrownBy(() -> mixed.startingFolder(true)).isInstanceOf(MixedRealmLayoutException.class);
-        assertThatThrownBy(mixed::list).isInstanceOf(MixedRealmLayoutException.class);
+        assertThatThrownBy(() -> different.open("demo")).isInstanceOf(DifferentRealmsInFolderException.class);
+        assertThat(different.list()).containsExactly("demo");
+        assertThat(different.startingFolder(true)).isPresent();
     }
 }

@@ -725,4 +725,140 @@ class ReorganizeFilesTest {
 
         assertThat(read("kcc-targets.yaml")).isEqualTo(targets);
     }
+
+    @Test
+    void bringsTheFilesOfSubFoldersToTheStandardLayout() throws IOException {
+        copy("sub-folders");
+
+        ReorganizationPlan plan = this.files.planReorganization("demo");
+        this.files.reorganize("demo", plan);
+
+        assertThat(plan.moves())
+                .contains(
+                        new Move("clients", OptionalInt.of(1), "clients/04-a.yaml", "20-clients.yaml"),
+                        new Move("clients", OptionalInt.of(1), "clients/05-b.yaml", "20-clients.yaml"),
+                        new Move(
+                                "identityProviders",
+                                OptionalInt.of(1),
+                                "identity-providers/06-c.yaml",
+                                "00-realm.yaml"));
+        assertThat(plan.removals()).contains("clients/04-a.yaml", "clients/05-b.yaml", "identity-providers/06-c.yaml");
+        assertThat(plan.kept()).isEmpty();
+        assertThat(folder().resolve("clients")).doesNotExist();
+        assertThat(folder().resolve("identity-providers")).doesNotExist();
+        assertThat(folder()).exists();
+        assertThat(DocumentTrees.parse("20-clients.yaml", read("20-clients.yaml")).root().objects("clients").stream()
+                        .map(client -> client.text("clientId").orElseThrow()))
+                .containsExactly("a", "b");
+        assertThat(keysOf("00-realm.yaml")).contains("identityProviders");
+    }
+
+    @Test
+    void aSubFolderFileWithAStandardNameIsNotTheStandardFile() throws IOException {
+        copy("already-standard");
+        Files.createDirectories(folder().resolve("clients"));
+        Files.writeString(folder().resolve("clients/20-clients.yaml"), """
+                realm: "{{env}}-demo"
+                clients:
+                  - clientId: nested
+                """);
+
+        ReorganizationPlan plan = this.files.planReorganization("demo");
+        this.files.reorganize("demo", plan);
+
+        assertThat(plan.moves())
+                .containsExactly(new Move("clients", OptionalInt.of(1), "clients/20-clients.yaml", "20-clients.yaml"));
+        assertThat(plan.removals()).containsExactly("clients/20-clients.yaml");
+        assertThat(folder().resolve("clients")).doesNotExist();
+        assertThat(DocumentTrees.parse("20-clients.yaml", read("20-clients.yaml")).root().objects("clients").stream()
+                        .map(client -> client.text("clientId").orElseThrow()))
+                .containsExactly("frontend", "nested");
+    }
+
+    @Test
+    void keepsASubFolderThatHoldsAnotherFile() throws IOException {
+        copy("sub-folders");
+        Files.writeString(folder().resolve("clients/README.md"), "Notes\n");
+
+        apply();
+
+        assertThat(folder().resolve("clients/README.md")).hasContent("Notes");
+        assertThat(folder().resolve("clients/04-a.yaml")).doesNotExist();
+        assertThat(folder().resolve("identity-providers")).doesNotExist();
+    }
+
+    @Test
+    void aSubFolderFileIsRenamedToTheRealmFileAtTheRoot() throws IOException {
+        Files.createDirectories(folder().resolve("settings"));
+        Files.writeString(folder().resolve("settings/demo.yaml"), """
+                realm: "{{env}}-demo"
+                enabled: true
+                clients:
+                  - clientId: a
+                """);
+        this.files = new RealmDefinitionFiles(this.root);
+
+        ReorganizationPlan plan = this.files.planReorganization("demo");
+        this.files.reorganize("demo", plan);
+
+        assertThat(plan.renames()).containsExactly(new Rename("settings/demo.yaml", "00-realm.yaml"));
+        assertThat(names()).containsExactly("00-realm.yaml", "20-clients.yaml");
+        assertThat(keysOf("00-realm.yaml")).containsExactly("realm", "enabled");
+        assertThat(folder().resolve("settings")).doesNotExist();
+    }
+
+    @Test
+    void sameNamedFilesOfTwoSubFoldersAreBothMerged() throws IOException {
+        Files.createDirectories(folder().resolve("a"));
+        Files.createDirectories(folder().resolve("b"));
+        Files.writeString(folder().resolve("00-realm.yaml"), "realm: demo\n");
+        Files.writeString(folder().resolve("a/clients.yaml"), "realm: demo\nclients:\n  - clientId: from-a\n");
+        Files.writeString(folder().resolve("b/clients.yaml"), "realm: demo\nclients:\n  - clientId: from-b\n");
+        this.files = new RealmDefinitionFiles(this.root);
+
+        apply();
+
+        assertThat(DocumentTrees.parse("20-clients.yaml", read("20-clients.yaml")).root().objects("clients").stream()
+                        .map(client -> client.text("clientId").orElseThrow()))
+                .containsExactly("from-a", "from-b");
+        assertThat(folder().resolve("a/clients.yaml")).doesNotExist();
+        assertThat(folder().resolve("b/clients.yaml")).doesNotExist();
+        assertThat(folder().resolve("a")).doesNotExist();
+        assertThat(folder().resolve("b")).doesNotExist();
+        assertThat(folder()).exists();
+    }
+
+    @Test
+    void nestedEmptiedSubFoldersAreRemovedDeepestFirst() throws IOException {
+        Files.createDirectories(folder().resolve("a/b"));
+        Files.writeString(folder().resolve("00-realm.yaml"), "realm: demo\n");
+        Files.writeString(folder().resolve("a/b/x.yaml"), "realm: demo\nclients:\n  - clientId: x\n");
+        this.files = new RealmDefinitionFiles(this.root);
+
+        apply();
+
+        assertThat(folder().resolve("a/b")).doesNotExist();
+        assertThat(folder().resolve("a")).doesNotExist();
+        assertThat(read("20-clients.yaml")).contains("clientId: x");
+    }
+
+    @Test
+    void leavesEnvironmentFilesInPlace() throws IOException {
+        copy("sub-folders-with-environment");
+        String nested = read("clients/09-test.qua.yaml");
+        String root = read("20-clients.qua.yaml");
+
+        ReorganizationPlan plan = this.files.planReorganization("demo");
+        this.files.reorganize("demo", plan);
+
+        assertThat(plan.kept()).containsExactly("20-clients.qua.yaml", "clients/09-test.qua.yaml");
+        assertThat(plan.toString().replace("kept=[20-clients.qua.yaml, clients/09-test.qua.yaml]", ""))
+                .doesNotContain(".qua.");
+        assertThat(plan.moves())
+                .containsExactly(new Move("clients", OptionalInt.of(1), "clients/04-a.yaml", "20-clients.yaml"));
+        assertThat(read("clients/09-test.qua.yaml")).isEqualTo(nested);
+        assertThat(read("20-clients.qua.yaml")).isEqualTo(root);
+        assertThat(folder().resolve("clients")).isDirectory();
+        assertThat(folder().resolve("clients/04-a.yaml")).doesNotExist();
+    }
 }

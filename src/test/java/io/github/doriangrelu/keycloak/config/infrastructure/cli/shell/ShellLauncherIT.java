@@ -379,19 +379,43 @@ class ShellLauncherIT {
     }
 
     @Test
-    void aMixedRootStopsTheLaunchEvenWithShellRealm() {
+    void aRootWhoseSubFolderDeclaresTheSameRealmOpens() {
+        shellContexts().run(context -> {
+            realmFile(this.root, "demo");
+            realmFile(this.root.resolve("other"), "demo");
+
+            Outcome outcome = launch(context, "help", null, null);
+
+            assertThat(outcome.exitCode()).isZero();
+        });
+    }
+
+    @Test
+    void aRootWhoseSubFolderDeclaresAnotherRealmStopsTheLaunch() {
         shellContexts().run(context -> {
             realmFile(this.root, "demo");
             realmFile(this.root.resolve("other"), "other");
 
-            for (String realm : new String[] {null, "other"}) {
+            for (String realm : new String[] {null, "."}) {
                 Outcome outcome = launch(context, "help", realm, null);
 
                 assertThat(outcome.exitCode()).isEqualTo(2);
-                assertThat(outcome.output())
-                        .contains("The root of the shell holds both realm files and realm folders (other): "
-                                + "keep one layout, one folder per realm or the files of a single realm");
+                assertThat(outcome.output()).contains("declare different realms");
             }
+        });
+    }
+
+    @Test
+    void aSubFolderOfTheRootIsNotARealmFolderForShellRealm() {
+        shellContexts().run(context -> {
+            realmFile(this.root, "demo");
+            realmFile(this.root.resolve("other"), "other");
+
+            Outcome outcome = launch(context, "help", "other", null);
+
+            assertThat(outcome.exitCode()).isEqualTo(2);
+            assertThat(outcome.output())
+                    .contains("No realm folder 'other' under the root: use 'realm list' to see the realms");
         });
     }
 

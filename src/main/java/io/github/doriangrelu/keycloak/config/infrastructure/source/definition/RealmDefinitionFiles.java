@@ -22,8 +22,8 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.doriangrelu.keycloak.config.application.definition.DifferentRealmsInFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealmFolderException;
-import io.github.doriangrelu.keycloak.config.application.definition.MixedRealmLayoutException;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
 import io.github.doriangrelu.keycloak.config.application.definition.SingleRealmFolderException;
 import io.github.doriangrelu.keycloak.config.application.definition.UnknownRealmFolderException;
@@ -139,12 +139,13 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final Optional<Written> written) {
         Path directory = directoryOf(folder);
         requireFolder(folder, directory);
+        List<Path> realmFiles = RealmFiles.realmFiles(directory);
+        requireOneRealm(folderName(directory, folder), directory, realmFiles);
         // The import defaults: no exclusion, hidden files ignored
         FileLocations locations = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false);
         // Only the files that declare the realm: the others (the targets of the shell) are no import file
-        List<String> fileLocations = RealmFiles.realmFiles(directory).stream()
-                .map(file -> file.toUri().toString())
-                .toList();
+        List<String> fileLocations =
+                realmFiles.stream().map(file -> file.toUri().toString()).toList();
         // The files are read one by one, and all come from the folder
         String location = directory.toUri() + "*";
         MustacheTemplates templates = new MustacheTemplates(values);
@@ -156,43 +157,78 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         }
         List<ImportFile> files = new ArrayList<>(
                 new ImportFileReader(locations, Optional.empty()).readQuietly(fileLocations, selection));
-        String name = written.get().file().getFileName().toString();
+        // Compared by path in the realm folder: files of two sub-folders may share a simple name
+        Path absolute = directory.toAbsolutePath();
+        String name = RealmFiles.relativeName(absolute, written.get().file().toAbsolutePath());
         boolean replaced = false;
         for (int i = 0; i < files.size(); i++) {
             ImportFile file = files.get(i);
-            if (fileName(file).equals(name)) {
+            if (fileName(absolute, file).equals(name)) {
                 files.set(i, new ImportFile(location, file.name(), written.get().content()));
                 replaced = true;
             }
         }
         if (!replaced && selection.map(chosen -> chosen.retains(name)).orElse(true)) {
-            files.add(new ImportFile(
-                    location,
-                    written.get().file().toFile().toURI().toString(),
-                    written.get().content()));
-            files.sort(Comparator.comparing(ImportFile::name));
+            String added = written.get().file().toFile().toURI().toString();
+            // The files are in the import order: the new one goes where that order puts it
+            int rank = 0;
+            while (rank < files.size() && sortKey(files.get(rank)).compareTo(added) <= 0) {
+                rank++;
+            }
+            files.add(rank, new ImportFile(location, added, written.get().content()));
         }
         return files.stream()
                 .map(file -> new ImportFile(location, file.name(), templates.render(file.name(), file.content())))
                 .toList();
     }
 
-    /** The name of the file, decoded: the name of an import file is a URI, where a space is {@code %20}. */
-    private static String fileName(final ImportFile file) {
-        return Path.of(URI.create(file.name())).getFileName().toString();
+    /** The name of an import file in the form of {@link java.io.File#toURI()}, the form the new file is named with. */
+    private static String sortKey(final ImportFile file) {
+        return Path.of(URI.create(file.name())).toFile().toURI().toString();
+    }
+
+    /** The path of the file in the realm folder, decoded: the name of an import file is a URI, where a space is {@code %20}. */
+    private static String fileName(final Path directory, final ImportFile file) {
+        return RealmFiles.relativeName(directory, Path.of(URI.create(file.name())));
+    }
+
+    /** The folder as the realm reports it: the name of the root for the folder of a single realm. */
+    private String folderName(final Path directory, final String folder) {
+        return directory.equals(this.root) ? rootName() : folder;
+    }
+
+    /**
+     * Checks the files of a realm folder declare one realm, the values of {@code realm} compared as written, before
+     * rendering. A file that cannot be read before rendering is not compared.
+     */
+    private static void requireOneRealm(final String folder, final Path directory, final List<Path> files) {
+        Map<String, List<String>> filesByRealm = new LinkedHashMap<>();
+        for (Path file : files) {
+            String name = RealmFiles.relativeName(directory, file);
+            try {
+                DocumentTrees.parse(name, Files.readString(file, StandardCharsets.UTF_8))
+                        .root()
+                        .text("realm")
+                        .ifPresent(realm -> filesByRealm
+                                .computeIfAbsent(realm, ignored -> new ArrayList<>())
+                                .add(name));
+            } catch (UnreadableDocumentException | DomainException | IOException e) {
+                // Not compared: the files that cannot be read are reported by loading
+            }
+        }
+        requireOneRealm(folder, filesByRealm);
+    }
+
+    private static void requireOneRealm(final String folder, final Map<String, List<String>> filesByRealm) {
+        if (filesByRealm.size() > 1) {
+            throw new DifferentRealmsInFolderException(folder, filesByRealm);
+        }
     }
 
     @Override
     public Optional<String> singleRealmFolder() {
-        // The root is checked first: the sub-folders are read only when it holds a realm file
-        if (!rootDeclaresRealm()) {
-            return Optional.empty();
-        }
-        List<String> realmFolders = realmFolderNames();
-        if (!realmFolders.isEmpty()) {
-            throw new MixedRealmLayoutException(realmFolders);
-        }
-        return Optional.of(rootName());
+        // The sub-folders belong to the realm of the root: whether they declare the same realm is checked on loading
+        return rootDeclaresRealm() ? Optional.of(rootName()) : Optional.empty();
     }
 
     @Override
@@ -251,8 +287,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
      */
     private Optional<Path> realmDirectory(final String folder) {
         if (rootDeclaresRealm()) {
-            // Throws when the root also holds realm folders
-            String single = singleRealmFolder().orElseThrow();
+            String single = rootName();
             return single.equals(folder) || ".".equals(folder) ? Optional.of(this.root) : Optional.empty();
         }
         // The name of the entry as the file system spells it: a variant of the case is not the folder
@@ -289,7 +324,8 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         }
         Path directory = found.get();
         // "." designates the root: the realm is known by the name of the root folder
-        String realmFolder = directory.equals(this.root) ? rootName() : folder;
+        String realmFolder = folderName(directory, folder);
+        Map<String, List<String>> filesByRealm = new LinkedHashMap<>();
         Optional<TemplatedValue> realm = Optional.empty();
         List<Defined<ClientDefinition>> clients = new ArrayList<>();
         List<Defined<RoleDefinition>> roles = new ArrayList<>();
@@ -299,12 +335,16 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         Set<String> declaredRoleClients = new LinkedHashSet<>();
         List<UnreadableFile> unreadable = new ArrayList<>();
         for (Path file : definitionFiles(directory)) {
-            String name = file.getFileName().toString();
+            String name = RealmFiles.relativeName(directory, file);
             try {
                 TreeObject document = DocumentTrees.parse(name, Files.readString(file, StandardCharsets.UTF_8))
                         .root();
+                Optional<String> realmName = document.text("realm");
+                realmName.ifPresent(value -> filesByRealm
+                        .computeIfAbsent(value, ignored -> new ArrayList<>())
+                        .add(name));
                 if (realm.isEmpty()) {
-                    realm = document.text("realm").map(TemplatedValue::of);
+                    realm = realmName.map(TemplatedValue::of);
                 }
                 if (document.has(ElementType.CLIENT.key())) {
                     declared.add(ElementType.CLIENT);
@@ -337,6 +377,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
                 unreadable.add(new UnreadableFile(name, 1, "cannot be read: " + e.getMessage()));
             }
         }
+        requireOneRealm(realmFolder, filesByRealm);
         return Optional.of(new RealmDefinition(
                 realmFolder,
                 realm,
@@ -352,8 +393,9 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public List<String> unformattedFiles(final String folder) {
         List<String> unformatted = new ArrayList<>();
-        for (Path file : definitionFiles(directoryOf(folder))) {
-            String name = file.getFileName().toString();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
             String content = readFile(file);
             if (!DocumentTrees.parse(name, content).render().equals(content)) {
                 unformatted.add(name);
@@ -365,8 +407,9 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public List<String> format(final String folder) {
         List<String> changed = new ArrayList<>();
-        for (Path file : definitionFiles(directoryOf(folder))) {
-            String name = file.getFileName().toString();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
             String original = readFile(file);
             String formatted = formatted(name, original);
             if (!formatted.equals(original)) {
@@ -380,8 +423,9 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public Map<String, String> sources(final String folder) {
         Map<String, String> sources = new LinkedHashMap<>();
-        for (Path file : definitionFiles(directoryOf(folder))) {
-            sources.put(file.getFileName().toString(), readFile(file));
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            sources.put(RealmFiles.relativeName(directory, file), readFile(file));
         }
         return sources;
     }
@@ -399,8 +443,13 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
 
     @Override
     public Optional<String> fileOf(final String folder, final ElementType type) {
-        for (Path file : definitionFiles(directoryOf(folder))) {
-            String name = file.getFileName().toString();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
+            // A file of an environment is never the target of a new element
+            if (EnvironmentSelection.environmentOf(name).isPresent()) {
+                continue;
+            }
             try {
                 if (declares(DocumentTrees.parse(name, readFile(file)).root(), type)) {
                     return Optional.of(name);
@@ -441,8 +490,9 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public Map<Origin, ElementKeys> elementKeys(final String folder) {
         Map<Origin, ElementKeys> keys = new LinkedHashMap<>();
-        for (Path file : definitionFiles(directoryOf(folder))) {
-            String name = file.getFileName().toString();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
             try {
                 keys.putAll(KeyViews.elements(
                         name, DocumentTrees.parse(name, readFile(file)).root()));
@@ -456,8 +506,9 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     @Override
     public ElementKeys realmKeys(final String folder) {
         Map<KeyPath, KeyValue> keys = new LinkedHashMap<>();
-        for (Path file : definitionFiles(directoryOf(folder))) {
-            String name = file.getFileName().toString();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
             try {
                 KeyViews.realm(DocumentTrees.parse(name, readFile(file)).root()).forEach(keys::putIfAbsent);
             } catch (UnreadableDocumentException e) {
@@ -477,7 +528,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         ComparableViews.Side side = new ComparableViews.Side.Files(values);
         Map<KeyPath, KeyViews.Flat> realm = new LinkedHashMap<>();
         for (Path file : definitionFiles(directory)) {
-            String name = file.getFileName().toString();
+            String name = RealmFiles.relativeName(directory, file);
             TreeObject document;
             try {
                 document = DocumentTrees.parse(name, readFile(file)).root();
