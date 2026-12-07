@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,13 +49,19 @@ class TerminalSelectorTest {
     }
 
     private Terminal terminal(String keys) throws Exception {
-        Terminal terminal = new ExternalTerminal(
-                "test",
-                "xterm-256color",
-                new ByteArrayInputStream(keys.getBytes(StandardCharsets.UTF_8)),
-                output,
-                StandardCharsets.UTF_8);
-        return terminal;
+        return terminal(new ByteArrayInputStream(keys.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private Terminal terminal(InputStream keys) throws Exception {
+        return new ExternalTerminal("test", "xterm-256color", keys, output, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * A terminal whose keys are typed once the list is on the screen, as a user does: the list is then in raw mode, and
+     * a key it swallows is not hidden by the end of the input.
+     */
+    private Terminal typedAfterTheList(String question, String keys) throws Exception {
+        return terminal(new KeysAfterPrompt(output, "? " + question, keys));
     }
 
     private String printed() {
@@ -126,11 +133,20 @@ class TerminalSelectorTest {
         assertThat(printed()).contains("(no match)");
     }
 
+    // the Enter after the key answers the question when the key is swallowed: only a real cancel throws
     @Test
     void ctrlCCancels() {
-        assertThatThrownBy(() -> selector("\003").selectOne("Application type", TYPES, 0))
+        assertThatThrownBy(() -> new TerminalSelector(typedAfterTheList("Application type", "\003\r"))
+                        .selectOne("Application type", TYPES, 0))
                 .isInstanceOf(CommandCancelledException.class)
                 .hasMessage("Command cancelled.");
+    }
+
+    @Test
+    void ctrlDCancels() {
+        assertThatThrownBy(() ->
+                        new TerminalSelector(typedAfterTheList("Roles", "\004\r")).selectMany("Roles", TYPES, Set.of()))
+                .isInstanceOf(CommandCancelledException.class);
     }
 
     @Test
@@ -182,17 +198,42 @@ class TerminalSelectorTest {
     }
 
     @Test
-    void theTerminalIsGivenBackAfterAnAnswerAndAfterACancel() throws Exception {
+    void theTerminalIsGivenBackAfterAnAnswer() throws Exception {
         Terminal answered = terminal("\r");
         var before = flags(answered);
         new TerminalSelector(answered).selectOne("Pick", TYPES, 0);
         assertThat(flags(answered)).isEqualTo(before);
+    }
 
-        Terminal cancelled = terminal("\003");
+    @Test
+    void theTerminalIsGivenBackAfterACancel() throws Exception {
+        Terminal cancelled = typedAfterTheList("Pick", "\003\r");
         var untouched = flags(cancelled);
         assertThatThrownBy(() -> new TerminalSelector(cancelled).selectOne("Pick", TYPES, 0))
                 .isInstanceOf(CommandCancelledException.class);
         assertThat(flags(cancelled)).isEqualTo(untouched);
+    }
+
+    @Test
+    void theTerminalIsGivenBackAfterAFailure() throws Exception {
+        // fails once the list has started, after raw mode: the terminal itself calls getSize when it is built
+        java.util.concurrent.atomic.AtomicBoolean started = new java.util.concurrent.atomic.AtomicBoolean();
+        Terminal failing =
+                new ExternalTerminal(
+                        "test", "xterm-256color", InputStream.nullInputStream(), output, StandardCharsets.UTF_8) {
+                    @Override
+                    public org.jline.terminal.Size getSize() {
+                        if (started.get()) {
+                            throw new IllegalStateException("no size");
+                        }
+                        return super.getSize();
+                    }
+                };
+        var before = flags(failing);
+        started.set(true);
+        assertThatThrownBy(() -> new TerminalSelector(failing).selectOne("Pick", TYPES, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(flags(failing)).isEqualTo(before);
     }
 
     @Test

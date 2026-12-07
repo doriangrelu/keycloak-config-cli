@@ -38,7 +38,8 @@ import org.jline.utils.InfoCmp.Capability;
 /**
  * Chooses in a list with the arrow keys on a JLine terminal (US-011-02): one answer with Enter, several with Space
  * and Enter. A list of more than {@value #WINDOW} options shows {@value #WINDOW} lines at a time and is filtered by
- * typing. Ctrl+C, Escape twice or the end of the input abandon the command.
+ * typing. Ctrl+C, Ctrl+D, Escape twice or the end of the input abandon the command: the list reads Ctrl+C as a key,
+ * not as a signal, and gives the terminal back as it was.
  */
 final class TerminalSelector {
 
@@ -81,6 +82,10 @@ final class TerminalSelector {
         Attributes saved = terminal.getAttributes();
         try {
             terminal.enterRawMode();
+            // raw mode keeps the signals: Ctrl+C would stop the shell instead of reaching the list, which cancels
+            Attributes keysOnly = new Attributes(terminal.getAttributes());
+            keysOnly.setLocalFlag(Attributes.LocalFlag.ISIG, false);
+            terminal.setAttributes(keysOnly);
             terminal.puts(Capability.cursor_invisible);
             Display display = new Display(terminal, false);
             Size size = terminal.getSize();
@@ -198,7 +203,7 @@ final class TerminalSelector {
         keys.bind("enter", "\r", "\n");
         keys.bind("space", " ");
         keys.bind("backspace", "\177", "\b");
-        keys.bind("cancel", KeyMap.ctrl('C'), "\033\033");
+        keys.bind("cancel", KeyMap.ctrl('C'), KeyMap.ctrl('D'), "\033\033");
         for (char c = '!'; c <= '~'; c++) {
             keys.bind("char", String.valueOf(c));
         }
