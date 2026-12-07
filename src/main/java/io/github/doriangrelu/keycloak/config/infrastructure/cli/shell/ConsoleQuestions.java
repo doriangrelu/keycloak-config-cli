@@ -293,27 +293,40 @@ public final class ConsoleQuestions implements Questions {
      */
     private String readSecret(final String prompt) {
         boolean selecting = this.reader instanceof SelectingReader;
-        if (!selecting) {
-            // written here, as plain text: the reader is given no prompt, which it would write once more
-            this.writer.print(prompt);
-            this.writer.flush();
+        if (hidesInput(this.reader)) {
+            if (!selecting) {
+                // written here, as plain text: the reader is given no prompt, which it would write once more
+                this.writer.print(prompt);
+                this.writer.flush();
+            }
+            try {
+                // a selecting reader writes the prompt and escapes it; the others have none to take for a format
+                return asText(this.reader.readPassword(selecting ? prompt : ""));
+            } catch (CommandCancelledException cancelled) {
+                throw cancelled;
+            } catch (UnsupportedOperationException cannotHide) {
+                // the reader announced a hidden input it does not give: nothing more can be done for the prompt
+                return read("");
+            } catch (Exception e) {
+                return null;
+            }
         }
-        try {
-            // a selecting reader writes the prompt and escapes it; the others have none to take for a format
-            return asText(this.reader.readPassword(selecting ? prompt : ""));
-        } catch (CommandCancelledException cancelled) {
-            throw cancelled;
-        } catch (UnsupportedOperationException cannotHide) {
-            // the reader has no hidden input: the console or, failing that, a plain read
-        } catch (Exception e) {
-            return null;
-        }
+        // the reader has no hidden input: the console or, failing that, a plain read; the prompt is not written yet
         Console console = System.console();
         if (console != null && console.isTerminal()) {
-            return asText(console.readPassword("%s", selecting ? prompt : ""));
+            return asText(console.readPassword("%s", prompt));
         }
         this.writer.println("  Warning: this input cannot be hidden, what you type is echoed.");
         return read(prompt);
+    }
+
+    /** Whether the reader gives a hidden input of its own, that is whether it overrides the default of the interface. */
+    private static boolean hidesInput(final InputReader reader) {
+        try {
+            return !reader.getClass().getMethod("readPassword", String.class).isDefault();
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
     }
 
     /** The text of the characters, which are then erased; null when nothing could be read. */

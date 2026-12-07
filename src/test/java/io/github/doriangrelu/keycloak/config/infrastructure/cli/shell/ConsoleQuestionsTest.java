@@ -586,4 +586,17 @@ class ConsoleQuestionsTest {
 
         assertThat(reader.selections).isZero();
     }
+
+    @Test
+    void aSecretThatCannotBeHiddenAsksItsPromptOnceAfterTheWarning() {
+        // no hidden input in the reader, and a test has no terminal for the console: the input is read in clear
+        ConsoleQuestions questions = answering("typed");
+
+        assertThat(questions.askSecret("Password of 'admin'")).isEqualTo("typed");
+
+        String shown = this.output.toString();
+        assertThat(shown.split("\\? Password of 'admin': ", -1)).hasSize(2);
+        assertThat(shown.lines().toList()).first().asString().startsWith("  Warning: this input cannot be hidden");
+        assertThat(shown).endsWith("? Password of 'admin': ").doesNotContain("typed");
+    }
 }
