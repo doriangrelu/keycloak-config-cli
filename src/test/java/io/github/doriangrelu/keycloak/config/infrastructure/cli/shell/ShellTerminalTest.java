@@ -58,7 +58,7 @@ class ShellTerminalTest {
 
     @Test
     void theSystemTerminalNeverThrows() {
-        try (ShellTerminal shell = ShellTerminal.system()) {
+        try (ShellTerminal shell = ShellTerminal.system("ffm,jni")) {
             assertThat(shell.terminal()).isNotNull();
         }
     }

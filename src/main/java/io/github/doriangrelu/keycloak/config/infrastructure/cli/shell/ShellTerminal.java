@@ -38,29 +38,31 @@ final class ShellTerminal implements AutoCloseable {
     /** Held so that the level survives garbage collection: {@code java.util.logging} keeps loggers weakly. */
     private static final Logger JLINE_LOGGER = Logger.getLogger("org.jline");
 
-    /**
-     * The providers that call the operating system directly. The {@code exec} provider is left out: it starts a
-     * {@code sh} or {@code stty} process to probe the terminal, which can hang for minutes where no usable shell exists
-     * (Git Bash, a CI without a console); without a native provider the terminal is dumb and the session stays plain.
-     */
-    static final String NATIVE_PROVIDERS = "ffm,jni";
-
     private final Terminal terminal;
 
     private ShellTerminal(Terminal terminal) {
         this.terminal = terminal;
     }
 
-    /** The system terminal; never fails: when JLine cannot open one, the result is a dumb terminal. */
+    /**
+     * The system terminal, found by JLine's default provider order; never fails: when JLine cannot open one, the result
+     * is a dumb terminal. The {@code exec} provider stays in that order on purpose: Git Bash (mintty) is a Cygwin pty
+     * that the native providers do not see as a console, and JLine only reaches it through {@code exec}.
+     */
     static ShellTerminal system() {
+        return system(null);
+    }
+
+    /** As {@link #system()}, with the given JLine providers (comma-separated), or the defaults when null. */
+    static ShellTerminal system(String providers) {
         JLINE_LOGGER.setLevel(Level.OFF);
         try {
-            return new ShellTerminal(TerminalBuilder.builder()
-                    .system(true)
-                    .provider(NATIVE_PROVIDERS)
-                    .dumb(true)
-                    .encoding(StandardCharsets.UTF_8)
-                    .build());
+            TerminalBuilder builder =
+                    TerminalBuilder.builder().system(true).dumb(true).encoding(StandardCharsets.UTF_8);
+            if (providers != null) {
+                builder.provider(providers);
+            }
+            return new ShellTerminal(builder.build());
         } catch (IOException | RuntimeException | LinkageError e) {
             return new ShellTerminal(dumb());
         }
