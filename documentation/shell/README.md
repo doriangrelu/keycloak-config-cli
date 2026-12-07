@@ -360,7 +360,7 @@ In a terminal (Windows Terminal, Git Bash, a Linux or macOS terminal), the shell
 | Ctrl+C | Abandon the command being answered (`Command cancelled.`); at the prompt, clear the line |
 | Ctrl+D | At the prompt, quit the shell; in a question, abandon the command |
 
-The commands typed at the prompt are kept in a history for the session, in memory only: Up and Down at the prompt bring them back, and nothing typed in answer to a question is ever kept. Accented and other non-ASCII characters can be typed and are written as UTF-8.
+The commands typed at the prompt are kept in a history for the session, in memory only: Up and Down at the prompt bring them back, and nothing typed in answer to a question is ever kept. Accented and other non-ASCII characters can be typed and are written in the encoding of the terminal.
 
 Git Bash runs the shell directly, without `winpty`: `java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=<folder>`.
 

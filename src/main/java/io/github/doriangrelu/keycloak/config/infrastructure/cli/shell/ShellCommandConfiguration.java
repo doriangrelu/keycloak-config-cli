@@ -39,10 +39,9 @@ import io.github.doriangrelu.keycloak.config.application.definition.ReorganizeRe
 import io.github.doriangrelu.keycloak.config.application.definition.ResolveVariables;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
-import java.io.OutputStream;
 import java.io.OutputStreamWriter;
+import java.io.PrintStream;
 import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -271,8 +270,11 @@ public class ShellCommandConfiguration {
                 connectionCommands);
     }
 
-    /** The output of the launcher is UTF-8 whatever the default charset of the platform. */
-    static PrintWriter shellOutput(final OutputStream out) {
-        return new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8), true);
+    /**
+     * The output of the launcher, encoded as standard output is ({@code stdout.encoding}): the code page of a console,
+     * whatever the default charset of the platform. A JLine terminal keeps its own encoding.
+     */
+    static PrintWriter shellOutput(final PrintStream out) {
+        return new PrintWriter(new OutputStreamWriter(out, out.charset()), true);
     }
 }

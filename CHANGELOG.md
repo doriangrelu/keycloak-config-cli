@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - Shell: a question writes its prompt once instead of twice, and a secret that cannot be hidden warns once, then asks once.
-- Shell: non-ASCII characters (accents, dashes, check marks) are written as UTF-8 and no longer garbled.
+- Shell: in an interactive terminal session, non-ASCII characters (accents, dashes, check marks) are written in the encoding of the terminal and no longer garbled. The output of `shell.command`, `shell.script` and the start of the shell keeps the encoding of standard output (`stdout.encoding`, the code page of a Windows console).
 
 ## [7.0.0-rc.4] - 2026-12-04
 

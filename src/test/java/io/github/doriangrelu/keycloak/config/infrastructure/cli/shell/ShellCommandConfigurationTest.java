@@ -23,20 +23,35 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.io.PrintWriter;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 class ShellCommandConfigurationTest {
 
-    @Test
-    void theOutputIsUtf8() {
+    /** What the launcher writes, on a standard output that encodes with this charset. */
+    private static byte[] written(final Charset charset, final String text) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        PrintWriter out = ShellCommandConfiguration.shellOutput(bytes);
+        PrintWriter out = ShellCommandConfiguration.shellOutput(new PrintStream(bytes, true, charset));
 
-        out.println("réviseur — ✔");
+        out.println(text);
 
-        assertThat(bytes.toByteArray())
-                .isEqualTo(("réviseur — ✔" + System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
+        return bytes.toByteArray();
+    }
+
+    @Test
+    void theOutputUsesTheEncodingOfTheConsole() {
+        // a Windows console on code page 850, as PowerShell has by default
+        Charset console = Charset.forName("IBM850");
+
+        assertThat(written(console, "réviseur")).isEqualTo(("réviseur" + System.lineSeparator()).getBytes(console));
+    }
+
+    @Test
+    void aUtf8OutputKeepsEveryCharacter() {
+        assertThat(new String(written(StandardCharsets.UTF_8, "réviseur — ✔"), StandardCharsets.UTF_8))
+                .isEqualTo("réviseur — ✔" + System.lineSeparator());
     }
 }
