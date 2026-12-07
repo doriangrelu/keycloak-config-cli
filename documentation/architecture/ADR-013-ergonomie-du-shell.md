@@ -48,7 +48,7 @@ Option écartée : `shell.realm` et `realm open` acceptant un chemin quelconque 
 
 Le shell utilise **JLine** pour le terminal d'une session interactive. Le module `spring-shell-jline` (même JLine 3.30.6, sélecteurs déjà écrits) est préféré s'il cohabite avec le lancement actuel du shell (`ShellLauncher`, `ShellInputProvider`) ; sinon, JLine directement, comme l'essai. Le plan de l'US-011-02 commence par ce choix.
 
-- un choix unique se fait aux flèches ↑↓ et Entrée ; un choix multiple coche avec Espace, et une liste longue se filtre en tapant ; Ctrl+C abandonne la commande (code `130`, le shell continue ; à l'invite, Ctrl+C efface la ligne et Ctrl+D quitte) ;
+- un choix unique se fait aux flèches ↑↓ et Entrée ; un choix multiple coche avec Espace, et une liste longue se filtre en tapant ; Ctrl+C, Ctrl+D ou Échap deux fois abandonnent la commande (`Command cancelled.`) et le shell continue, sans code `130` ni fin du programme ; à l'invite, Ctrl+C efface la ligne et Ctrl+D quitte ; le secret de `shell.target` abandonné au démarrage arrête le lancement avec le code `2`, comme un secret illisible ;
 - la saisie de texte (nom, URL, secret masqué) passe par le lecteur de lignes de JLine (flèches, retour arrière, caractères accentués) ;
 - l'invite des commandes passe par le même terminal.
 
