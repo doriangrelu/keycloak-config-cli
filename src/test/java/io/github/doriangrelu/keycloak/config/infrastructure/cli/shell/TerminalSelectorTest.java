@@ -44,13 +44,17 @@ class TerminalSelectorTest {
 
     // Built directly: TerminalBuilder probes providers by starting processes, which hangs where no usable shell exists
     private TerminalSelector selector(String keys) throws Exception {
+        return new TerminalSelector(terminal(keys));
+    }
+
+    private Terminal terminal(String keys) throws Exception {
         Terminal terminal = new ExternalTerminal(
                 "test",
                 "xterm-256color",
                 new ByteArrayInputStream(keys.getBytes(StandardCharsets.UTF_8)),
                 output,
                 StandardCharsets.UTF_8);
-        return new TerminalSelector(terminal);
+        return terminal;
     }
 
     private String printed() {
@@ -157,5 +161,45 @@ class TerminalSelectorTest {
     void theMultipleHelpLineOfALongListMentionsTheFilter() throws Exception {
         selector("\r").selectMany("Roles", twelve(), Set.of());
         assertThat(printed()).contains("↑↓ move · Space check · Enter confirm · type to filter");
+    }
+
+    @Test
+    void theListFollowsTheRealSizeOfTheTerminal() throws Exception {
+        Terminal terminal = terminal("\033[B\r");
+        terminal.setSize(new org.jline.terminal.Size(60, 20));
+        assertThat(new TerminalSelector(terminal).selectOne("Application type", TYPES, 0))
+                .isEqualTo(1);
+        var moves = java.util.regex.Pattern.compile("\033\\[(\\d+)C").matcher(printed());
+        while (moves.find()) {
+            assertThat(Integer.parseInt(moves.group(1))).isLessThan(60);
+        }
+    }
+
+    // Attributes has no equals: compare what raw mode changes
+    private static String flags(Terminal terminal) {
+        var attributes = terminal.getAttributes();
+        return attributes.getInputFlags() + "|" + attributes.getOutputFlags() + "|" + attributes.getLocalFlags();
+    }
+
+    @Test
+    void theTerminalIsGivenBackAfterAnAnswerAndAfterACancel() throws Exception {
+        Terminal answered = terminal("\r");
+        var before = flags(answered);
+        new TerminalSelector(answered).selectOne("Pick", TYPES, 0);
+        assertThat(flags(answered)).isEqualTo(before);
+
+        Terminal cancelled = terminal("\003");
+        var untouched = flags(cancelled);
+        assertThatThrownBy(() -> new TerminalSelector(cancelled).selectOne("Pick", TYPES, 0))
+                .isInstanceOf(CommandCancelledException.class);
+        assertThat(flags(cancelled)).isEqualTo(untouched);
+    }
+
+    @Test
+    void anEmptyListIsRefused() throws Exception {
+        assertThatThrownBy(() -> selector("\r").selectOne("Pick", List.of(), 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> selector("\r").selectMany("Pick", List.of(), Set.of()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

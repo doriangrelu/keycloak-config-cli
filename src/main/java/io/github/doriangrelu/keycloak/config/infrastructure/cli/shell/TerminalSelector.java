@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 import org.jline.keymap.BindingReader;
 import org.jline.keymap.KeyMap;
 import org.jline.terminal.Attributes;
+import org.jline.terminal.Size;
 import org.jline.terminal.Terminal;
 import org.jline.utils.AttributedString;
 import org.jline.utils.Display;
@@ -61,6 +62,9 @@ final class TerminalSelector {
     }
 
     private Set<Integer> run(String question, List<SelectorOption> options, Set<Integer> initial, boolean many) {
+        if (options.isEmpty()) {
+            throw new IllegalArgumentException("A list to choose from needs at least one option");
+        }
         boolean filterable = options.size() > WINDOW;
         int labelWidth =
                 options.stream().mapToInt(o -> o.label().length()).max().orElse(0);
@@ -74,15 +78,15 @@ final class TerminalSelector {
         int at = many || checked.isEmpty() ? 0 : checked.iterator().next();
         StringBuilder filter = new StringBuilder();
 
-        Attributes saved = terminal.enterRawMode();
-        terminal.puts(Capability.cursor_invisible);
-        Display display = new Display(terminal, false);
-        display.resize(
-                Math.max(terminal.getSize().getRows(), 24),
-                Math.max(terminal.getSize().getColumns(), 80));
-        BindingReader reader = new BindingReader(terminal.reader());
-        KeyMap<String> keys = keys();
+        Attributes saved = terminal.getAttributes();
         try {
+            terminal.enterRawMode();
+            terminal.puts(Capability.cursor_invisible);
+            Display display = new Display(terminal, false);
+            Size size = terminal.getSize();
+            display.resize(size.getRows() > 0 ? size.getRows() : 24, size.getColumns() > 0 ? size.getColumns() : 80);
+            BindingReader reader = new BindingReader(terminal.reader());
+            KeyMap<String> keys = keys();
             while (true) {
                 List<Integer> shown = shown(options, filter.toString());
                 int position = shown.indexOf(at);
