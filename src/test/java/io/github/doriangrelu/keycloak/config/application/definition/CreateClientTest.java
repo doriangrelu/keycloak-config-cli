@@ -225,7 +225,8 @@ class CreateClientTest {
         useCase(definitions).create("demo", ClientAnswers.none(), questions);
 
         assertThat(written(definitions).clientId()).isEqualTo(value("front2"));
-        assertThat(questions.told()).containsExactly("Client 'frontend' already exists");
+        assertThat(questions.told())
+                .containsExactly("Client 'frontend' already exists: use 'client edit frontend' to change it");
     }
 
     @Test
@@ -244,7 +245,7 @@ class CreateClientTest {
 
         assertThatThrownBy(() -> useCase(definitions).create("demo", given, new ScriptedQuestions()))
                 .isInstanceOf(ClientExistsException.class)
-                .hasMessage("Client 'frontend' already exists");
+                .hasMessage("Client 'frontend' already exists: use 'client edit frontend' to change it");
         assertThat(definitions.saved).isEmpty();
     }
 

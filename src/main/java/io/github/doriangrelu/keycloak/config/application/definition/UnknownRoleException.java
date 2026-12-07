@@ -29,6 +29,6 @@ public final class UnknownRoleException extends ApplicationException {
     public UnknownRoleException(final String name, final Optional<String> client) {
         super("Role '" + name + "' does not exist in "
                 + client.map(clientId -> "the realm of client '" + clientId + "'")
-                        .orElse("the realm"));
+                        .orElse("the realm") + ": 'role list' shows the roles of the realm");
     }
 }

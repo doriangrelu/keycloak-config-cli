@@ -257,7 +257,9 @@ class RealmExtractCommandsIT {
             Outcome outcome = script(context, "connect local", "realm extract absent");
 
             assertThat(outcome.exitCode()).isEqualTo(4);
-            assertThat(outcome.output()).contains("Realm 'absent' not found on local");
+            assertThat(outcome.output())
+                    .contains(
+                            "Realm 'absent' not found on local: check the 'realm' key of the files, or run 'realm import' to create it");
             assertThat(this.root.resolve("absent")).doesNotExist();
         });
     }

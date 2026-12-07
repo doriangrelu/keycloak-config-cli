@@ -140,7 +140,7 @@ public final class CreateGroup {
             if (!taken(realm, path)) {
                 return name;
             }
-            questions.tell("Group '" + path + "' already exists");
+            questions.tell(new GroupExistsException(path).getMessage());
         }
     }
 

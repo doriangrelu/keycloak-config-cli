@@ -422,7 +422,8 @@ class TargetExtractIT {
 
             assertThat(extraction)
                     .isInstanceOf(RealmNotFoundOnTargetException.class)
-                    .hasMessage("Realm 'no-such-realm' not found on local");
+                    .hasMessage(
+                            "Realm 'no-such-realm' not found on local: check the 'realm' key of the files, or run 'realm import' to create it");
             assertThat(ExitCodeResolver.resolve(extraction).code()).isEqualTo(4);
             assertThat(secrets).isInstanceOf(RealmNotFoundOnTargetException.class);
         }

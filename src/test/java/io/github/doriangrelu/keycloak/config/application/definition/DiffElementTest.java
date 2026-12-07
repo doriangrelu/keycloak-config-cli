@@ -223,7 +223,8 @@ class DiffElementTest {
         assertThatThrownBy(() -> diffElement().diff("demo", group, this.connection, Map.of(), this.remembered))
                 .isInstanceOf(ApplicationException.class)
                 .isNotInstanceOf(RealmNotFoundOnTargetException.class)
-                .hasMessage("Group '/staff/admins' is not on dev");
+                .hasMessage(
+                        "Group '/staff/admins' is not on dev: it is only in the files; 'realm dry-run' shows what an import would create");
     }
 
     @Test

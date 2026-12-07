@@ -26,6 +26,6 @@ import io.github.doriangrelu.keycloak.config.application.common.ApplicationExcep
 public final class GroupExistsException extends ApplicationException {
 
     public GroupExistsException(final String path) {
-        super("Group '" + path + "' already exists");
+        super("Group '" + path + "' already exists: use 'group edit " + path + "' to change it");
     }
 }

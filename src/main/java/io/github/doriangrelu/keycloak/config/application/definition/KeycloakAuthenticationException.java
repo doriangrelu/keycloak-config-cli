@@ -38,7 +38,8 @@ public final class KeycloakAuthenticationException extends ApplicationException 
     public KeycloakAuthenticationException(final Target target, final int status, final Throwable cause) {
         this(
                 "Keycloak at " + target.url() + " " + whatHappened(status) + " to target '" + target.name() + "' ("
-                        + accountOf(target) + "): HTTP " + status,
+                        + accountOf(target) + "): HTTP " + status + ": check the account and its secret for target '"
+                        + target.name() + "' in kcc-targets.yaml",
                 cause);
     }
 

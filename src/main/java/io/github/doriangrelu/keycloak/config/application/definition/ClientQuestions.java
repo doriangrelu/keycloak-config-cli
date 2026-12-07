@@ -31,17 +31,31 @@ final class ClientQuestions {
 
     static final List<Choice<ApplicationType>> TYPES = List.of(
             new Choice<>(
-                    ApplicationType.SPA, "Front-end application (SPA)", "runs in the browser, cannot keep a secret"),
+                    ApplicationType.SPA,
+                    "Front-end application (SPA, public client)",
+                    "runs in the browser, cannot keep a secret · PKCE, no client secret"),
             new Choice<>(
-                    ApplicationType.WEB_APPLICATION, "Web application with a server", "the secret stays on the server"),
+                    ApplicationType.WEB_APPLICATION,
+                    "Web application with a server (confidential client)",
+                    "logs users in, the secret stays on the server · authorization code flow"),
             new Choice<>(
-                    ApplicationType.SERVICE, "Service to service", "calls other services with its own rights, no user"),
-            new Choice<>(ApplicationType.API, "API", "receives tokens, logs nobody in"));
+                    ApplicationType.SERVICE,
+                    "Service to service (client credentials)",
+                    "calls other services with its own rights, no user · service account with a secret"),
+            new Choice<>(
+                    ApplicationType.API,
+                    "API (resource server)",
+                    "logs nobody in, checks the tokens it receives · secret for introspection"));
 
-    private static final List<Choice<Boolean>> SECRETS = List.of(
+    static final List<Choice<Boolean>> SECRETS = List.of(
             new Choice<>(
-                    true, "A variable (recommended)", "the secret is given at import, the same everywhere you give it"),
-            new Choice<>(false, "None, Keycloak generates it", "read it in the Keycloak console; the import keeps it"));
+                    true,
+                    "A variable (recommended)",
+                    "the secret is given at import, never written in the files · {{name}} in the file"),
+            new Choice<>(
+                    false,
+                    "None, Keycloak generates it",
+                    "read it in the Keycloak console · each environment gets its own"));
 
     private ClientQuestions() {}
 

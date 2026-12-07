@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 public final class RealmNotFoundOnTargetException extends ApplicationException {
 
     public RealmNotFoundOnTargetException(final String realm, final Target target) {
-        super("Realm '" + realm + "' not found on " + target.name());
+        super("Realm '" + realm + "' not found on " + target.name()
+                + ": check the 'realm' key of the files, or run 'realm import' to create it");
     }
 }

@@ -264,7 +264,7 @@ class EditClientTest {
         assertThatThrownBy(
                         () -> useCase(definitions).edit("demo", "nope", ClientAnswers.none(), new ScriptedQuestions()))
                 .isInstanceOf(UnknownClientException.class)
-                .hasMessage("Client 'nope' does not exist");
+                .hasMessage("Client 'nope' does not exist: 'client list' shows the clients of the realm");
     }
 
     @Test

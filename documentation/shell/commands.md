@@ -135,10 +135,10 @@ The application type is the choice that matters: it sets the flows of the client
 
 | Type | What it is |
 |------|------------|
-| `spa` | Front-end application: runs in the browser, cannot keep a secret |
-| `web-application` | Web application with a server: the secret stays on the server |
-| `service` | Service to service: calls other services with its own rights, no user |
-| `api` | API: receives tokens, logs nobody in |
+| `spa` | Front-end application (public client): runs in the browser, cannot keep a secret; PKCE, no client secret |
+| `web-application` | Web application with a server (confidential client): logs users in, the secret stays on the server; authorization code flow |
+| `service` | Service to service (client credentials): calls other services with its own rights, no user; service account with a secret |
+| `api` | API (resource server): logs nobody in, checks the tokens it receives; secret for introspection |
 
 ```text
 > client create
@@ -146,10 +146,10 @@ The application type is the choice that matters: it sets the flows of the client
 ? Name (Enter for none): Shop
 ? Description (Enter for none): -
 ? Application type
-  1. Front-end application (SPA) — runs in the browser, cannot keep a secret
-  2. Web application with a server — the secret stays on the server
-  3. Service to service — calls other services with its own rights, no user
-  4. API — receives tokens, logs nobody in
+  1. Front-end application (SPA, public client) — runs in the browser, cannot keep a secret · PKCE, no client secret
+  2. Web application with a server (confidential client) — logs users in, the secret stays on the server · authorization code flow
+  3. Service to service (client credentials) — calls other services with its own rights, no user · service account with a secret
+  4. API (resource server) — logs nobody in, checks the tokens it receives · secret for introspection
   Number: 1
 ? Application URL: https://shop.example.com
 ? Redirect URIs [https://shop.example.com/*] (Enter keeps them, - for none):
@@ -405,7 +405,7 @@ These exceptions, and the other limits of the connected mode, are gathered in [K
 |---------|-----------|
 | Not connected (`Not connected: use 'connect <target>'`), an invalid folder name, an existing folder, or an unknown format: Keycloak is not called and nothing is written | `2` |
 | Keycloak cannot be reached or does not answer in time: nothing is written | `3` |
-| The target has no such realm (`Realm '<realm>' not found on <target>`), or Keycloak refuses the account of the target: nothing is written | `4` |
+| The target has no such realm (`Realm '<realm>' not found on <target>: check the 'realm' key of the files, or run 'realm import' to create it`), or Keycloak refuses the account of the target: nothing is written | `4` |
 
 ## Importing the opened realm
 
@@ -413,7 +413,7 @@ These commands import the opened realm on the connected target: they need an ope
 
 | Option | Meaning |
 |--------|---------|
-| `--var <name>=<value>` | The value of a variable of the realm; repeat the option for each variable. The value may contain `=`. An option with an empty name or without `=` fails with `Invalid --var: expected name=value` and exit code `2`; the message holds nothing of the option, and a script echoes it as `--var ***` |
+| `--var <name>=<value>` | The value of a variable of the realm; repeat the option for each variable. The value may contain `=`. An option with an empty name or without `=` fails with `Invalid --var: write it as name=value, for example --var shopUrl=https://shop.example.org` and exit code `2`; the message holds nothing of the option, and a script echoes it as `--var ***` |
 
 ### The values of the variables
 
@@ -550,4 +550,4 @@ The placeholders of the files take their value from `--var`, the session, `KCC_V
 |---------|-----------|
 | No opened realm, no connection, an invalid `--var`, an element missing from the files or from the target, or a realm name or an identifier whose placeholder has no value | `2` |
 | Keycloak cannot be reached or does not answer in time | `3` |
-| The target has no such realm (`Realm '<realm>' not found on <target>`), or Keycloak refuses the account of the target | `4` |
+| The target has no such realm (`Realm '<realm>' not found on <target>: check the 'realm' key of the files, or run 'realm import' to create it`), or Keycloak refuses the account of the target | `4` |

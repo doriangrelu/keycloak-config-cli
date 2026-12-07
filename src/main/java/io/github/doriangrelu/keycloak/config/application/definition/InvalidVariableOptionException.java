@@ -29,6 +29,6 @@ import io.github.doriangrelu.keycloak.config.application.common.ApplicationExcep
 public final class InvalidVariableOptionException extends ApplicationException {
 
     public InvalidVariableOptionException() {
-        super("Invalid --var: expected name=value");
+        super("Invalid --var: write it as name=value, for example --var shopUrl=https://shop.example.org");
     }
 }

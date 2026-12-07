@@ -356,7 +356,8 @@ class RealmImportCommandsIT {
 
             assertThat(outcome.exitCode()).isEqualTo(2);
             assertThat(outcome.output())
-                    .contains("Invalid --var: expected name=value")
+                    .contains(
+                            "Invalid --var: write it as name=value, for example --var shopUrl=https://shop.example.org")
                     .doesNotContain(SECRET);
         });
     }
@@ -515,7 +516,8 @@ class RealmImportCommandsIT {
             assertThat(outcome.exitCode()).isEqualTo(2);
             assertThat(outcome.output())
                     .contains("> realm dry-run --var ***")
-                    .contains("Invalid --var: expected name=value")
+                    .contains(
+                            "Invalid --var: write it as name=value, for example --var shopUrl=https://shop.example.org")
                     .contains("Stopped at line 2: realm dry-run --var ***")
                     .doesNotContain(marker);
 

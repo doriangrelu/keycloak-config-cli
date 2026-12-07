@@ -157,7 +157,8 @@ class CreateGroupTest {
         useCase(definitions).create("demo", GroupAnswers.none(), questions);
 
         assertThat(written(definitions).path()).isEqualTo("/ops");
-        assertThat(questions.told()).containsExactly("Group '/team' already exists");
+        assertThat(questions.told())
+                .containsExactly("Group '/team' already exists: use 'group edit /team' to change it");
     }
 
     @Test
@@ -168,7 +169,7 @@ class CreateGroupTest {
 
         assertThatThrownBy(() -> useCase(definitions).create("demo", answers, questions))
                 .isInstanceOf(GroupExistsException.class)
-                .hasMessage("Group '/team' already exists");
+                .hasMessage("Group '/team' already exists: use 'group edit /team' to change it");
     }
 
     @Test
@@ -250,7 +251,7 @@ class CreateGroupTest {
 
         assertThatThrownBy(() -> useCase(definitions).create("demo", answers, questions))
                 .isInstanceOf(UnknownGroupException.class)
-                .hasMessage("Group '/ghost' does not exist");
+                .hasMessage("Group '/ghost' does not exist: 'group list' shows the groups of the realm");
     }
 
     @Test

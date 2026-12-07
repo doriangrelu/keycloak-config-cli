@@ -26,6 +26,6 @@ import io.github.doriangrelu.keycloak.config.application.common.ApplicationExcep
 public final class UnknownClientException extends ApplicationException {
 
     public UnknownClientException(final String clientId) {
-        super("Client '" + clientId + "' does not exist");
+        super("Client '" + clientId + "' does not exist: 'client list' shows the clients of the realm");
     }
 }

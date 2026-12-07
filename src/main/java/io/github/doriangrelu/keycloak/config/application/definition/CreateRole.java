@@ -128,7 +128,7 @@ public final class CreateRole {
             if (!taken(realm, client, name)) {
                 return name;
             }
-            questions.tell("Role '" + name.raw() + "' already exists");
+            questions.tell(new RoleExistsException(name.raw()).getMessage());
         }
     }
 
