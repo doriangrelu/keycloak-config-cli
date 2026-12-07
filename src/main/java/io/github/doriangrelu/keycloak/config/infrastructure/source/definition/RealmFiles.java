@@ -36,7 +36,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * The files of a realm folder and of its sub-folders: the definition files that declare a {@code realm} at their first level. A file that
+ * The files of a realm folder and of its sub-folders: the definition files that declare a {@code realm} at their
+ * first level. A file that
  * does not, such as the targets file of the shell, belongs to no realm and is never read as one (ADR-013).
  */
 final class RealmFiles {
@@ -70,18 +71,18 @@ final class RealmFiles {
     static List<Path> realmFiles(final Path directory) {
         List<Path> found = new ArrayList<>();
         try {
-            Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+            // A realm folder that is a link is read (only linked sub-folders are not walked), so walk its target
+            Path root = directory.toRealPath();
+            Files.walkFileTree(root, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(final Path dir, final BasicFileAttributes attrs) {
-                    return !dir.equals(directory) && isHidden(dir)
-                            ? FileVisitResult.SKIP_SUBTREE
-                            : FileVisitResult.CONTINUE;
+                    return !dir.equals(root) && isHidden(dir) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
                 }
 
                 @Override
                 public FileVisitResult visitFile(final Path file, final BasicFileAttributes attrs) {
                     if (isCandidate(file) && declaresRealm(file)) {
-                        found.add(file);
+                        found.add(directory.resolve(root.relativize(file)));
                     }
                     return FileVisitResult.CONTINUE;
                 }
@@ -94,7 +95,9 @@ final class RealmFiles {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        found.sort(Comparator.comparing(file -> file.toUri().toString()));
+        // The key Spring gives a file found by a pattern (File.toURI, not Path.toUri: it encodes non-ASCII names
+        // differently)
+        found.sort(Comparator.comparing(file -> file.toFile().toURI().toString()));
         return List.copyOf(found);
     }
 

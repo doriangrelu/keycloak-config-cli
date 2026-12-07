@@ -22,11 +22,13 @@ package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
-import io.github.doriangrelu.keycloak.config.application.importation.ImportFile;
 import io.github.doriangrelu.keycloak.config.infrastructure.source.FileLocations;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -199,28 +201,29 @@ class RealmFilesTest {
             write(name, "realm: shop\n");
         }
 
+        // Same order, compared on decoded names relative to the folder: the URI prefix differs between the APIs
+        String prefix = URLDecoder.decode(this.directory.toFile().toURI().toString(), StandardCharsets.UTF_8);
         List<String> expected = new FileLocations(new PathMatchingResourcePatternResolver(), List.of(), false)
                 .read(List.of(this.directory.toUri() + "**/*")).stream()
-                        .map(ImportFile::name)
+                        .map(file -> URLDecoder.decode(file.name(), StandardCharsets.UTF_8))
+                        .map(name -> name.substring(prefix.length()))
                         .toList();
 
         assertThat(RealmFiles.realmFiles(this.directory).stream()
-                        .map(file -> file.toFile().toURI().toString())
+                        .map(file -> RealmFiles.relativeName(this.directory, file))
                         .toList())
                 .isEqualTo(expected);
     }
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void doesNotWalkLinkedFolders() throws IOException {
-        Path other = Files.createDirectories(this.directory.resolveSibling(this.directory.getFileName() + "-other"));
+    void doesNotWalkLinkedFolders(@TempDir final Path outside) throws IOException {
+        Path other = Files.createDirectories(outside.resolve("other"));
         Files.writeString(other.resolve("x.yaml"), "realm: shop\n");
-        Files.writeString(this.directory.resolveSibling(this.directory.getFileName() + "-f.yaml"), "realm: shop\n");
+        Path linkedFile = Files.writeString(outside.resolve("f.yaml"), "realm: shop\n");
         write("00-realm.yaml", "realm: shop\n");
         Files.createSymbolicLink(this.directory.resolve("linked"), other);
-        Files.createSymbolicLink(
-                this.directory.resolve("l.yaml"),
-                this.directory.resolveSibling(this.directory.getFileName() + "-f.yaml"));
+        Files.createSymbolicLink(this.directory.resolve("l.yaml"), linkedFile);
 
         assertThat(RealmFiles.realmFiles(this.directory))
                 .extracting(file -> RealmFiles.relativeName(this.directory, file))
@@ -229,7 +232,25 @@ class RealmFilesTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
+    void readsALinkedRealmFolder(@TempDir final Path outside) throws IOException {
+        Path real = Files.createDirectories(outside.resolve("real"));
+        Files.writeString(real.resolve("00-realm.yaml"), "realm: shop\n");
+        Files.createDirectories(real.resolve("clients"));
+        Files.writeString(real.resolve("clients/a.yaml"), "realm: shop\n");
+        Path link = Files.createSymbolicLink(outside.resolve("link"), real);
+
+        List<Path> files = RealmFiles.realmFiles(link);
+
+        assertThat(files)
+                .extracting(file -> RealmFiles.relativeName(link, file))
+                .containsExactly("00-realm.yaml", "clients/a.yaml");
+        assertThat(files).allMatch(file -> file.startsWith(link) && Files.isRegularFile(file));
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
     void failsOnAnUnreadableSubFolder() throws IOException {
+        assumeFalse("root".equals(System.getProperty("user.name")), "root reads any folder");
         write("00-realm.yaml", "realm: shop\n");
         Path locked = Files.createDirectories(this.directory.resolve("locked"));
         Files.writeString(locked.resolve("a.yaml"), "realm: shop\n");
