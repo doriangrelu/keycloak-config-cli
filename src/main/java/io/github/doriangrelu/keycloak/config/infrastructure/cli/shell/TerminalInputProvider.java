@@ -41,6 +41,8 @@ final class TerminalInputProvider implements InputProvider {
         this.prompt = Objects.requireNonNull(prompt, "prompt");
         this.lineReader = LineReaderBuilder.builder()
                 .terminal(Objects.requireNonNull(terminal, "terminal"))
+                // a command is taken as typed: no backslash removed, no "!" read as a history event
+                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
                 .build();
     }
 

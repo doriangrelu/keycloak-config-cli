@@ -78,6 +78,23 @@ class TerminalInputReaderTest {
     }
 
     @Test
+    void aBackslashIsKeptAsTyped() throws Exception {
+        assertThat(reader("? Folder: ", "C:\\x\r").readInput("? Folder: ")).isEqualTo("C:\\x");
+    }
+
+    @Test
+    void anExclamationMarkIsNotAHistoryEvent() throws Exception {
+        assertThat(reader("? Description: ", "a!b\r").readInput("? Description: "))
+                .isEqualTo("a!b");
+    }
+
+    @Test
+    void aPasswordKeepsItsBackslashesAndExclamationMarks() throws Exception {
+        assertThat(reader("? Password: ", "p!ss\\word\r").readPassword("? Password: "))
+                .containsExactly("p!ss\\word".toCharArray());
+    }
+
+    @Test
     void controlCCancelsTheCommand() throws Exception {
         TerminalInputReader reader = reader("? Client id: ", "\003");
 

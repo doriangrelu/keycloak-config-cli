@@ -72,6 +72,23 @@ class TerminalInputProviderTest {
     }
 
     @Test
+    void aCommandIsReadAsTypedWithItsExclamationMarksAndBackslashes() throws Exception {
+        TerminalInputProvider provider = provider("role create --description \"Admin!\"\rrealm open C:\\work\r");
+
+        assertThat(provider.readInput()).isEqualTo("role create --description \"Admin!\"");
+        assertThat(provider.readInput()).isEqualTo("realm open C:\\work");
+    }
+
+    @Test
+    void anExclamationMarkNeverRecallsAnEarlierCommand() throws Exception {
+        TerminalInputProvider provider = provider("realm list\rrole create !realm\rrole create !zz\r");
+
+        assertThat(provider.readInput()).isEqualTo("realm list");
+        assertThat(provider.readInput()).isEqualTo("role create !realm");
+        assertThat(provider.readInput()).isEqualTo("role create !zz");
+    }
+
+    @Test
     void controlCClearsTheLine() throws Exception {
         assertThat(provider(new KeysAfterPrompt(this.output, "kcc> ", "realm li\003"))
                         .readInput())

@@ -46,6 +46,8 @@ final class TerminalInputReader implements SelectingReader {
         this.lineReader = LineReaderBuilder.builder()
                 .terminal(terminal)
                 .variable(LineReader.DISABLE_HISTORY, true)
+                // an answer is taken as typed: no backslash removed, no "!" read as a history event
+                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
                 .build();
     }
 
