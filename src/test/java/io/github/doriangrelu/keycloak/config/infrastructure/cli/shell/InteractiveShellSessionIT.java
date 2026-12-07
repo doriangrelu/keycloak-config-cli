@@ -34,8 +34,11 @@ import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersCon
 import io.github.doriangrelu.keycloak.config.test.util.StubKeycloak;
 import java.io.Console;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,6 +48,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.jline.terminal.impl.DumbTerminal;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,6 +130,15 @@ class InteractiveShellSessionIT {
                         "shell.root=" + this.root.toString().replace('\\', '/'));
     }
 
+    /** A dumb terminal, as with a redirected input: the session keeps the runner of Spring Shell. */
+    private static ShellTerminal noTerminal() {
+        try {
+            return ShellTerminal.of(new DumbTerminal(InputStream.nullInputStream(), OutputStream.nullOutputStream()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** Launches an interactive session that types these lines, then ends (end of input); the exit code. */
     private int interactive(final ApplicationContext context, final String target, final String... lines) {
         Deque<String> typed = new ArrayDeque<>(List.of(lines));
@@ -144,7 +157,12 @@ class InteractiveShellSessionIT {
                 session,
                 context.getBean(CommandParser.class),
                 context.getBean(CommandRegistry.class),
-                beans.getBeanProvider(ShellRunner.class),
+                new InteractiveRunners(
+                        InteractiveShellSessionIT::noTerminal,
+                        beans.getBeanProvider(ShellRunner.class),
+                        new ShellPrompt(session),
+                        context.getBean(CommandParser.class),
+                        context.getBean(CommandRegistry.class)),
                 new PrintWriter(this.printed, true),
                 context.getBean(ConnectionCommands.class));
         launcher.run(new DefaultApplicationArguments());

@@ -59,7 +59,6 @@ import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ApplicationContext;
-import org.springframework.shell.core.ShellRunner;
 import org.springframework.shell.core.autoconfigure.SpringShellAutoConfiguration;
 import org.springframework.shell.core.command.CommandParser;
 import org.springframework.shell.core.command.CommandRegistry;
@@ -161,7 +160,7 @@ class FirstDeclarationConnectedIT {
                 context.getBean(ShellSession.class),
                 context.getBean(CommandParser.class),
                 context.getBean(CommandRegistry.class),
-                context.getBeanProvider(ShellRunner.class),
+                context.getBean(InteractiveRunners.class),
                 new PrintWriter(output, true),
                 context.getBean(ConnectionCommands.class));
         launcher.run(new DefaultApplicationArguments());

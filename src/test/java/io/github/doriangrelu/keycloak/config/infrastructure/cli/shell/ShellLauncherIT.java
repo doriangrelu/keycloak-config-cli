@@ -141,7 +141,7 @@ class ShellLauncherIT {
                 context.getBean(ShellSession.class),
                 context.getBean(CommandParser.class),
                 context.getBean(CommandRegistry.class),
-                context.getBeanProvider(org.springframework.shell.core.ShellRunner.class),
+                context.getBean(InteractiveRunners.class),
                 new PrintWriter(output, true),
                 context.getBean(ConnectionCommands.class));
         launcher.run(new DefaultApplicationArguments());
@@ -419,7 +419,7 @@ class ShellLauncherIT {
                 context.getBean(ShellSession.class),
                 context.getBean(CommandParser.class),
                 context.getBean(CommandRegistry.class),
-                context.getBeanProvider(org.springframework.shell.core.ShellRunner.class),
+                context.getBean(InteractiveRunners.class),
                 new PrintWriter(output, true),
                 context.getBean(ConnectionCommands.class));
     }

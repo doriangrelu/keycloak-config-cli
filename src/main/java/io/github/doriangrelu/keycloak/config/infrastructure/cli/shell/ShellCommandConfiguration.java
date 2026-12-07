@@ -231,6 +231,20 @@ public class ShellCommandConfiguration {
         return new ShellInputProvider(new ShellPrompt(shellSession));
     }
 
+    /**
+     * The runner of an interactive session: the JLine one when the system terminal is a real one, otherwise the runner
+     * of Spring Shell. Nothing is opened before a session starts.
+     */
+    @Bean
+    InteractiveRunners interactiveRunners(
+            final ObjectProvider<ShellRunner> interactiveShell,
+            final ShellSession shellSession,
+            final CommandParser commandParser,
+            final CommandRegistry commandRegistry) {
+        return new InteractiveRunners(
+                ShellTerminal::system, interactiveShell, new ShellPrompt(shellSession), commandParser, commandRegistry);
+    }
+
     /** Named as the runner of Spring Shell, which is then not registered. */
     @Bean
     public ShellLauncher springShellApplicationRunner(
@@ -240,7 +254,7 @@ public class ShellCommandConfiguration {
             final ShellSession shellSession,
             final CommandParser commandParser,
             final CommandRegistry commandRegistry,
-            final ObjectProvider<ShellRunner> interactiveShell,
+            final InteractiveRunners interactiveRunners,
             final ConnectionCommands connectionCommands) {
         return new ShellLauncher(
                 properties,
@@ -249,7 +263,7 @@ public class ShellCommandConfiguration {
                 shellSession,
                 commandParser,
                 commandRegistry,
-                interactiveShell,
+                interactiveRunners,
                 new PrintWriter(System.out, true),
                 connectionCommands);
     }

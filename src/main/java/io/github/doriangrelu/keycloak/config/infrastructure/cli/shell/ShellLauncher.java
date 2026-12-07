@@ -39,7 +39,6 @@ import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ExitCodeGenerator;
@@ -89,7 +88,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
     private final ShellSession session;
     private final CommandParser parser;
     private final CommandRegistry registry;
-    private final ObjectProvider<ShellRunner> interactiveShell;
+    private final InteractiveRunners interactiveRunners;
     private final PrintWriter output;
     private final ConnectionCommands connections;
     private int exitCode = ExitCode.SUCCESS.code();
@@ -101,7 +100,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
             final ShellSession session,
             final CommandParser parser,
             final CommandRegistry registry,
-            final ObjectProvider<ShellRunner> interactiveShell,
+            final InteractiveRunners interactiveRunners,
             final PrintWriter output,
             final ConnectionCommands connections) {
         this.properties = Objects.requireNonNull(properties, "properties");
@@ -110,7 +109,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
         this.session = Objects.requireNonNull(session, "session");
         this.parser = Objects.requireNonNull(parser, "parser");
         this.registry = Objects.requireNonNull(registry, "registry");
-        this.interactiveShell = Objects.requireNonNull(interactiveShell, "interactiveShell");
+        this.interactiveRunners = Objects.requireNonNull(interactiveRunners, "interactiveRunners");
         this.output = Objects.requireNonNull(output, "output");
         this.connections = Objects.requireNonNull(connections, "connections");
     }
@@ -126,7 +125,8 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
                 return;
             }
             openRealm();
-            ShellRunner interactive = command.isEmpty() && script.isEmpty() ? this.interactiveShell.getObject() : null;
+            // the terminal is opened for an interactive session only, never for a command or a script
+            ShellRunner interactive = command.isEmpty() && script.isEmpty() ? this.interactiveRunners.open() : null;
             connectAtStart(interactive);
             if (command.isPresent()) {
                 this.exitCode = runSafely(command.get());
@@ -138,6 +138,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
         } catch (Exception e) {
             this.exitCode = FailureReporter.report(logger, "shell", e).code();
         } finally {
+            this.interactiveRunners.close();
             this.session.close();
         }
     }
