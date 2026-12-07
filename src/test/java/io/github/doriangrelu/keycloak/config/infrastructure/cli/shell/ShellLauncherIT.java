@@ -198,6 +198,26 @@ class ShellLauncherIT {
     }
 
     @Test
+    void aScriptWritesNoEscapeSequence() {
+        shellContexts().run(context -> {
+            Path file = script(
+                    "realm create --folder demo --realm demo --format yaml",
+                    "client create --id svc --name S --description d --type service --secret none --declare-type",
+                    "client list",
+                    "client edit nope --name N");
+
+            Outcome outcome = launch(context, null, null, file);
+
+            assertThat(outcome.exitCode()).isEqualTo(2);
+            assertThat(outcome.output())
+                    .doesNotContain("\u001b")
+                    .contains("✔ ")
+                    .contains("Client 'nope' does not exist")
+                    .doesNotContain("Unable to run command");
+        });
+    }
+
+    @Test
     void commentsAndBlankLinesAreSkipped() {
         shellContexts().run(context -> {
             Path file = script("# a comment", "", "   ", "  help  ");
