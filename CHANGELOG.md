@@ -6,21 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [7.0.0-rc.5] - 2026-12-08
+
+Fifth release candidate of 7.0.0: the shell gets an interactive terminal (arrow-key lists, Ctrl+C cancels the command), realm sub-folders, and colours, clearer messages and a coloured help.
+
 ### Added
 
 - Shell: in a terminal, a choice is made with the arrow keys (Space checks an option when several are allowed, typing filters a list of more than 8 options, Enter confirms), and Ctrl+C abandons the command being answered (`Command cancelled.`) while Ctrl+D at the prompt quits. Without a terminal (pipe, script) the numbered choices are unchanged. See [Keyboard](documentation/shell/README.md#keyboard).
 - Shell: a realm folder owns its sub-folders, at any depth. The realm files of `clients/`, `roles/` and so on belong to the realm of the folder, named by their path (`clients/20-web.yaml`) and read in the order of the command-line import; hidden files and folders are not read, and a linked sub-folder is not walked (the command-line import with `**` follows it). `realm reorganize` brings the files of the sub-folders to the standard files and removes the sub-folders it empties. See [Two layouts](documentation/shell/README.md#two-layouts).
+- Shell: colours and breathing room in an interactive terminal session: green for success, yellow for warnings and advice, red for errors and required rules, cyan for the opened realm and bold cyan for names, grey for help and defaults, blank lines before each question and around the result of each command. `help` shows its groups and sections in bold and the names of the commands and options in bold cyan; an unknown command is an error (`✖ Command x not found`) followed by that list. Each outcome has a symbol (`✔ ⚠ ✖ ❯` in an interactive session; the launcher output of scripts and `shell.command` that is not UTF-8 gets `OK ! X >`), so the meaning never rests on colour alone. Colours are off with `NO_COLOR` (defined and not empty), in script mode (`shell.command`, `shell.script`), with a redirected output and in a `dumb` terminal: none of those outputs holds an escape sequence. The command-line import and normalization are unchanged. See [Colours](documentation/shell/README.md#colours).
 
 ### Changed
 
 - Shell: a root that holds realm files and realm folders is no longer refused. A realm folder whose files declare different realms is refused instead, with exit code `2`: `The files of the realm folder '<folder>' declare different realms: ...`.
 - Shell: realm files in sub-folders of a realm folder, ignored by the rc.4 shell (an old export in `backup/`, say), are now loaded, dry-run, imported, formatted and reorganized by the shell: move or rename such files out of the realm folder (or start the file name with `.`) to keep them out.
 - Shell: a file of an environment (`20-clients.qua.yaml`) is never the target of a new element, and `realm reorganize` leaves it in place (`Kept for its environment: <file>`). In the shell, a file left out for the environment is shown by its path in the realm folder.
-
-- Shell: colours and breathing room in an interactive terminal session: green for success, yellow for warnings and advice, red for errors and required rules, cyan for the opened realm and bold cyan for names, grey for help and defaults, blank lines before each question and around the result of each command. `help` shows its groups and sections in bold and the names of the commands and options in bold cyan; an unknown command is an error (`✖ Command x not found`) followed by that list. Each outcome has a symbol (`✔ ⚠ ✖ ❯` in an interactive session; the launcher output of scripts and `shell.command` that is not UTF-8 gets `OK ! X >`), so the meaning never rests on colour alone. Colours are off with `NO_COLOR` (defined and not empty), in script mode (`shell.command`, `shell.script`), with a redirected output and in a `dumb` terminal: none of those outputs holds an escape sequence. The command-line import and normalization are unchanged. See [Colours](documentation/shell/README.md#colours).
-
-### Changed
-
 - Shell: a proposal is written `(default: <value>)`; an optional answer has a help line (`Enter keeps the default · - for none`, or `Enter for none`) and is typed on the next line after `❯`. The choices of the client type and of the secret say what they imply, and the messages end with what to do next. The results start with `✔`, and the lines under a written element are `Set by the rules:`, `[advice]`, `[required] … (still to fix)` and `Not checked (placeholders)`. An error shows `✖ <message>` in red in an interactive session; in script mode the message is written as it is, without `Unable to run command`. Scripts that read these texts need the new ones. See [Shell Commands](documentation/shell/commands.md).
 
 ### Fixed
