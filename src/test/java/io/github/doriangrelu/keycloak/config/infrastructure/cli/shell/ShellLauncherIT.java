@@ -105,6 +105,23 @@ class ShellLauncherIT {
     }
 
     @Test
+    void theHelpOfTheShellReplacesTheOneOfSpringShell() {
+        this.contexts.withPropertyValues("run.operation=SHELL").run(context -> {
+            StringWriter output = new StringWriter();
+            ShellLauncher launcher = launcher(context, "help", output);
+
+            launcher.run(new DefaultApplicationArguments());
+
+            CommandRegistry registry = context.getBean(CommandRegistry.class);
+            assertThat(registry.getCommandByName("help")).isInstanceOf(ShellHelp.class);
+            assertThat(registry.getCommands().stream()
+                            .filter(command -> command.getName().equals("help")))
+                    .hasSize(1);
+            assertThat(output.toString()).contains("AVAILABLE COMMANDS");
+        });
+    }
+
+    @Test
     void scriptModeUnknownCommandIsInvalidConfiguration() {
         this.contexts.withPropertyValues("run.operation=SHELL").run(context -> {
             ShellLauncher launcher = launcher(context, "nope", new StringWriter());

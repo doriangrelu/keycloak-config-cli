@@ -176,6 +176,15 @@ class InteractiveRunnersTest {
     }
 
     @Test
+    void anUnknownCommandIsAnErrorFollowedByTheColouredList() {
+        assertThat(TerminalShellRunner.shown("Command nope not found", COLOURED))
+                .isEqualTo(COLOURED.paint(Tone.ERROR, "✖ Command nope not found"));
+        String list = "AVAILABLE COMMANDS" + System.lineSeparator();
+        assertThat(TerminalShellRunner.shown(list, COLOURED)).isEqualTo(HelpColours.commands(list, COLOURED));
+        assertThat(TerminalShellRunner.shown(list, ShellStyle.plain())).isEqualTo(list);
+    }
+
+    @Test
     void aResultIsSurroundedByBlankLines() throws Exception {
         Consumer<CommandContext> hello = context -> context.outputWriter().println("Hello");
         this.registry.registerCommand(Command.builder().name("hello").execute(hello));

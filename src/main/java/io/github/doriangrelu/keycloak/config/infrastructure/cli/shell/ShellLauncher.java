@@ -45,6 +45,7 @@ import org.springframework.boot.ExitCodeGenerator;
 import org.springframework.shell.core.InputReader;
 import org.springframework.shell.core.InteractiveShellRunner;
 import org.springframework.shell.core.ShellRunner;
+import org.springframework.shell.core.command.Command;
 import org.springframework.shell.core.command.CommandContext;
 import org.springframework.shell.core.command.CommandExecutionException;
 import org.springframework.shell.core.command.CommandExecutor;
@@ -52,6 +53,7 @@ import org.springframework.shell.core.command.CommandNotFoundException;
 import org.springframework.shell.core.command.CommandParser;
 import org.springframework.shell.core.command.CommandRegistry;
 import org.springframework.shell.core.command.ExitStatus;
+import org.springframework.shell.core.command.Help;
 import org.springframework.shell.core.command.ParsedInput;
 
 /**
@@ -129,6 +131,7 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
     public void run(final ApplicationArguments arguments) {
         try {
             loadRules();
+            useShellHelp();
             Optional<String> command = this.properties.getCommand();
             Optional<Path> script = this.properties.getScript();
             if (command.isPresent() && script.isPresent()) {
@@ -155,6 +158,18 @@ public class ShellLauncher implements ApplicationRunner, ExitCodeGenerator {
         } finally {
             this.interactiveRunners.close();
             this.session.close();
+        }
+    }
+
+    /**
+     * The {@code help} of Spring Shell is replaced by the one of the shell, which writes the same text in the colours of
+     * the session. Spring Shell registers its own unconditionally; when it is switched off, nothing is added.
+     */
+    private void useShellHelp() {
+        Command help = this.registry.getCommandByName("help");
+        if (help instanceof Help && !(help instanceof ShellHelp)) {
+            this.registry.unregisterCommand(help);
+            this.registry.registerCommand(new ShellHelp(this.session));
         }
     }
 

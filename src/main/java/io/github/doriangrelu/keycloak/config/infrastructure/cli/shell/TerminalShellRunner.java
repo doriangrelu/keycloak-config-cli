@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import java.io.PrintWriter;
 import java.nio.charset.Charset;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import org.jline.terminal.Terminal;
 import org.springframework.shell.core.InputReader;
 import org.springframework.shell.core.InteractiveShellRunner;
@@ -42,6 +43,9 @@ final class TerminalShellRunner extends InteractiveShellRunner {
     private static final String FAILURE = "Unable to run command ";
 
     private static final String CANCELLED = new CommandCancelledException().getMessage();
+
+    /** How the loop of Spring Shell reports an unknown command, before it lists the commands. */
+    private static final Pattern UNKNOWN = Pattern.compile("Command .+ not found");
 
     private final Terminal terminal;
     private final ShellPrompt prompt;
@@ -71,6 +75,12 @@ final class TerminalShellRunner extends InteractiveShellRunner {
      * message, which follows the first {@code ": "} after the name of the command; an abandoned command is not an error.
      */
     static String shown(String message, ShellStyle style) {
+        if (HelpColours.isCommandList(message)) {
+            return HelpColours.commands(message, style);
+        }
+        if (message != null && UNKNOWN.matcher(message).matches()) {
+            return style.paint(Tone.ERROR, style.fail() + " " + message);
+        }
         if (message == null || !message.startsWith(FAILURE)) {
             return message;
         }

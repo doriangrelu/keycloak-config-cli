@@ -380,9 +380,12 @@ In an interactive session on a terminal, the shell colours its output and leaves
 | Error `✖`, deletion `-`, `[required]`, "In Keycloak, not in the files" | Red |
 | The opened realm in the prompt | Cyan |
 | The connected target in the prompt | Magenta |
-| The selected item of a list, the names of clients, roles and groups | Bold cyan |
-| Titles (the question, `Realm 'x': n change(s)`, sections) | Bold |
-| Help, explanations, defaults, file and line, `Not compared` | Grey |
+| The selected item of a list, the names of clients, roles and groups, the commands and options of `help` | Bold cyan |
+| Titles (the question, `Realm 'x': n change(s)`, sections, the groups and sections of `help`) | Bold |
+| Help, explanations, defaults, file and line, `Not compared`, the types and `[Optional]` of `help` | Grey |
+| `[Mandatory]` in the help of a command | Yellow |
+
+`help` lists the commands group by group, each group after a blank line; `help <command>` shows the help of one command. Their text is the one of Spring Shell; `<command> --help` writes the same help without colours.
 
 The symbols are `✔`, `⚠`, `✖` and `❯` in an interactive session (JLine writes Unicode, also to a Windows console). The output of the launcher (scripts, `shell.command`, start-up messages) that is not UTF-8 (a console in a legacy code page) gets `OK`, `!`, `X` and `>` instead, so a message is never written with `?` or damaged characters.
 
