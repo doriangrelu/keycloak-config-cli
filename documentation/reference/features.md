@@ -60,7 +60,7 @@ This document lists all features supported by Keycloak Config CLI with their ver
 | Synchronize client-policies | 5.6.0 | Synchronize the client-policies (clientProfiles and clientPolicies) |
 | Synchronize message bundles | 5.12.0 | Synchronize message bundles defined on the realm configuration |
 | Mustache templating | 7.0.0 | Use `{{variable}}` placeholders in import files with CLI-provided context variables; the only template engine since `$(...)` variable substitution was removed |
-| Delete what the files no longer declare | 7.0.0 | Like `kubectl apply`: for each resource type the files of a realm declare, the resources that no file declares are deleted; types no file declares are not touched. Users are never deleted. See [Managed Resources](../getting-started/how-it-works.md) |
+| Delete what the files no longer declare | 7.0.0 | Like `kubectl apply`: for each resource type the files of a realm declare, the resources that no file declares are deleted; types no file declares are not touched. Users are never deleted. See [How It Works](../getting-started/how-it-works.md) |
 | Protected resources | 7.0.0 | `protectedResources` rules (`EQUALS` or `PATTERN`, optionally restricted to one `type`) keep resources from being deleted. See [Protected Resources](../advanced/protected-resources.md) |
 | Dry run | 7.0.0 | Report the creations, updates and deletions an import would make without applying them (`import.dry-run`). See [Dry Run](../advanced/ci-and-dry-run.md) |
 | Distinct exit codes | 7.0.0 | One exit code per kind of failure. See [Exit Codes](exit-codes.md) |
@@ -99,7 +99,7 @@ To set an initial password that is only respected while the user is created, set
   "users": [
     {
       "username": "user",
-      "email": "user@mail.de",
+      "email": "user@example.org",
       "enabled": true,
       "credentials": [
         {

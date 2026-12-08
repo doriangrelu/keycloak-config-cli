@@ -1,6 +1,6 @@
 # Resource Management Reference
 
-This document provides technical details on how keycloak-config-cli manages resources. For an introduction, see [Managed Resources](../getting-started/how-it-works.md).
+This document provides technical details on how keycloak-config-cli manages resources. For an introduction, see [How It Works](../getting-started/how-it-works.md).
 
 ## Cleanup Rule
 

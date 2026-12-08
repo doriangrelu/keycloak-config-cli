@@ -107,24 +107,18 @@ clients:
 
 ### Cleanup
 
-When at least one import file of the realm has an `authenticationFlows` key, the flows that no file declares are deleted, and so are the authenticator configs that no flow uses. Without the key, flows are not touched. See [Managed Resources](../../getting-started/how-it-works.md).
+When at least one import file of the realm has an `authenticationFlows` key, the flows that no file declares are deleted, and so are the authenticator configs that no flow uses. Without the key, flows are not touched. See [How It Works](../../getting-started/how-it-works.md).
 
 ### Protected flows
 
-The built-in flows are never deleted:
-
-- `browser`
-- `direct grant`
-- `registration`
-- `reset credentials`
-- `clients`
+The built-in flows (`browser`, `direct grant`, `registration`, `reset credentials`, `clients`, `docker auth`, `first broker login`, ...) and the authenticator configs they use are never deleted. See the [full list](../../advanced/protected-resources.md#technical-resources).
 
 ### References
 
 - A flow must be declared (or built in) before something can point to it. The realm bindings (`browserFlow`, `registrationFlow`, `directGrantFlow`, `resetCredentialsFlow`, `clientAuthenticationFlow`), the client `authenticationFlowBindingOverrides` and the identity provider `firstBrokerLoginFlowAlias` and `postBrokerLoginFlowAlias` all use the flow alias.
 - An execution refers to its configuration with `authenticatorConfig: "<alias>"`; the configuration itself is declared in the top-level `authenticatorConfig` list.
 - Only a flow with `topLevel: true` can be bound to a realm or a client.
-- Changing a flow can lock users out: review the plan with a [dry run](../../getting-started/how-it-works.md) first.
+- Changing a flow can lock users out: review the plan with a [dry run](../../advanced/ci-and-dry-run.md) first.
 
 ## See also
 

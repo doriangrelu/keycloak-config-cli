@@ -83,7 +83,7 @@ The `config` keys depend on the `providerId` (`oidc`, `saml`, `github`, `google`
 
 ### Cleanup
 
-When at least one import file of the realm has an `identityProviders` (or `identityProviderMappers`) key, the identity providers (or mappers) that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../../getting-started/how-it-works.md).
+When at least one import file of the realm has an `identityProviders` (or `identityProviderMappers`) key, the identity providers (or mappers) that no file declares are deleted. Without the key, they are not touched. See [How It Works](../../getting-started/how-it-works.md).
 
 ### Secrets
 

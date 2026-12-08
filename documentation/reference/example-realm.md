@@ -2,7 +2,7 @@
 
 This page shows a realm managed as code: one directory, one file per resource type, as the [shell](../advanced/shell-realm-layouts.md) writes it. Every file starts with `realm: example`.
 
-The numeric prefixes only make the directory easy to read. The order does not matter: the import merges the files of a realm into one desired state, then applies the changes in dependency order (a role is created before the group that uses it, a client scope before the client that references it).
+The numeric prefixes set the order: the files of a realm are applied one after the other, in the order of their names, and inside a file the changes follow the order of their dependencies (roles before the groups that give them, client scopes before the clients that use them). A file that cites a role, a group or a client scope must therefore come after the file that defines it, or define it itself; only the cleanup looks at all the files of the realm together.
 
 ```
 config/

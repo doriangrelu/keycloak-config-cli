@@ -55,17 +55,13 @@ When at least one import file of the realm declares realm roles (`roles.realm`) 
 
 ### Protected roles
 
-Some built-in roles are never deleted:
-
-- `offline_access`
-- `uma_authorization`
-- Default client roles
+The roles Keycloak creates are never deleted: `offline_access`, `uma_authorization`, `default-roles-<realm>`, and the client roles of the built-in clients (for example `manage-account` of `account`). See the [full list](../../advanced/protected-resources.md#technical-resources).
 
 Roles matched by a `protectedResources` rule are never deleted either. See [Protected resources](../../advanced/protected-resources.md).
 
 ### References and order
 
-A composite, a group or a user can only reference roles that exist, and a client role needs its client. The engine orders the changes by dependency, so the declaration order in the files does not matter. A reference to a role or a client that no file declares and that Keycloak does not have fails the import.
+A composite, a group or a user can only reference roles that exist, and a client role needs its client. Inside a file the changes follow the order of their dependencies; across files, the files of a realm are applied in the order of their names, so a file that cites a role comes after the file that defines it. A reference to a role or a client that no file declares and that Keycloak does not have fails the import.
 
 ### Default Roles
 

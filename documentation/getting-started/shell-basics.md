@@ -64,7 +64,7 @@ realms/
 
 Every command, its questions and options are in [Shell Commands](../reference/shell-commands.md). `realm open` reports the elements that break a rule, by file and line.
 
-Import the result as any realm, see [Your First Import](first-import.md), with `--import.mustache.enabled=true` when it holds placeholders.
+Import the result as any realm, see [Your First Import](first-import.md). When it holds placeholders, as `{{env}}-shop` above, turn templating on and give each variable a value, or the import fails with exit code `2`: `--import.mustache.enabled=true --import.mustache.variables.env=dev`, or `KCC_VAR_env=dev` in the environment. `variables list` shows the variables to give; see [Templating with Mustache](../advanced/templating.md).
 
 ### Answering a question
 

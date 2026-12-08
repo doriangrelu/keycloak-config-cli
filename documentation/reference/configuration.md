@@ -71,7 +71,7 @@ import:
 
 There is no property to choose what gets deleted. For each realm, a resource type declared by at least one import file (key present, even with an empty list) is cleaned: the resources of that type that no file declares are deleted. Users, technical resources created by Keycloak and resources matched by `protectedResources` rules are never deleted.
 
-The former per-type properties under `import` (`managed.group`, `managed.client`, ...) no longer exist; a configuration that still sets one fails at startup. See [Managed Resources](../getting-started/how-it-works.md), and run a [dry run](../advanced/ci-and-dry-run.md) before applying.
+The former per-type properties under `import` (`managed.group`, `managed.client`, ...) no longer exist; a configuration that still sets one fails at startup. See [How It Works](../getting-started/how-it-works.md), and run a [dry run](../advanced/ci-and-dry-run.md) before applying.
 
 ## Run Properties
 

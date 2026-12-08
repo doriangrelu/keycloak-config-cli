@@ -86,7 +86,7 @@ A command line argument wins over an environment variable. Keep passwords out of
 
 ## Laying out the files
 
-Keep one folder per realm, split by resource type. Every file starts with the same `realm` key, and the files of a realm are merged at import:
+Keep one folder per realm, split by resource type. Every file starts with the same `realm` key:
 
 ```text
 realms/
@@ -97,7 +97,7 @@ realms/
     └── 40-groups.yaml    realm: shop, groups: [...]
 ```
 
-The files of a realm are merged before anything is applied, and the changes are applied in the order of their dependencies (roles before the groups that give them), so the order of the files does not matter; the numbers only keep the folder readable. This is the layout the [shell](shell-basics.md) writes. `import.files.locations` takes a file, an Ant pattern or a URL, several separated by commas:
+The numbers matter: the files of a realm are applied one after the other, in the order of their names, and inside a file the changes follow the order of their dependencies (roles before the groups that give them, client scopes before the clients that use them). A file that cites a role, a group or a client scope must therefore come after the file that defines it, or define it itself; only the cleanup looks at all the files of the realm together. This is the layout the [shell](shell-basics.md) writes. `import.files.locations` takes a file, an Ant pattern or a URL, several separated by commas:
 
 ```bash
 --import.files.locations='./realms/shop/*'

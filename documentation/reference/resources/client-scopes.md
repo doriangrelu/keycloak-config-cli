@@ -57,17 +57,7 @@ When at least one import file of the realm has a `clientScopes` key, the client 
 
 ### Protected scopes
 
-Built-in scopes are never deleted:
-
-- `profile`
-- `email`
-- `address`
-- `phone`
-- `offline_access`
-- `roles`
-- `web-origins`
-- `microprofile-jwt`
-- `acr`
+The client scopes Keycloak creates (`profile`, `email`, `roles`, `web-origins`, `offline_access`, `basic`, ...), and the default and optional client scopes of the realm, are never deleted. See the [full list](../../advanced/protected-resources.md#technical-resources).
 
 ### Protocol
 

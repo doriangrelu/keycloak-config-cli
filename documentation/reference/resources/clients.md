@@ -56,7 +56,7 @@ A bearer-only API is declared with `bearerOnly: true`. A SAML client is declared
 
 When at least one import file of the realm has a `clients` key, the clients that no file declares are deleted. Without the key, they are not touched. Run a [dry run](../../advanced/ci-and-dry-run.md) first: deleting a client ends its sessions. See [How it works](../../getting-started/how-it-works.md).
 
-The clients Keycloak creates are never deleted: `account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`. The `protectedResources` setting adds more, see [Protected resources](../../advanced/protected-resources.md).
+The clients Keycloak creates are never deleted: `account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`, `admin-permissions`, and `<realm>-realm` in the `master` realm (see the [full list](../../advanced/protected-resources.md#technical-resources)). The `protectedResources` setting adds more, see [Protected resources](../../advanced/protected-resources.md).
 
 ### Secrets
 
@@ -107,7 +107,7 @@ See [Features](../features.md#client---authenticationflowbindingoverrides).
 
 ### Fine-grained authorization
 
-A resource server declares `authorizationServicesEnabled: true` and its `authorizationSettings` (resources, scopes, policies, permissions). The tool adds and removes them with the client. For the fine-grained admin permissions on `realm-management`, see [Features](../features.md#fine-grained-admin-permissions-fgap).
+A resource server declares `authorizationServicesEnabled: true` and its `authorizationSettings` (resources, scopes, policies, permissions). The tool creates, updates and deletes them with the client; with `allowRemoteResourceManagement` (the Keycloak default), the resources the files do not declare are kept, except the `Default Resource`, see [How It Works](../../getting-started/how-it-works.md#the-cleanup-rule). For the fine-grained admin permissions on `realm-management`, see [Features](../features.md#fine-grained-admin-permissions-fgap).
 
 ## See also
 

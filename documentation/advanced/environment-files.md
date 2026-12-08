@@ -86,7 +86,7 @@ The confirmation of a [first declaration](../reference/shell-commands.md#the-fir
 
 ## Cleanup
 
-What the files declare is the only truth (see [Managed Resources](../getting-started/how-it-works.md)), and a resource type is cleaned only when at least one file declares it. A type declared **only** in environment files is therefore not cleaned in the other environments: in `prod`, where no file declares `clients`, the clients made by hand are kept.
+What the files declare is the only truth (see [How It Works](../getting-started/how-it-works.md)), and a resource type is cleaned only when at least one file declares it. A type declared **only** in environment files is therefore not cleaned in the other environments: in `prod`, where no file declares `clients`, the clients made by hand are kept.
 
 To have a type cleaned everywhere, declare it in a common file, with an empty list if needed:
 

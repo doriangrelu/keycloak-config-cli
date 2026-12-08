@@ -47,7 +47,7 @@ config/
 --import.files.locations='/config/realm-a/*,/config/realm-b/*'
 ```
 
-The files of a location are read in alphabetical order. The files that target the same realm are merged before anything is applied, and the changes are applied in the order of their dependencies (roles before the groups and users that use them, client scopes before the clients that use them, and so on), so the order of the files does not matter; numeric prefixes only keep a folder readable.
+The files of a location are read in alphabetical order. Then the files of a realm are applied one after the other, in the order of their names, and inside a file the changes follow the order of their dependencies (roles before the groups that give them, client scopes before the clients that use them). A file that cites a role, a group or a client scope must therefore come after the file that defines it, or define it itself; only the cleanup looks at all the files of the realm together. Numeric prefixes (`00-realm`, `20-clients`, `30-roles`, `40-groups`) keep that order.
 
 - A type declared in one file of the realm is cleaned over all the files of the realm: a group declared in another file of the same realm is not deleted.
 - A resource defined twice with different content in the files of a realm is rejected (exit code `2`).

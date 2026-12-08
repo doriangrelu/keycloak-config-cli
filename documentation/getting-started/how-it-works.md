@@ -7,9 +7,9 @@ Like `kubectl apply` with manifests, keycloak-config-cli makes Keycloak match th
 Every run does the same thing; there is no mode or strategy to choose.
 
 1. **Read**: all the import files are read, rendered (when [Mustache templating](../advanced/templating.md) is enabled) and parsed before anything is changed in Keycloak. An invalid file (unreadable, unparsable, undefined template variable, invalid `protectedResources` regular expression) fails the import with exit code `2`, and Keycloak is left unchanged.
-2. **Merge**: the files that target the same realm are merged into one declaration of the realm.
+2. **Group**: the files that target the same realm are grouped; a resource defined twice with different content is rejected.
 3. **Compare**: the declaration is compared with the current content of Keycloak. Nothing is stored between runs (no checksum, no cache, no state in Keycloak): every file is compared with Keycloak on every run.
-4. **Apply**: what the files declare is created or updated, one change at a time, in the order of their dependencies.
+4. **Apply**: what the files declare is created or updated, one change at a time: file after file, in the order of their names, and inside a file in the order of the dependencies.
 5. **Clean**: what the files no longer declare is deleted, by the rule below.
 
 Running the same import twice changes nothing the second time. Because Keycloak is compared on every run, a change made by hand in Keycloak to a declared resource is undone by the next import. A [dry run](first-import.md#3-preview-the-changes) (`--import.dry-run=true`) shows the changes, deletions included, without applying them.
@@ -78,7 +78,7 @@ See [Protected Resources](../advanced/protected-resources.md).
 
 ## Several files for one realm
 
-When several files target the same realm, the declared types and resources are the union of all the files. A resource declared in one file is not deleted because another file of the same realm does not mention it. The files of a location are read in the order of their name, and the changes are applied in the order of their dependencies anyway.
+When several files target the same realm, the declared types and resources are the union of all the files. A resource declared in one file is not deleted because another file of the same realm does not mention it. But the files of a realm are applied one after the other, in the order of their names, and inside a file the changes follow the order of their dependencies (roles before the groups that give them, client scopes before the clients that use them). A file that cites a role, a group or a client scope must therefore come after the file that defines it, or define it itself; only the cleanup looks at all the files of the realm together.
 
 With [environment-specific files](../advanced/environment-files.md), the union is taken over the files of the environment only. A type declared only in `20-clients.qua.yaml` is cleaned in `qua` but not in `prod`; declare it in a common file, with `clients: []` if needed, to have it cleaned everywhere.
 
