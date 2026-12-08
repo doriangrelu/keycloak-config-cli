@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation reorganized in three parts: Get started (installation, first import, how it works, shell basics), Going further (templating, environment files, protected resources, dry run and CI, normalization, the shell's connected mode, realm layouts and rules, migration from 6.x) and Reference. Pages are shorter, and the old page paths (`documentation/concepts/`, `configuration/`, `examples/`, `shell/`, `getting-started/quick-start.md` and `usage-guide.md`) are gone. See [the documentation index](documentation/README.md).
+
 ## [7.0.0-rc.5] - 2026-12-08
 
 Fifth release candidate of 7.0.0: the shell gets an interactive terminal (arrow-key lists, Ctrl+C cancels the command), realm sub-folders, and colours, clearer messages and a coloured help.

@@ -44,7 +44,7 @@ Notes:
 | `src/main/resources/` | `application*.properties`, normalization baselines (`baseline/`), default shell rules (`rules/`) |
 | `src/test/java/...` | Unit tests mirror the main packages; `service/*IT` are the import integration tests (base class `AbstractImportIT`); `architecture/ArchitectureTest` checks the layers |
 | `src/test/resources/import-files/` | Realm files used by the integration tests, one folder per feature |
-| `documentation/` | User documentation (English), index in [`documentation/README.md`](documentation/README.md) |
+| `documentation/` | User documentation (English) in three parts: `getting-started/` (the path of a new user), `advanced/` (topics read when needed), `reference/` (properties, resource types, shell commands, exit codes); index in [`documentation/README.md`](documentation/README.md) |
 | `documentation/architecture/` | ADRs, EPICs and implementation plans (French) |
 | `sample/` | Docker Compose Keycloak and scripted end-to-end scenarios |
 | `archetype/` | Template project for a team managing its realms as code |
@@ -115,7 +115,7 @@ Small documentation fixes and one-line corrections do not need the full chain, b
 | A property, its default or an environment variable | [configuration.md](documentation/reference/configuration.md), and `application.properties` |
 | An exit code or an error | [exit-codes.md](documentation/reference/exit-codes.md), ADR-005 if the rule changes |
 | Support for a Keycloak resource or field | `documentation/reference/resources/<type>.md`, [features.md](documentation/reference/features.md) |
-| What gets deleted or protected | [managed-resources.md](documentation/getting-started/how-it-works.md), [protected-resources.md](documentation/advanced/protected-resources.md) |
-| A shell command, a rule or a file layout | [shell basics](documentation/getting-started/shell-basics.md), [shell commands](documentation/reference/shell-commands.md), the shell pages of [`documentation/advanced/`](documentation/advanced/), and the shell scenarios of `sample/` |
+| What gets deleted or protected | [how-it-works.md](documentation/getting-started/how-it-works.md), [managed-resources.md](documentation/reference/managed-resources.md), [protected-resources.md](documentation/advanced/protected-resources.md) |
+| A shell command, a rule or a file layout | [shell basics](documentation/getting-started/shell-basics.md), [shell commands](documentation/reference/shell-commands.md), and the `shell-*.md` pages of [`documentation/advanced/`](documentation/advanced/), and the shell scenarios of `sample/` |
 | A user-visible behaviour | [CHANGELOG.md](CHANGELOG.md) (`Unreleased`), and [migration-7.md](documentation/advanced/migration-7.md) if it breaks 6.x usage |
 | An architecture decision | A new or amended ADR, `ARCHITECTURE.md`; the EPIC and `TASKS.md` for progress |

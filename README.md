@@ -86,42 +86,27 @@ java -jar ./target/keycloak-config-cli.jar \
   --import.files.locations='./config/*'
 ```
 
-Keep the files small: start from the [examples](documentation/reference/example-realm.md), or [normalize](documentation/advanced/normalization.md) an export to remove identifiers and default values. More examples are in the [test resources](src/test/resources/import-files).
+Keep the files small: start from the [complete example](documentation/reference/example-realm.md), or [normalize](documentation/advanced/normalization.md) an export to remove identifiers and default values. The [first import](documentation/getting-started/first-import.md) walks through these steps.
 
 To try the tool end to end, the [sample](sample/README.md) starts a throwaway Keycloak with Docker Compose and runs scripted scenarios: dry run, import, cleanup, protected resources, exit codes and the shell.
 
 ## Interactive shell
 
-The shell (`--run.operation=SHELL`) is a guided editor for realm files: it asks questions, explains the choices, and writes clients, roles and groups in files you import as they are, with rules that keep the result safe. It works offline, interactively or in a script. See the [shell documentation](documentation/getting-started/shell-basics.md).
+The shell (`--run.operation=SHELL`) is a guided editor for realm files: it asks questions, explains the choices, and writes clients, roles and groups in files you import as they are, with rules that keep the result safe. It works offline, interactively or in a script, and can connect to a development Keycloak. See [The Shell: the Basics](documentation/getting-started/shell-basics.md).
 
 ## Documentation
 
-The full documentation is in [`documentation/`](documentation/README.md).
+The full documentation is in [`documentation/`](documentation/README.md), in three parts:
 
-| Topic | Pages |
-|---|---|
-| Getting started | [Installation](documentation/getting-started/installation.md), [Quick start](documentation/getting-started/first-import.md), [Usage guide](documentation/getting-started/first-import.md), [Configuration properties](documentation/reference/configuration.md), [Migrating to 7.0.0](documentation/advanced/migration-7.md) |
-| Concepts | [Overview](documentation/getting-started/how-it-works.md), [Managed resources](documentation/getting-started/how-it-works.md), [Operations and import process](documentation/reference/import-patterns.md) |
-| Resource types | [Realms](documentation/reference/resources/realms.md), [Clients](documentation/reference/resources/clients.md), [Client scopes](documentation/reference/resources/client-scopes.md), [Roles](documentation/reference/resources/roles.md), [Groups](documentation/reference/resources/groups.md), [Users](documentation/reference/resources/users.md), [Authentication flows](documentation/reference/resources/authentication-flows.md), [Identity providers](documentation/reference/resources/identity-providers.md) |
-| Advanced | [Dry run](documentation/advanced/ci-and-dry-run.md), [Normalization](documentation/advanced/normalization.md), [Protected resources](documentation/advanced/protected-resources.md), [Templating with Mustache](documentation/advanced/templating.md) |
-| Reference | [Supported features](documentation/reference/features.md), [Import file patterns](documentation/reference/import-patterns.md), [Exit codes](documentation/reference/exit-codes.md) |
-| Architecture (French) | [ARCHITECTURE.md](ARCHITECTURE.md) |
+- **Get started**, to read in order: [Installation](documentation/getting-started/installation.md), [Your first import](documentation/getting-started/first-import.md), [How it works](documentation/getting-started/how-it-works.md), [The shell: the basics](documentation/getting-started/shell-basics.md).
+- **Going further**, when you need it: [Templating](documentation/advanced/templating.md), [Environment-specific files](documentation/advanced/environment-files.md), [Protected resources](documentation/advanced/protected-resources.md), [Dry run and CI](documentation/advanced/ci-and-dry-run.md), [Normalization](documentation/advanced/normalization.md), the shell's [connected mode](documentation/advanced/shell-connected-mode.md), [realm layouts](documentation/advanced/shell-realm-layouts.md) and [hardening rules](documentation/advanced/shell-rules.md), [Migrating to 7.0.0](documentation/advanced/migration-7.md).
+- **Reference**: [Configuration properties](documentation/reference/configuration.md), [resource types](documentation/README.md#reference), [Shell commands](documentation/reference/shell-commands.md), [Exit codes](documentation/reference/exit-codes.md), [Troubleshooting](documentation/reference/troubleshooting.md).
+
+Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md) (in French).
 
 ## Configuration
 
-Every option is a Spring Boot property: a command line argument (`--keycloak.url=...`), an environment variable (`KEYCLOAK_URL`: upper case, dots replaced by underscores, hyphens removed) or a configuration file (`--spring.config.location=application.yaml`). The main ones:
-
-| Property | Default | Description |
-|---|---|---|
-| `keycloak.url` | - | Keycloak URL, including the web context |
-| `keycloak.user` / `keycloak.password` | `admin` / - | Account used with the `password` grant |
-| `keycloak.grant-type` | `password` | `password` or `client_credentials` (with `keycloak.client-id` and `keycloak.client-secret`) |
-| `import.files.locations` | - | Files, Ant-style patterns or URLs to import |
-| `import.dry-run` | `false` | Report the changes without applying them (exit code `10` when changes are pending) |
-| `import.mustache.enabled` | `false` | Render the files as Mustache templates, with `import.mustache.variables.*` |
-| `run.operation` | `IMPORT` | `IMPORT`, `NORMALIZE` or `SHELL` |
-
-All the properties, with their environment variables and defaults, logging and secrets read from files, are in [Configuration properties](documentation/reference/configuration.md). Unknown `keycloak.*` and `import.*` properties are rejected at startup, so an option removed in 7.0.0 fails with exit code `2` instead of being silently ignored.
+Every option is a Spring Boot property: a command line argument (`--keycloak.url=...`), an environment variable (`KEYCLOAK_URL`: upper case, dots replaced by underscores, hyphens removed) or a configuration file (`--spring.config.location=application.yaml`). All the properties, with their environment variables and defaults, logging and secrets read from files, are in [Configuration properties](documentation/reference/configuration.md). Unknown `keycloak.*` and `import.*` properties are rejected at startup, so an option removed in 7.0.0 fails with exit code `2` instead of being silently ignored.
 
 ## Compatibility with Keycloak
 

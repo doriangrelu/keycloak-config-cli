@@ -104,4 +104,4 @@ What the tool does is chosen with `run.operation`:
 
 ## Next
 
-[The Shell: the Basics](shell-basics.md), or the topics of [Going further](../README.md) when you need them.
+[The Shell: the Basics](shell-basics.md), or the topics of [Going further](../README.md#going-further) when you need them.
