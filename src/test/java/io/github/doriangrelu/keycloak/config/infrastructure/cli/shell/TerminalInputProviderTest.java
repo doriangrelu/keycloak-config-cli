@@ -55,7 +55,7 @@ class TerminalInputProviderTest {
     @Test
     void theBackspaceOfAWindowsConsoleErasesTheLastCharacter() throws Exception {
         // on a Windows console with TERM=xterm-256color, JLine turns Backspace into U+FFFF (Git Bash)
-        assertThat(provider("realm listx￿\r").readInput()).isEqualTo("realm list");
+        assertThat(provider("realm listx\uFFFF\r").readInput()).isEqualTo("realm list");
     }
 
     @Test

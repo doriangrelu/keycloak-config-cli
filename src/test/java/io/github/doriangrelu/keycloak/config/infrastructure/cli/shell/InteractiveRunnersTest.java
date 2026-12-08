@@ -182,6 +182,9 @@ class InteractiveRunnersTest {
         String list = "AVAILABLE COMMANDS" + System.lineSeparator();
         assertThat(TerminalShellRunner.shown(list, COLOURED)).isEqualTo(HelpColours.commands(list, COLOURED));
         assertThat(TerminalShellRunner.shown(list, ShellStyle.plain())).isEqualTo(list);
+        // without colours (NO_COLOR), the error keeps its symbol, as the other errors of the session
+        assertThat(TerminalShellRunner.shown("Command nope not found", ShellStyle.plain()))
+                .isEqualTo(ShellStyle.plain().fail() + " Command nope not found");
     }
 
     @Test

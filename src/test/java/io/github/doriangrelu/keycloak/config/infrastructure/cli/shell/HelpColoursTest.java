@@ -66,6 +66,15 @@ class HelpColoursTest {
             "",
             "");
 
+    @Test
+    void aDescriptionIsWrittenAsItIsEvenWhenItStartsLikeAnOption() {
+        String help = String.join("\n", "DESCRIPTION", "\t- deletes nothing", "\t[beta] for tests", "");
+
+        assertThat(HelpColours.command(help, COLOURED))
+                .contains("\t- deletes nothing")
+                .contains("\t[beta] for tests");
+    }
+
     private static String painted(final Tone tone, final String text) {
         return COLOURED.paint(tone, text);
     }

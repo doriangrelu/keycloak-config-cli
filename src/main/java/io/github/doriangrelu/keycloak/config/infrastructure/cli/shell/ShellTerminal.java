@@ -47,7 +47,7 @@ final class ShellTerminal implements AutoCloseable {
      * terminals of editors): the key is sent as the {@code kbs} capability of that type, {@code ^?}, which JLine 3.30
      * decodes as U+FFFF instead of DEL. A key map binds only ASCII keys: U+FFFF reaches the insertion of what is typed.
      */
-    static final String WINDOWS_BACKSPACE = "￿";
+    static final String WINDOWS_BACKSPACE = "\uFFFF";
 
     /**
      * The line reader, with {@link #WINDOWS_BACKSPACE} erasing the character before the cursor, as Backspace does,

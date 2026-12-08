@@ -129,7 +129,7 @@ class TerminalSelectorTest {
     void theBackspaceOfAWindowsConsoleErasesTheLastLetterOfTheFilter() throws Exception {
         // on a Windows console with TERM=xterm-256color, JLine turns Backspace into U+FFFF (Git Bash)
         List<SelectorOption> options = twelve();
-        assertThat(selector("auditx￿\r").selectOne("Role", options, 0)).isEqualTo(6);
+        assertThat(selector("auditx\uFFFF\r").selectOne("Role", options, 0)).isEqualTo(6);
     }
 
     @Test

@@ -92,13 +92,15 @@ final class HelpColours {
     }
 
     private static String detail(final String section, final String line, final ShellStyle style) {
-        if (line.startsWith("[Mandatory")) {
+        // only the options and arguments have names and marks: a description is written as it is
+        boolean parameters = section.equals("OPTIONS") || section.startsWith("ARGUMENTS");
+        if (parameters && line.startsWith("[Mandatory")) {
             return style.paint(Tone.WARNING, line);
         }
-        if (line.startsWith("[")) {
+        if (parameters && line.startsWith("[")) {
             return style.paint(Tone.MUTED, line);
         }
-        if (line.startsWith("-")) {
+        if (parameters && line.startsWith("-")) {
             return option(line, style);
         }
         if (section.equals("NAME")) {

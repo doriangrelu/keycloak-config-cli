@@ -66,9 +66,9 @@ class TerminalInputReaderTest {
     @Test
     void theBackspaceOfAWindowsConsoleErasesTheLastCharacter() throws Exception {
         // on a Windows console with TERM=xterm-256color, JLine turns Backspace into U+FFFF (Git Bash)
-        assertThat(reader("? Client id: ", "shop-webx￿\r").readInput("? Client id: "))
+        assertThat(reader("? Client id: ", "shop-webx\uFFFF\r").readInput("? Client id: "))
                 .isEqualTo("shop-web");
-        assertThat(printed()).doesNotContain("￿");
+        assertThat(printed()).doesNotContain("\uFFFF");
     }
 
     @Test
