@@ -70,6 +70,73 @@ The closer the reference, the smaller the result: a reference of another version
 
 ## After normalizing
 
-- Replace the values that depend on the environment, and the secrets, with variables: see [Templating with Mustache](templating.md).
-- Split the file by resource type if it helps: keycloak-config-cli imports several files of the same realm.
-- Try the import on a test instance, or run a [dry run](ci-and-dry-run.md) against the realm the export comes from and review the changes it plans.
+1. Replace the values that depend on the environment, and every secret, with [placeholders](templating.md).
+2. Bring the file to the layout of one folder per realm, one file per resource type, and let the shell split it. `realm format` rewrites the files in the layout of the shell without changing their content; [`realm reorganize`](../reference/shell-commands.md#realm-reorganize) moves the elements to `00-realm`, `20-clients`, `30-roles`, `40-groups` and `50-links`. It keeps no backup: commit first.
+
+   ```bash
+   mkdir -p realms/shop && mv normalized/shop.yaml realms/shop/
+   git add realms/shop && git commit -m "Import the shop realm as it is"
+   java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms --shell.realm=shop \
+     --shell.command="realm format"
+   java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms --shell.realm=shop \
+     --shell.command="realm reorganize --apply"
+   ```
+
+3. Run a [dry run](ci-and-dry-run.md) against the realm the export comes from: it should plan no change, or only changes you understand.
+
+With a development Keycloak at hand, [`realm extract`](shell-connected-mode.md#extracting-a-realm) does all of this in one step: the shell reads the realm through the admin API and writes a folder in the standard layout, with every secret already replaced by a placeholder.
+
+## Technical details
+
+The export and the reference realm are read into the business objects of the import, without their Keycloak ids, and compared resource by resource, by business key: name, client id, group path, alias...
+
+- For the realm settings and the clients, a value of the reference that the export lacks is no difference: an import cannot remove it.
+- The values of the configuration of a component are compared whatever their order: Keycloak does not keep it.
+- Built-in flows are compared like the others, and kept when they changed.
+- Executions with an invalid subflow reference (a sub-flow that is not a form flow, with an authenticator set) are logged as errors.
+
+A warning such as the one below often appears when an export of an older Keycloak is normalized against a newer reference:
+
+```text
+Default realm required action 'webauthn-register-passwordless' was deleted in exported realm 'my-realm'. It may be reintroduced during import!
+```
+
+To look into the realm database for what normalization leaves out or reports (replace the realm names):
+
+```sql
+-- Sub-flows that no flow uses
+SELECT flow.alias
+FROM authentication_flow flow
+JOIN realm r ON flow.realm_id = r.id
+LEFT JOIN authentication_execution execution ON flow.id = execution.auth_flow_id
+WHERE r.name = 'mytest'
+  AND execution.id IS NULL
+  AND NOT flow.top_level;
+
+-- Authenticator configs that no execution uses
+SELECT ac.alias, ac.id
+FROM authenticator_config ac
+LEFT JOIN authentication_execution ae ON ac.id = ae.auth_config
+LEFT JOIN authentication_flow af ON ae.flow_id = af.id
+JOIN realm r ON ac.realm_id = r.id
+WHERE r.name = 'master' AND af.alias IS NULL
+ORDER BY ac.alias;
+
+-- Duplicate authenticator configs
+SELECT alias, count(alias), r.name AS realm_name
+FROM authenticator_config
+JOIN realm r ON realm_id = r.id
+GROUP BY alias, r.name
+HAVING count(alias) > 1;
+
+-- Executions with an invalid sub-flow reference
+SELECT parent.alias, subflow.alias, execution.alias
+FROM authentication_execution execution
+JOIN realm r ON execution.realm_id = r.id
+JOIN authentication_flow parent ON execution.flow_id = parent.id
+JOIN authentication_flow subflow ON execution.auth_flow_id = subflow.id
+WHERE execution.auth_flow_id IS NOT NULL
+  AND execution.authenticator IS NOT NULL
+  AND subflow.provider_id <> 'form-flow'
+  AND r.name = 'REALMNAME';
+```

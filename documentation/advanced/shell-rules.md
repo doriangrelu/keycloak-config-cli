@@ -1,6 +1,6 @@
-# Shell Rules
+# Shell: Rules and Hardening
 
-Rules keep what the shell writes safe, for developers who do not know Keycloak well. A rule can set default values when an element is created, and checks an element before every write. The messages are written for the developer: what is wrong and why. Only the author of the rules sees the keys of Keycloak.
+You need this page to know why the shell sets or refuses a value, or to add the rules of your organisation. Rules keep what the [shell](../getting-started/shell-basics.md) writes safe, for developers who do not know Keycloak well. A rule can set default values when an element is created, and checks an element before every write. The messages are written for the developer: what is wrong and why. Only the author of the rules sees the keys of Keycloak.
 
 The shell ships built-in rules, active for everybody. An organisation adds its own and can switch a rule off with a reason that stays visible.
 

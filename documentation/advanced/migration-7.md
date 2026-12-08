@@ -1,6 +1,6 @@
 # Migrating to 7.0.0
 
-Version 7.0.0 makes the import files the only source of truth, like `kubectl apply` with manifests. It removes the options that made an import depend on something else than the files (managed modes, remote state, checksum cache), the parallel import and the `$(...)` substitution. This page lists what to change and how to upgrade safely.
+You need this page only when you upgrade from 6.x. Version 7.0.0 makes the import files the only source of truth, like `kubectl apply` with manifests. It removes the options that made an import depend on something else than the files (managed modes, remote state, checksum cache), the parallel import and the `$(...)` substitution. This page lists what to change and how to upgrade safely.
 
 ## In Short
 

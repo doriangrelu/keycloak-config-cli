@@ -7,7 +7,7 @@ Welcome to the **Keycloak Config CLI** documentation. This tool enables you to i
 ### Getting Started
 - [Installation](getting-started/installation.md)
 - [Quick Start](getting-started/first-import.md)
-- [Usage Guide](getting-started/usage-guide.md): how to do each task, journey by journey
+- [Usage Guide](getting-started/first-import.md): how to do each task, journey by journey
 - [Configuration Properties](reference/configuration.md)
 - [Migrating to 7.0.0](advanced/migration-7.md)
 
@@ -50,7 +50,7 @@ Welcome to the **Keycloak Config CLI** documentation. This tool enables you to i
 - [Supported Features](reference/features.md)
 - [Import File Patterns](reference/import-patterns.md)
 - [Managed Resources Details](reference/managed-resources.md)
-- [Normalization Technical Details](reference/normalization-details.md)
+- [Normalization Technical Details](advanced/normalization.md)
 - [Red Hat SSO Compatibility](reference/rhsso-compatibility.md)
 - [Skip Server Info](reference/skip-server-info.md)
 - [Exit Codes](reference/exit-codes.md)
