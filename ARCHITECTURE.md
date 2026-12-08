@@ -29,6 +29,7 @@ infrastructure  ──▶  application  ──▶  domain
 | [ADR-011](documentation/architecture/ADR-011-regles-de-durcissement.md) | Règles de durcissement intégrées : bonnes pratiques générales de Keycloak et d'OAuth 2.1, actives pour tous, défauts posés à la création | Accepté |
 | [ADR-012](documentation/architecture/ADR-012-fichiers-par-environnement.md) | Fichiers propres à un environnement : suffixe `.<env>.json`, environnement porté par une variable Mustache désignée, fichiers écartés affichés | Accepté |
 | [ADR-013](documentation/architecture/ADR-013-ergonomie-du-shell.md) | Ergonomie du shell : dossiers de realm reconnus seuls, sélection aux flèches (JLine) avec repli numéroté, couleurs et messages, URL des clients tirées de variables | Accepté |
+| [ADR-014](documentation/architecture/ADR-014-sous-dossiers-de-realm.md) | Sous-dossiers d'un dossier de realm : lus à toute profondeur, fichier désigné par son chemin relatif, un seul realm par dossier (remplace le refus du dossier mixte) | Accepté |
 
 ## Décisions du 17/11/2026
 
@@ -75,6 +76,15 @@ infrastructure  ──▶  application  ──▶  domain
 | Questions du shell | Sélection aux flèches avec JLine dans un terminal interactif, Git Bash compris ; choix numérotés hors terminal | ADR-013 |
 | Couleurs | Dans le shell seulement, à sens fixe, absentes hors terminal ou avec `NO_COLOR` | ADR-013 |
 | URL des clients | URL de l'application choisie parmi les variables du realm ; URL de déconnexion et `adminUrl` dans `client edit` seulement | ADR-013 |
+
+## Décisions du 07/12/2026
+
+| Question | Décision | Où |
+|---|---|---|
+| Sous-dossiers d'un dossier de realm | Lus à toute profondeur par le shell, cachés exclus, liens non suivis ; détection d'un realm inchangée (un fichier au premier niveau) | ADR-014 |
+| Dossier mixte | Refus retiré ; tous les fichiers d'un dossier de realm déclarent la même valeur de `realm` avant rendu, contrôlé à l'ouverture | ADR-014 |
+| Écriture et réorganisation | Nouvel élément dans le premier fichier qui déclare son type, sinon fichier standard à la racine ; `realm reorganize` ramène tout à la racine, sauf les fichiers d'environnement laissés à leur place | ADR-014 |
+| Import en ligne de commande | Inchangé : motif `<dossier>/**/*` documenté, utilisé par l'archétype | ADR-014 |
 
 ## Changements incompatibles de la 7.0.0
 

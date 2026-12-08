@@ -186,7 +186,10 @@ public class RealmCommands {
         ReorganizationPlan plan = this.reorganizeRealm.plan(folder);
         ShellStyle style = this.session.style();
         if (plan.isEmpty()) {
-            return style.paint(Tone.MUTED, "Nothing to move");
+            List<String> lines = new ArrayList<>();
+            lines.add(style.paint(Tone.MUTED, "Nothing to move"));
+            lines.addAll(kept(plan));
+            return String.join(System.lineSeparator(), lines);
         }
         PrintWriter writer = context.outputWriter();
         describe(style, plan).forEach(writer::println);
@@ -206,6 +209,13 @@ public class RealmCommands {
                         .formatted(written.size(), plan.removals().size()));
     }
 
+    /** The files of an environment, which the reorganization leaves where they are. */
+    private static List<String> kept(final ReorganizationPlan plan) {
+        return plan.kept().stream()
+                .map(file -> "Kept for its environment: %s".formatted(file))
+                .toList();
+    }
+
     private static List<String> describe(final ShellStyle style, final ReorganizationPlan plan) {
         List<String> lines = new ArrayList<>();
         lines.add(style.paint(Tone.TITLE, "Moves planned:"));
@@ -219,6 +229,7 @@ public class RealmCommands {
         for (String removal : plan.removals()) {
             lines.add("  %s removed".formatted(removal));
         }
+        lines.addAll(kept(plan));
         lines.add(style.paint(
                 Tone.WARNING,
                 style.warn()

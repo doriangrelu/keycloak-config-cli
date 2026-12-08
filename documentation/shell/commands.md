@@ -109,6 +109,8 @@ Comments around moved elements may be lost. Commit your files first, then run a 
 ✔ Realm 'demo' reorganized: 5 files written, 0 removed
 ```
 
+The files of the sub-folders of the realm folder are moved to the standard files at the root of the realm folder, and a sub-folder left empty is removed. A file of an environment (`clients/09-test.qua.yaml`) is never merged, moved, renamed or deleted: it stays where it is, and the command prints `Kept for its environment: <file>`.
+
 A realm already in the standard layout prints `Nothing to move`.
 
 What the command never does:

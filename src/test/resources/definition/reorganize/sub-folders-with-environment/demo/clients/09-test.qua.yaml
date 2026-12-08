@@ -1,0 +1,3 @@
+realm: "{{env}}-demo"
+clients:
+  - clientId: test-only

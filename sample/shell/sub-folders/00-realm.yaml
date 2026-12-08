@@ -1,0 +1,3 @@
+realm: sub-folders
+enabled: true
+sslRequired: external

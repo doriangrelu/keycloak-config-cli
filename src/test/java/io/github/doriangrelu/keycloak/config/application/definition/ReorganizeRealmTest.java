@@ -104,4 +104,10 @@ class ReorganizeRealmTest {
                 .isTrue();
         assertThat(aPlan().isEmpty()).isFalse();
     }
+
+    @Test
+    void theFilesKeptForTheirEnvironmentLeaveAPlanEmpty() {
+        assertThat(new ReorganizationPlan(List.of(), List.of(), List.of(), List.of("x.qua.yaml")).isEmpty())
+                .isTrue();
+    }
 }

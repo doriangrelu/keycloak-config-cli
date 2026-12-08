@@ -1,0 +1,5 @@
+realm: sub-folders
+roles:
+  realm:
+    - name: sub-user
+      description: User of the sub-folders realm

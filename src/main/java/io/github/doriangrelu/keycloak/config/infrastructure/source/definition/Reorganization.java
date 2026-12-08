@@ -28,13 +28,16 @@ import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPla
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan.Rename;
 import io.github.doriangrelu.keycloak.config.domain.definition.StandardLayout;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -45,6 +48,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The reorganization of the files of a realm folder into the standard layout (ADR-008): the plan is computed from the
@@ -58,6 +62,11 @@ import java.util.Set;
  * <p>File names are compared without regard to case, as Windows and macOS do: {@code 20-Clients.yaml} is the clients
  * file and keeps its name.
  *
+ * <p>A file is named by its path in the realm folder (ADR-014). Only a file of the first level has a standard name: a
+ * file of a sub-folder brings all its keys to the standard files of the root, then is removed, and so are the
+ * sub-folders left empty. A file of an environment ({@code clients/09-test.qua.yaml}) is kept as it is where it is:
+ * merged into a standard file, it would be imported in every environment.
+ *
  * <p>A key written in several files for the same destination is merged: lists are concatenated in the order of the
  * file names, without the items already present (a rerun after an interrupted reorganization adds nothing), objects
  * are merged entry by entry (as {@code roles}); a value that differs on both sides is refused. A merged key is rebuilt
@@ -70,8 +79,10 @@ final class Reorganization {
     private static final String TEMPORARY_SUFFIX = ".tmp";
 
     private final Path directory;
-    /** The files, by name, in the order of their names. */
+    /** The files, by relative name, in the order of the import; the files of an environment are not there. */
     private final Map<String, DocumentTree> trees = new LinkedHashMap<>();
+    /** The files of an environment, left as they are, in the order of the import. */
+    private final List<String> kept = new ArrayList<>();
 
     private final List<Move> moves = new ArrayList<>();
     private final List<Rename> renames = new ArrayList<>();
@@ -86,7 +97,11 @@ final class Reorganization {
     Reorganization(final Path directory) {
         this.directory = directory;
         for (Path file : RealmDefinitionFiles.definitionFiles(directory)) {
-            String name = file.getFileName().toString();
+            String name = RealmFiles.relativeName(directory, file);
+            if (EnvironmentSelection.environmentOf(name).isPresent()) {
+                this.kept.add(name);
+                continue;
+            }
             DocumentTree tree = DocumentTrees.parse(name, RealmDefinitionFiles.readFile(file));
             refuseDuplicateKeys(name, tree);
             this.trees.put(name, tree);
@@ -106,7 +121,7 @@ final class Reorganization {
     }
 
     ReorganizationPlan plan() {
-        return new ReorganizationPlan(this.moves, this.renames, this.removals);
+        return new ReorganizationPlan(this.moves, this.renames, this.removals, this.kept);
     }
 
     /**
@@ -161,7 +176,46 @@ final class Reorganization {
                 delete(file);
             }
         }
+        deleteEmptiedSubFolders();
         return List.copyOf(contents.keySet());
+    }
+
+    /**
+     * Deletes the sub-folders of the files removed that are left empty, the deepest first; never the realm folder. A
+     * sub-folder that still holds anything (notes, a file of an environment, a hidden file) stays.
+     */
+    private void deleteEmptiedSubFolders() {
+        Set<Path> folders = new HashSet<>();
+        for (String name : obsoleteNames()) {
+            Path folder = this.directory.resolve(name).getParent();
+            while (folder != null && !folder.equals(this.directory) && folder.startsWith(this.directory)) {
+                folders.add(folder);
+                folder = folder.getParent();
+            }
+        }
+        List<Path> deepestFirst = folders.stream()
+                .sorted(Comparator.comparingInt(Path::getNameCount).reversed())
+                .toList();
+        for (Path folder : deepestFirst) {
+            // The files are in their final state: a folder that cannot be listed or removed (a folder held open
+            // on Windows, say) is left in place, quietly
+            try {
+                if (isEmptyFolder(folder)) {
+                    Files.delete(folder);
+                }
+            } catch (IOException | RuntimeException e) {
+                // left in place
+            }
+        }
+    }
+
+    private static boolean isEmptyFolder(final Path folder) throws IOException {
+        if (!Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        try (Stream<Path> children = Files.list(folder)) {
+            return children.findAny().isEmpty();
+        }
     }
 
     private List<String> obsoleteNames() {
@@ -197,8 +251,9 @@ final class Reorganization {
         List<String> replaced = new ArrayList<>();
         try {
             for (Map.Entry<String, String> entry : contents.entrySet()) {
-                Path temporary = this.directory.resolve("." + entry.getKey() + TEMPORARY_SUFFIX);
-                temporaries.put(temporary, this.directory.resolve(entry.getKey()));
+                Path target = this.directory.resolve(entry.getKey());
+                Path temporary = target.resolveSibling("." + target.getFileName() + TEMPORARY_SUFFIX);
+                temporaries.put(temporary, target);
                 RealmDefinitionFiles.writeFile(temporary, entry.getValue());
             }
             for (Map.Entry<Path, Path> entry : temporaries.entrySet()) {
@@ -291,7 +346,8 @@ final class Reorganization {
     private void compute() {
         Map<String, String> existing = new HashMap<>();
         this.trees.keySet().forEach(name -> {
-            if (StandardLayout.stems().contains(stemOf(name))) {
+            // Only a file of the first level is a standard file: clients/20-clients.yaml is not the clients file
+            if (isFirstLevel(name) && StandardLayout.stems().contains(stemOf(name))) {
                 existing.putIfAbsent(stemOf(name), name);
             }
         });
@@ -309,13 +365,14 @@ final class Reorganization {
         Map<String, Set<String>> movedOut = new HashMap<>();
         Set<String> receiving = new LinkedHashSet<>();
         this.trees.forEach((name, tree) -> {
-            String home = name.equals(candidate) ? REALM_STEM : stemOf(name);
+            // A file of a sub-folder has no home: all its keys go to the standard files of the root
+            String home = name.equals(candidate) ? REALM_STEM : isFirstLevel(name) ? stemOf(name) : null;
             for (String key : tree.root().keys()) {
                 if (key.equals(REALM_KEY)) {
                     continue;
                 }
                 String stem = StandardLayout.fileStemOf(key);
-                boolean stays = stem.equals(home);
+                boolean stays = home != null && stem.equals(home);
                 // The keys of the file renamed to the realm file meet the ones moved there, under its final name
                 String destination = !stays
                         ? destinations.computeIfAbsent(stem, s -> s + created)
@@ -341,7 +398,8 @@ final class Reorganization {
             boolean onlyRealm = tree.root().keys().stream()
                     .filter(key -> !key.equals(REALM_KEY))
                     .allMatch(out::contains);
-            if (onlyRealm && !name.equals(candidate) && !stemOf(name).equals(REALM_STEM) && !receiving.contains(name)) {
+            boolean realmFileOfTheRoot = isFirstLevel(name) && stemOf(name).equals(REALM_STEM);
+            if (onlyRealm && !name.equals(candidate) && !realmFileOfTheRoot && !receiving.contains(name)) {
                 emptied.add(name);
             }
         });
@@ -433,7 +491,8 @@ final class Reorganization {
 
     private String firstOtherFileWithRealmKeys() {
         return this.trees.entrySet().stream()
-                .filter(entry -> !StandardLayout.stems().contains(stemOf(entry.getKey())))
+                .filter(entry ->
+                        !isFirstLevel(entry.getKey()) || !StandardLayout.stems().contains(stemOf(entry.getKey())))
                 .filter(entry -> !realmKeys(entry.getValue()).isEmpty())
                 .map(Map.Entry::getKey)
                 .findFirst()
@@ -445,6 +504,11 @@ final class Reorganization {
                 .filter(key -> !key.equals(REALM_KEY))
                 .filter(key -> StandardLayout.fileStemOf(key).equals(REALM_STEM))
                 .toList();
+    }
+
+    /** Whether a file is at the first level of the realm folder, not in a sub-folder. */
+    private static boolean isFirstLevel(final String name) {
+        return name.indexOf('/') < 0;
     }
 
     /** The name without its extension, in lower case: {@code 20-Clients.yaml} is the clients file. */

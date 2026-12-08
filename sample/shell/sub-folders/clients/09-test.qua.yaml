@@ -1,0 +1,11 @@
+realm: sub-folders
+clients:
+  - clientId: sub-test
+    name: Sub-folders test
+    enabled: true
+    publicClient: true
+    standardFlowEnabled: true
+    redirectUris:
+      - https://qua.example.org/*
+    webOrigins:
+      - https://qua.example.org

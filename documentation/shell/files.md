@@ -22,11 +22,13 @@ realms/
 | `30-roles` | The realm roles and the roles of the clients |
 | `40-groups` | The groups |
 
+The folder of a realm may hold sub-folders (`clients/`, `roles/`, at any depth): their realm files belong to the realm, and a file is named by its path in the realm folder, with `/` on every system (`clients/20-web.yaml`). The files are read in the order of the command-line import, the order of their path, and applied by dependencies anyway. Hidden files and folders are not read, and a linked sub-folder is not walked by the shell (the command-line import with `**` follows it).
+
 Every file of a realm has the same `realm` key (for example `realm: "{{env}}-shop"`), which merges them at import. The numbers follow the order of the dependencies: at import, each file is applied in the order of its name, so a group that gives a role comes after the file that defines the role.
 
 Only the files that declare a top-level `realm` key belong to the realm, see [Two layouts](README.md#two-layouts): a file without it (`kcc-targets.yaml`, notes) is left alone, never loaded, formatted, reorganized, dry-run or imported.
 
-The shell adapts to the organisation you already have. It reads every YAML and JSON file of the folder that declares the realm and remembers where each element comes from. An existing element is modified in its own file; a new element is added to the first file that already declares its type, or else to the standard file above, which the shell creates. The format of the files (YAML or JSON) is chosen by `realm create`; an existing file keeps its own.
+The shell adapts to the organisation you already have. It reads every YAML and JSON file of the folder that declares the realm and remembers where each element comes from. An existing element is modified in its own file; a new element is added to the first file (in that order) that already declares its type, or else to the standard file above, which the shell creates at the root of the realm folder. A file of an environment (`09-test.qua.yaml`, see [Environment-Specific Files](../advanced/environment-files.md)) is never the target of a new element, whatever it already declares: the element would exist in that environment only. The format of the files (YAML or JSON) is chosen by `realm create`; an existing file keeps its own.
 
 ## The standard layout
 

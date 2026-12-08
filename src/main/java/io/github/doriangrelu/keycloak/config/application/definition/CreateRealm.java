@@ -58,7 +58,6 @@ public final class CreateRealm {
      * Checks that the root can receive a new realm folder: the root of a single realm cannot.
      *
      * @throws SingleRealmFolderException when the root is the folder of a single realm
-     * @throws MixedRealmLayoutException when the root holds both realm files and realm folders
      */
     public void checkRoot() {
         this.definitions.singleRealmFolder().ifPresent(name -> {

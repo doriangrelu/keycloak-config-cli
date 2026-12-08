@@ -234,6 +234,21 @@ class RealmReorganizeIT {
     }
 
     @Test
+    void showsTheKeptEnvironmentFiles() throws IOException {
+        copy("sub-folders-with-environment");
+        contexts().run(context -> {
+            script(context, "realm format");
+            Outcome outcome = script(context, "realm reorganize");
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(outcome.output())
+                    .contains("  clients (1)  clients/04-a.yaml -> 20-clients.yaml")
+                    .contains("Kept for its environment: clients/09-test.qua.yaml")
+                    .contains("Kept for its environment: 20-clients.qua.yaml");
+        });
+    }
+
+    @Test
     void anUnformattedRealmIsRefused() throws IOException {
         copy("monolithic-yaml");
         Files.writeString(this.root.resolve("demo/demo.yaml"), "realm:   demo\n\n\nenabled: true\n");

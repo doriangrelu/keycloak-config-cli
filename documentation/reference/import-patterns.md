@@ -21,6 +21,7 @@ Pattern matching rules:
 | `path/*.json` | All `.json` files in `path/` directory |
 | `path/realm_?.json` | Files matching `realm_X.json` (single char) |
 | `path/**/a*.json` | Recursively find files starting with `a` |
+| `realm-config/**/*.yaml` | The folder of a realm and all its sub-folders. The command-line import reads every file matched, while the shell keeps only the files that declare `realm` (the targets file `kcc-targets.yaml` is not a realm file): name the extension, as the archetype does |
 | `path/{filename:[abc]+}.json` | Files matching regex pattern |
 | `https://example.com/realm.json` | Load from URL |
 | `https://user:password@example.com/realm.json` | URL with basic auth |
