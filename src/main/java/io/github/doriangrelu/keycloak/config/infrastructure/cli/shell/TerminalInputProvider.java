@@ -49,11 +49,11 @@ final class TerminalInputProvider implements InputProvider {
     TerminalInputProvider(Terminal terminal, ShellPrompt prompt, TerminalOutput output) {
         this.prompt = Objects.requireNonNull(prompt, "prompt");
         this.output = Objects.requireNonNull(output, "output");
-        this.lineReader = LineReaderBuilder.builder()
+        this.lineReader = ShellTerminal.erasingWithWindowsBackspace(LineReaderBuilder.builder()
                 .terminal(Objects.requireNonNull(terminal, "terminal"))
                 // a command is taken as typed: no backslash removed, no "!" read as a history event
                 .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
-                .build();
+                .build());
     }
 
     /** The command typed; empty when the line was cleared (the session ignores it); null at the end of input. */

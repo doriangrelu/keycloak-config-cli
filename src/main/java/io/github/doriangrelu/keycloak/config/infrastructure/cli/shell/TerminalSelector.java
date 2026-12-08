@@ -114,6 +114,10 @@ final class TerminalSelector {
                 display.update(
                         view(question, options, shown, position, checked, many, filterable, filter, labelWidth), -1);
                 String operation = reader.readBinding(keys);
+                if ("char".equals(operation) && ShellTerminal.WINDOWS_BACKSPACE.equals(reader.getLastBinding())) {
+                    // a key map binds only ASCII keys: the Backspace of a Windows console comes as a character
+                    operation = "backspace";
+                }
                 if (operation == null || operation.equals("cancel")) {
                     throw new CommandCancelledException();
                 }
