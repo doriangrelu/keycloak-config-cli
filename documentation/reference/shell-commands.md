@@ -34,7 +34,7 @@ The rules refuse this change:
 
 ### `realm list`
 
-Lists the realm folders of the root: the folders that hold a file declaring a `realm` key, see [Two layouts](../getting-started/shell-basics.md#two-layouts). When the root is itself the folder of a single realm, it lists the name of that folder alone.
+Lists the realm folders of the root: the folders that hold a file declaring a `realm` key, see [Two layouts](../advanced/shell-realm-layouts.md#two-layouts). When the root is itself the folder of a single realm, it lists the name of that folder alone.
 
 ### `realm create`
 
@@ -176,7 +176,7 @@ The application type is the choice that matters: it sets the flows of the client
 
 A front-end application has no secret: `--secret` with a `spa` is refused (`A front-end application cannot keep a secret`). For the other types the secret is asked: a variable (recommended, the value is given at import) or none, in which case Keycloak generates it. A secret is always a variable without a default value: a value written in the file is refused. In a script, a client that is not a `spa` needs `--secret`.
 
-The first client of a realm asks for a confirmation (`--declare-type` in a script): see [Files](../advanced/shell-realm-layouts.md#the-first-declaration-of-a-type).
+The first client of a realm asks for a confirmation (`--declare-type` in a script): see [Files](../getting-started/shell-basics.md#the-first-declaration-of-a-type).
 
 ### `client edit <clientId>`
 
@@ -314,7 +314,7 @@ The last four rules are built into the tool and written in Java: they keep ident
 
 ## Connecting to Keycloak
 
-These commands link the shell to a Keycloak server declared in `kcc-targets.yaml`. They need no opened realm. See [Connecting to Keycloak](../getting-started/shell-basics.md#connecting-to-keycloak) for the file and the environment variables.
+These commands link the shell to a Keycloak server declared in `kcc-targets.yaml`. They need no opened realm. See [Connecting to Keycloak](../advanced/shell-connected-mode.md#targets) for the file and the environment variables.
 
 ### `connect <target>`
 
@@ -417,7 +417,7 @@ Right after the extraction, on the same target, `realm dry-run` with the listed 
 - The secrets Keycloak hides are not compared: see [Secrets Keycloak hides](../advanced/ci-and-dry-run.md#secrets-keycloak-hides).
 - A client with Authorization Services was once listed as an update, `~ Client authorization '<clientId>'`, without a cause found; usually it is not (see the limits of the [dry run](../advanced/ci-and-dry-run.md#limits)).
 
-These exceptions, and the other limits of the connected mode, are gathered in [Known limits](../getting-started/shell-basics.md#known-limits).
+These exceptions, and the other limits of the connected mode, are gathered in [Known limits](../advanced/shell-connected-mode.md#known-limits).
 
 | Failure | Exit code |
 |---------|-----------|
@@ -468,7 +468,7 @@ In script mode the command ends with exit code `10` when changes are pending, `0
 
 ### The first declaration on a connected target
 
-When `client create`, `role create` or `group create` is about to write the first client, realm role, role of a client or group of the realm (see [Files](../advanced/shell-realm-layouts.md#the-first-declaration-of-a-type)), a connected shell runs a dry run of the files with the new element on the target, writing nothing, and its confirmation lists what the next import would delete there:
+When `client create`, `role create` or `group create` is about to write the first client, realm role, role of a client or group of the realm (see [Files](../getting-started/shell-basics.md#the-first-declaration-of-a-type)), a connected shell runs a dry run of the files with the new element on the target, writing nothing, and its confirmation lists what the next import would delete there:
 
 ```text
 kcc:shop@dev> group create --name team --realm-roles none --client-roles none

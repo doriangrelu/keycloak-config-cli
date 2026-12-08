@@ -7,7 +7,7 @@ Connecter le shell à un Keycloak local, de développement ou de qualification (
 
 ## Exemple de session
 
-Session réelle, relevée sur le Keycloak du sample (realm du scénario 14, modifié dans la console comme le scénario 15 modifie le sien ; cible `sample`, mot de passe dans `KCC_SAMPLE_PASSWORD`) : un realm `handmade` fait à la main est extrait, vérifié par un dry-run sans changement, modifié ensuite dans la console (front-channel logout activé, une URI de redirection ajoutée), puis ramené aux fichiers par l'import. La clé que les fichiers n'écrivent pas (`frontchannelLogout`) reste telle que la console l'a posée : l'import garde ce que les fichiers ne déclarent pas. Parcours détaillé dans la [documentation du shell](../../getting-started/shell-basics.md#the-connected-mode-end-to-end).
+Session réelle, relevée sur le Keycloak du sample (realm du scénario 14, modifié dans la console comme le scénario 15 modifie le sien ; cible `sample`, mot de passe dans `KCC_SAMPLE_PASSWORD`) : un realm `handmade` fait à la main est extrait, vérifié par un dry-run sans changement, modifié ensuite dans la console (front-channel logout activé, une URI de redirection ajoutée), puis ramené aux fichiers par l'import. La clé que les fichiers n'écrivent pas (`frontchannelLogout`) reste telle que la console l'a posée : l'import garde ce que les fichiers ne déclarent pas. Parcours détaillé dans la [documentation du shell](../../advanced/shell-connected-mode.md#the-connected-mode-end-to-end).
 
 ```text
 kcc> connect sample

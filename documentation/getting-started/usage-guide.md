@@ -311,7 +311,7 @@ group create --name=customers --realm-roles=customer --declare-type
 java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms --shell.script=create-shop.kcc
 ```
 
-`--declare-type` confirms writing the first element of a type: from then on the import manages, and cleans, that type in Keycloak, so a script that omits it fails with exit code `2` (see [The first declaration of a type](../advanced/shell-realm-layouts.md#the-first-declaration-of-a-type)). The first command that fails stops the script with its exit code; `shell.command` and `shell.script` cannot be used together. Import the result as in [journey 2](#2-apply-a-realm-from-files), with `--import.mustache.enabled=true` when it holds placeholders.
+`--declare-type` confirms writing the first element of a type: from then on the import manages, and cleans, that type in Keycloak, so a script that omits it fails with exit code `2` (see [The first declaration of a type](shell-basics.md#the-first-declaration-of-a-type)). The first command that fails stops the script with its exit code; `shell.command` and `shell.script` cannot be used together. Import the result as in [journey 2](#2-apply-a-realm-from-files), with `--import.mustache.enabled=true` when it holds placeholders.
 
 Reference: [Interactive Shell](shell-basics.md), [Commands](../reference/shell-commands.md), [Files](../advanced/shell-realm-layouts.md), [Rules](../advanced/shell-rules.md).
 
@@ -388,9 +388,9 @@ Not compared:
 
 Copy the key into `20-clients.yaml`. `role diff`, `group diff` and `realm diff` do the same; the `diff` commands write nothing.
 
-**Know the limits**: secrets Keycloak hides (SMTP password, identity provider secrets, LDAP bind credential) are not compared, some realms show one change on the first dry run after an extraction, service accounts are not extracted. See [Known limits](shell-basics.md#known-limits).
+**Know the limits**: secrets Keycloak hides (SMTP password, identity provider secrets, LDAP bind credential) are not compared, some realms show one change on the first dry run after an extraction, service accounts are not extracted. See [Known limits](../advanced/shell-connected-mode.md#known-limits).
 
-Reference: [Connecting to Keycloak](shell-basics.md#connecting-to-keycloak), [The connected mode end to end](shell-basics.md#the-connected-mode-end-to-end), [Commands](../reference/shell-commands.md#connecting-to-keycloak).
+Reference: [Connecting to Keycloak](../advanced/shell-connected-mode.md#targets), [The connected mode end to end](../advanced/shell-connected-mode.md#the-connected-mode-end-to-end), [Commands](../reference/shell-commands.md#connecting-to-keycloak).
 
 ## 8. The day-to-day workflow
 

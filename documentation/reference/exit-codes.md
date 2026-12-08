@@ -13,6 +13,20 @@ keycloak-config-cli returns a distinct exit code for each kind of failure, so th
 
 Exit codes are part of the public interface of the tool: they only change with a major version.
 
+## In the shell
+
+The [shell](../getting-started/shell-basics.md) uses the same codes, with these meanings:
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success, including a command that only gave advice |
+| `2` | Invalid use or configuration: unknown command, option, realm, client, role, group or target; a missing answer, secret or variable value in script mode; no opened realm for an import or a `diff`, or no connection for an import, an extraction or a `diff`; an invalid or existing folder for `realm extract`; an element a `diff` finds only in the files or only on the target; an invalid import file; a change refused by the [rules](../advanced/shell-rules.md); a read-only realm; an invalid rules file or `kcc-targets.yaml`; `shell.command` with `shell.script` |
+| `3` | Keycloak cannot be reached or did not answer in time (`connect`, `shell.target`, `realm dry-run`, `realm import`, `realm extract`, the `diff` commands) |
+| `4` | Keycloak refused the login of the target (`connect`, `shell.target`, and any command that calls the target) or an operation of an import (`realm dry-run`, `realm import`); the target has no such realm (`realm extract`, the `diff` commands) |
+| `10` | `realm dry-run` found pending changes; in a `shell.script`, the script goes on and ends with `10` when no command failed |
+
+The other codes above apply to the cause of an unexpected failure. An invalid rules file stops the shell before the first command, whatever the command.
+
 ## Example
 
 ```bash
