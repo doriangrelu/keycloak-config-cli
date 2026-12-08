@@ -54,8 +54,8 @@ The shell rewrites a file entirely when it changes an element. The first rewrite
 
 ```text
 > realm format
-Formatted: 20-clients.yaml
-Formatted: 30-roles.yaml
+✔ Formatted: 20-clients.yaml
+✔ Formatted: 30-roles.yaml
 ```
 
 Before the first change of a file that is not formatted, the shell stops with `Run 'realm format' first: <file>` (exit code `2` in a script).

@@ -34,27 +34,40 @@ final class SaveResultLines {
     private SaveResultLines() {}
 
     /**
+     * @param style how the shell presents its output
      * @param folder the folder of the realm
-     * @param what the kind of element written, such as {@code Client 'shop'}
+     * @param kind the kind of element written, such as {@code Client}
+     * @param name the name of the element written
      * @param result what the save returned
      */
-    static List<String> of(final String folder, final String what, final SaveResult result) {
+    static List<String> of(
+            final ShellStyle style,
+            final String folder,
+            final String kind,
+            final String name,
+            final SaveResult result) {
         List<String> lines = new ArrayList<>();
-        lines.add("%s written to %s/%s".formatted(what, folder, result.file()));
+        lines.add(style.paint(Tone.SUCCESS, style.ok() + " " + kind + " '")
+                + style.paint(Tone.NAME, name)
+                + style.paint(Tone.SUCCESS, "' written to %s/%s".formatted(folder, result.file())));
         result.defaults()
                 .values()
-                .forEach((key, value) -> lines.add("  set by the rules: %s = %s".formatted(key, text(value))));
+                .forEach((key, value) ->
+                        lines.add(style.paint(Tone.MUTED, "  Set by the rules: %s = %s".formatted(key, text(value)))));
         for (Finding finding : result.verdict().advice()) {
-            lines.add("  advice %s: %s".formatted(finding.ruleId(), finding.message()));
+            lines.add(style.paint(Tone.WARNING, "  [advice] %s: %s".formatted(finding.ruleId(), finding.message())));
         }
         for (Finding finding : result.verdict().reminders()) {
-            lines.add("  still to fix %s: %s".formatted(finding.ruleId(), finding.message()));
+            lines.add(style.paint(
+                    Tone.ERROR, "  [required] %s: %s (still to fix)".formatted(finding.ruleId(), finding.message())));
         }
         if (!result.verdict().unverifiable().isEmpty()) {
-            lines.add("  not checked (placeholders): "
-                    + result.verdict().unverifiable().stream()
-                            .map(Finding::ruleId)
-                            .collect(Collectors.joining(", ")));
+            lines.add(style.paint(
+                    Tone.MUTED,
+                    "  Not checked (placeholders): "
+                            + result.verdict().unverifiable().stream()
+                                    .map(Finding::ruleId)
+                                    .collect(Collectors.joining(", "))));
         }
         return lines;
     }

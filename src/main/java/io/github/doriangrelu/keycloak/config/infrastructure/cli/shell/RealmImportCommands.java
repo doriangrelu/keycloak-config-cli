@@ -74,18 +74,20 @@ public class RealmImportCommands {
         String folder = this.session.requireOpenedRealm();
         Connection connection = this.session.requireConnection();
         PrintWriter writer = context.outputWriter();
-        writer.println("Dry run of '%s' on %s".formatted(folder, where(connection.target())));
+        ShellStyle style = this.session.style();
+        writer.println(
+                ReportColours.header("Dry run of '%s' on %s".formatted(folder, where(connection.target())), style));
         writer.flush();
         PreparedImport prepared =
                 importer(context.inputReader(), writer).dryRun(folder, connection, given, this.session.variables());
-        prepared.skipped().forEach(writer::println);
+        prepared.skipped().forEach(skipped -> writer.println(ReportColours.skipped(skipped, style)));
         writer.flush();
         ImportReport plan = prepared.report();
         DryRunReport report = DryRunReport.of(plan);
         if (report.pendingChanges() > 0) {
             this.session.notePendingChanges();
         }
-        return report.toText().stripTrailing();
+        return ReportColours.dryRun(report.toText().stripTrailing(), style);
     }
 
     @Command(
@@ -111,28 +113,29 @@ public class RealmImportCommands {
         Connection connection = this.session.requireConnection();
         Target target = connection.target();
         PrintWriter writer = context.outputWriter();
-        writer.println("Import of '%s' on %s".formatted(folder, where(target)));
+        ShellStyle style = this.session.style();
+        writer.println(ReportColours.header("Import of '%s' on %s".formatted(folder, where(target)), style));
         writer.flush();
         ImportOpenedRealm importer = importer(context.inputReader(), writer);
         PreparedImport prepared = importer.prepare(folder, connection, given, this.session.variables());
-        prepared.skipped().forEach(writer::println);
+        prepared.skipped().forEach(skipped -> writer.println(ReportColours.skipped(skipped, style)));
         writer.flush();
         ImportReport plan = prepared.report();
         DryRunReport planned = DryRunReport.of(plan);
         String changes = planned.changesText().stripTrailing();
         if (!changes.isEmpty()) {
-            writer.println(changes);
+            writer.println(ReportColours.dryRun(changes, style));
             writer.flush();
         }
         int pending = planned.pendingChanges();
         if (pending == 0) {
-            return "Nothing to import";
+            return ReportColours.nothingToImport(style);
         }
         if (!apply) {
             // a selecting reader never returns null on end of input, it throws: nothing to watch
             InputReader input = context.inputReader();
             WatchedReader watched = input instanceof SelectingReader ? null : new WatchedReader(input);
-            boolean confirmed = new ConsoleQuestions(watched == null ? input : watched, writer)
+            boolean confirmed = new ConsoleQuestions(watched == null ? input : watched, writer, style)
                     .confirm("Apply these %d change(s) to %s?".formatted(pending, target.name()), false);
             if (!confirmed) {
                 return watched != null && watched.unanswered
@@ -150,15 +153,18 @@ public class RealmImportCommands {
             this.session.forgetBuiltIns();
         }
         Map<String, ?> realms = applied.plans().isEmpty() ? plan.plans() : applied.plans();
-        return "Realm '%s' imported on %s: %d change(s) applied"
-                .formatted(
-                        String.join(", ", realms.keySet()),
-                        target.name(),
-                        DryRunReport.of(applied.plans()).pendingChanges());
+        return style.paint(Tone.SUCCESS, style.ok() + " Realm '")
+                + style.paint(Tone.NAME, String.join(", ", realms.keySet()))
+                + style.paint(
+                        Tone.SUCCESS,
+                        "' imported on %s: %d change(s) applied"
+                                .formatted(
+                                        target.name(),
+                                        DryRunReport.of(applied.plans()).pendingChanges()));
     }
 
     private ImportOpenedRealm importer(final InputReader reader, final PrintWriter writer) {
-        return this.importOpenedRealm.apply(new ConsoleQuestions(reader, writer));
+        return this.importOpenedRealm.apply(new ConsoleQuestions(reader, writer, this.session.style()));
     }
 
     /** Every {@code --var} of the command: Spring Shell gives only the first one to the parameter. */

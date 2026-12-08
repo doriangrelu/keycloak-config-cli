@@ -26,6 +26,6 @@ import io.github.doriangrelu.keycloak.config.application.common.ApplicationExcep
 public final class ClientExistsException extends ApplicationException {
 
     public ClientExistsException(final String clientId) {
-        super("Client '" + clientId + "' already exists");
+        super("Client '" + clientId + "' already exists: use 'client edit " + clientId + "' to change it");
     }
 }

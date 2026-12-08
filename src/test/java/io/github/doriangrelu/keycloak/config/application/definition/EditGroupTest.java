@@ -210,7 +210,7 @@ class EditGroupTest {
 
         assertThatThrownBy(() -> useCase(definitions).edit("demo", "/ghost", GroupAnswers.none(), questions))
                 .isInstanceOf(UnknownGroupException.class)
-                .hasMessage("Group '/ghost' does not exist");
+                .hasMessage("Group '/ghost' does not exist: 'group list' shows the groups of the realm");
         assertThat(definitions.saved).isEmpty();
     }
 

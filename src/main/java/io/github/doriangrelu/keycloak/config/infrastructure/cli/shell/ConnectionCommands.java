@@ -57,7 +57,8 @@ public class ConnectionCommands {
     public String connect(
             final CommandContext context,
             @Argument(index = 0, description = "the name of the target") final String target) {
-        return connect(target, new ConsoleQuestions(context.inputReader(), context.outputWriter()));
+        return connect(
+                target, new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style()));
     }
 
     /**
@@ -67,17 +68,26 @@ public class ConnectionCommands {
     String connect(final String name, final Questions questions) {
         Connection opened = this.connectTarget.connect(name, target -> secretOf(target, questions));
         Optional<String> warning = this.session.connect(opened);
-        String connected = "Connected to %s (%s, Keycloak %s)"
-                .formatted(opened.target().name(), opened.target().url(), opened.keycloakVersion());
-        return warning.map(text -> connected + System.lineSeparator() + text).orElse(connected);
+        ShellStyle style = this.session.style();
+        String connected = style.paint(
+                Tone.SUCCESS,
+                style.ok()
+                        + " Connected to %s (%s, Keycloak %s)"
+                                .formatted(
+                                        opened.target().name(), opened.target().url(), opened.keycloakVersion()));
+        return warning.map(text ->
+                        connected + System.lineSeparator() + style.paint(Tone.WARNING, style.warn() + " " + text))
+                .orElse(connected);
     }
 
     @Command(name = "disconnect", group = "Connection", description = "Close the connection to the current target")
     public String disconnect() {
         return this.session
                 .disconnect()
-                .map(target -> "Disconnected from " + target.name())
-                .orElse(NotConnectedException.MESSAGE);
+                .map(target -> this.session
+                        .style()
+                        .paint(Tone.SUCCESS, this.session.style().ok() + " Disconnected from " + target.name()))
+                .orElse(this.session.style().paint(Tone.MUTED, NotConnectedException.MESSAGE));
     }
 
     @Command(
@@ -87,17 +97,24 @@ public class ConnectionCommands {
     public String list() {
         List<Target> targets = this.connectTarget.targets();
         if (targets.isEmpty()) {
-            return "No target in kcc-targets.yaml";
+            return this.session.style().paint(Tone.MUTED, "No target in kcc-targets.yaml");
         }
         Optional<String> connected =
                 this.session.connection().map(connection -> connection.target().name());
+        ShellStyle style = this.session.style();
         return targets.stream()
-                .map(target -> "%s  %s  %s%s"
-                        .formatted(
-                                target.name(),
-                                target.url(),
-                                target.grantType().optionName(),
-                                connected.filter(target.name()::equals).isPresent() ? "  (connected)" : ""))
+                .map(target -> style.paint(Tone.NAME, target.name())
+                        + style.paint(
+                                Tone.MUTED,
+                                "  %s  %s%s"
+                                        .formatted(
+                                                target.url(),
+                                                target.grantType().optionName(),
+                                                connected
+                                                                .filter(target.name()::equals)
+                                                                .isPresent()
+                                                        ? "  (connected)"
+                                                        : "")))
                 .collect(Collectors.joining(System.lineSeparator()));
     }
 

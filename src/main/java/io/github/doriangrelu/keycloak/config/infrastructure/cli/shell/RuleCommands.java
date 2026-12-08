@@ -32,9 +32,11 @@ import org.springframework.shell.core.command.annotation.Command;
 public class RuleCommands {
 
     private final RuleBook ruleBook;
+    private final ShellSession session;
 
-    public RuleCommands(final RuleBook ruleBook) {
+    public RuleCommands(final RuleBook ruleBook, final ShellSession session) {
         this.ruleBook = Objects.requireNonNull(ruleBook, "ruleBook");
+        this.session = Objects.requireNonNull(session, "session");
     }
 
     @Command(
@@ -43,16 +45,19 @@ public class RuleCommands {
             description = "List the rules in force, and the ones the organisation switched off with their reason")
     public String list() {
         RuleSet rules = this.ruleBook.rules();
+        ShellStyle style = this.session.style();
         StringJoiner lines = new StringJoiner(System.lineSeparator());
         for (Rule rule : rules.rules()) {
-            lines.add("%s  %s  %s  %s"
-                    .formatted(
-                            rule.id(),
-                            rule.element().name().toLowerCase(Locale.ROOT),
-                            rule.severity().name().toLowerCase(Locale.ROOT),
-                            rule.message()));
+            lines.add(style.paint(Tone.NAME, rule.id())
+                    + style.paint(
+                            Tone.MUTED,
+                            "  %s  %s  %s"
+                                    .formatted(
+                                            rule.element().name().toLowerCase(Locale.ROOT),
+                                            rule.severity().name().toLowerCase(Locale.ROOT),
+                                            rule.message())));
         }
-        DisabledRules.lines(rules.disablements()).forEach(lines::add);
+        DisabledRules.lines(style, rules.disablements()).forEach(lines::add);
         return lines.toString();
     }
 }

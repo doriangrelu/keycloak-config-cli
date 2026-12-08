@@ -157,7 +157,7 @@ class CreateRoleTest {
         useCase(definitions).create("demo", RoleAnswers.none(), questions);
 
         assertThat(written(definitions).name()).isEqualTo(value("editor"));
-        assertThat(questions.told()).containsExactly("Role 'admin' already exists");
+        assertThat(questions.told()).containsExactly("Role 'admin' already exists: use 'role edit admin' to change it");
     }
 
     @Test
@@ -178,7 +178,7 @@ class CreateRoleTest {
 
         assertThatThrownBy(() -> useCase(definitions).create("demo", given("shop", "admin"), new ScriptedQuestions()))
                 .isInstanceOf(RoleExistsException.class)
-                .hasMessage("Role 'admin' already exists");
+                .hasMessage("Role 'admin' already exists: use 'role edit admin' to change it");
         assertThat(definitions.saved).isEmpty();
     }
 

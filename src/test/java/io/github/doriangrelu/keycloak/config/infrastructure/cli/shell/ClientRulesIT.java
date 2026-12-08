@@ -116,12 +116,12 @@ class ClientRulesIT {
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
             assertThat(outcome.output())
-                    .contains("Client 'front' written")
-                    .contains("Client 'shop' written")
-                    .contains("Client 'worker' written")
-                    .contains("Client 'gateway' written")
+                    .contains("✔ Client 'front' written")
+                    .contains("✔ Client 'shop' written")
+                    .contains("✔ Client 'worker' written")
+                    .contains("✔ Client 'gateway' written")
                     .doesNotContain("still to fix")
-                    .doesNotContain("advice ")
+                    .doesNotContain("[advice]")
                     .doesNotContain("Rule findings:");
         });
     }
@@ -144,9 +144,10 @@ class ClientRulesIT {
 
             assertThat(edited.exitCode()).as(edited.output()).isZero();
             assertThat(edited.output())
-                    .contains("Client 'legacy' written to demo/20-clients.yaml")
-                    .contains("still to fix client.password-grant.off")
-                    .contains("still to fix client.lightweight-access-token");
+                    .contains("✔ Client 'legacy' written to demo/20-clients.yaml")
+                    .contains("[required] client.password-grant.off: ")
+                    .contains("[required] client.lightweight-access-token: ")
+                    .contains("(still to fix)");
             assertThat(clientsFile()).contains("Old client");
         });
     }
@@ -166,8 +167,8 @@ class ClientRulesIT {
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
             assertThat(outcome.output())
-                    .contains("set by the rules: fullScopeAllowed = false")
-                    .contains("set by the rules: attributes.\"client.use.lightweight.access.token.enabled\" = true");
+                    .contains("  Set by the rules: fullScopeAllowed = false")
+                    .contains("  Set by the rules: attributes.\"client.use.lightweight.access.token.enabled\" = true");
             assertThat(clientsFile())
                     .contains("fullScopeAllowed: false")
                     .contains("client.use.lightweight.access.token.enabled");

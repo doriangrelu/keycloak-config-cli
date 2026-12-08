@@ -98,7 +98,7 @@ class ConnectionCommandsKeycloakIT {
             assertThat(launch(context, "connect local", output)).isZero();
 
             assertThat(output.toString())
-                    .contains("Connected to local (" + URL + ", Keycloak " + System.getProperty("keycloak.version"))
+                    .contains("✔ Connected to local (" + URL + ", Keycloak " + System.getProperty("keycloak.version"))
                     .doesNotContain(ADMIN_PASSWORD);
         });
     }

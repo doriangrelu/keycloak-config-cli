@@ -119,7 +119,7 @@ public final class CreateClient {
             if (realm.client(clientId.raw()).isEmpty()) {
                 return clientId;
             }
-            questions.tell("Client '" + clientId.raw() + "' already exists");
+            questions.tell(new ClientExistsException(clientId.raw()).getMessage());
         }
     }
 }

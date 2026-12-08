@@ -27,6 +27,12 @@ public interface EnvironmentVariables {
     /** The value of the variable, or null when it is not set. */
     String get(String name);
 
+    /** Whether {@code NO_COLOR} is defined and not empty: no colour, whatever the terminal (no-color.org). */
+    default boolean noColor() {
+        String value = get("NO_COLOR");
+        return value != null && !value.isEmpty();
+    }
+
     /** The environment variables of the process. */
     static EnvironmentVariables ofProcess() {
         return System::getenv;

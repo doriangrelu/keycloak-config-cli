@@ -337,7 +337,8 @@ class ResolveVariablesTest {
     void parseVarsRefusesAnOptionWithoutEqualSign() {
         assertThatThrownBy(() -> ResolveVariables.parseVars(List.of("shopSecret:marker-s3cr3t")))
                 .isInstanceOf(InvalidVariableOptionException.class)
-                .hasMessage("Invalid --var: expected name=value");
+                .hasMessage(
+                        "Invalid --var: write it as name=value, for example --var shopUrl=https://shop.example.org");
         assertThatThrownBy(() -> ResolveVariables.parseVars(List.of("=marker-s3cr3t")))
                 .isInstanceOf(InvalidVariableOptionException.class)
                 .hasMessageNotContaining("marker-s3cr3t");

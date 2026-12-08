@@ -26,6 +26,6 @@ import io.github.doriangrelu.keycloak.config.application.common.ApplicationExcep
 public final class UnknownGroupException extends ApplicationException {
 
     public UnknownGroupException(final String path) {
-        super("Group '" + path + "' does not exist");
+        super("Group '" + path + "' does not exist: 'group list' shows the groups of the realm");
     }
 }

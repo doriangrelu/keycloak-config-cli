@@ -99,13 +99,14 @@ public class GroupCommands {
                             defaultValue = "false")
                     final boolean declareType) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         GroupAnswers answers =
                 new GroupAnswers(value(name), given(parent), list(realmRoles), list(clientRoles), declareType);
         CreatedGroup created =
                 this.createGroup.create(folder, answers, questions, this.declarationWarning.of(questions));
         return String.join(
-                System.lineSeparator(), SaveResultLines.of(folder, "Group '" + created.path() + "'", created.result()));
+                System.lineSeparator(),
+                SaveResultLines.of(this.session.style(), folder, "Group", created.path(), created.result()));
     }
 
     @Command(
@@ -134,11 +135,12 @@ public class GroupCommands {
             throw new GroupMovedException();
         }
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         GroupAnswers answers =
                 new GroupAnswers(Optional.empty(), Optional.empty(), list(realmRoles), list(clientRoles), false);
         SaveResult result = this.editGroup.edit(folder, path, answers, questions);
-        return String.join(System.lineSeparator(), SaveResultLines.of(folder, "Group '" + path + "'", result));
+        return String.join(
+                System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Group", path, result));
     }
 
     @Command(
@@ -149,27 +151,30 @@ public class GroupCommands {
         List<Defined<GroupDefinition>> groups =
                 this.readRealms.open(this.session.requireOpenedRealm()).groups();
         if (groups.isEmpty()) {
-            return "No group";
+            return this.session.style().paint(Tone.MUTED, "No group");
         }
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        children(groups, "").forEach(group -> add(lines, groups, group, 0));
+        children(groups, "").forEach(group -> add(this.session.style(), lines, groups, group, 0));
         return lines.toString();
     }
 
     private static void add(
+            final ShellStyle style,
             final StringJoiner lines,
             final List<Defined<GroupDefinition>> all,
             final Defined<GroupDefinition> group,
             final int depth) {
         GroupDefinition definition = group.definition();
-        lines.add("%s%s%s  %s:%d"
-                .formatted(
-                        "  ".repeat(depth),
-                        definition.name().raw(),
-                        roles(definition),
-                        group.origin().file(),
-                        group.origin().line()));
-        children(all, definition.path()).forEach(child -> add(lines, all, child, depth + 1));
+        lines.add("  ".repeat(depth)
+                + style.paint(Tone.NAME, definition.name().raw())
+                + style.paint(
+                        Tone.MUTED,
+                        "%s  %s:%d"
+                                .formatted(
+                                        roles(definition),
+                                        group.origin().file(),
+                                        group.origin().line())));
+        children(all, definition.path()).forEach(child -> add(style, lines, all, child, depth + 1));
     }
 
     /** The groups directly under a path, sorted by name; the empty path gives the top-level groups. */

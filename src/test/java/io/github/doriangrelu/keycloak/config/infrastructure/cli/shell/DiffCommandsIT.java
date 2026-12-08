@@ -253,7 +253,7 @@ class DiffCommandsIT {
                               description: files Viewers | Keycloak Old viewers
                             """).contains("""
                             Role 'manager' on local, compared with the files of 'demo':
-                            No difference
+                            ✔ No difference
                             """);
         });
     }
@@ -302,7 +302,7 @@ class DiffCommandsIT {
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
             assertThat(outcome.output()).endsWith("""
                             Client 'web' on local, compared with the files of 'demo':
-                            No difference
+                            ✔ No difference
                             """);
         });
     }

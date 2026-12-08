@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.CommandLineConfiguration;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -52,6 +53,22 @@ class VariableCommandsIT {
                     .contains("appUrl")
                     .contains("env")
                     .contains("no default");
+        });
+    }
+
+    @Test
+    void aColouredSessionPaintsTheVariables() {
+        ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+        this.contexts.run(context -> {
+            context.getBean(ShellSession.class).useStyle(style);
+            ShellTestClient shell =
+                    new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+            shell.sendCommand("realm open split");
+
+            assertThat(String.join("\n", shell.sendCommand("variables list").lines()))
+                    .contains(style.paint(Tone.NAME, "appUrl"))
+                    .contains("\u001b[90m  no default");
         });
     }
 }

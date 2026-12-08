@@ -53,6 +53,12 @@ class TerminalInputProviderTest {
     }
 
     @Test
+    void theBackspaceOfAWindowsConsoleErasesTheLastCharacter() throws Exception {
+        // on a Windows console with TERM=xterm-256color, JLine turns Backspace into U+FFFF (Git Bash)
+        assertThat(provider("realm listx\uFFFF\r").readInput()).isEqualTo("realm list");
+    }
+
+    @Test
     void thePromptFollowsTheSession() throws Exception {
         TerminalInputProvider provider = provider("realm list\rrealm show\r");
 
@@ -98,5 +104,16 @@ class TerminalInputProviderTest {
     @Test
     void theEndOfInputEndsTheSession() throws Exception {
         assertThat(provider("").readInput()).isNull();
+    }
+
+    @Test
+    void aColouredPromptKeepsAPercentSignOfTheFolder() throws Exception {
+        this.session.useStyle(ShellStyle.of(true, false, StandardCharsets.UTF_8));
+        this.session.open("100%d-folder");
+
+        assertThat(provider("realm show\r").readInput()).isEqualTo("realm show");
+
+        assertThat(printed()).contains("\u001b[36m100%d-folder");
+        assertThat(printed().replaceAll("\u001b\\[[0-9;]*m", "")).contains("kcc:100%d-folder> ");
     }
 }

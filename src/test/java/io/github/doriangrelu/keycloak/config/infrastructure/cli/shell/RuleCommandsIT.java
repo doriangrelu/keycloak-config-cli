@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.CommandLineConfiguration;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -73,6 +74,28 @@ class RuleCommandsIT {
                             .contains("Disabled rules:")
                             .contains("  client.spa.pkce (legacy-portal): Legacy portal without PKCE support.")
                             .contains("  group.defined-roles (all): Roles are managed elsewhere.");
+                });
+    }
+
+    @Test
+    void aColouredSessionPaintsTheRulesAndTheDisabledRules() {
+        ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+        this.contexts
+                .withPropertyValues("shell.rules=src/test/resources/rules/disable-pkce.yaml")
+                .run(context -> {
+                    context.getBean(ShellSession.class).useStyle(style);
+                    ShellTestClient shell = new ShellTestClient(
+                            context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+
+                    String output =
+                            String.join("\n", shell.sendCommand("rules list").lines());
+
+                    assertThat(output)
+                            .contains(style.paint(Tone.NAME, "client.unique-identifier")
+                                    + "\u001b[90m  client  required  ")
+                            .contains(style.paint(Tone.TITLE, "Disabled rules:"))
+                            .contains("  " + style.paint(Tone.NAME, "group.defined-roles")
+                                    + style.paint(Tone.MUTED, " (all): Roles are managed elsewhere."));
                 });
     }
 }

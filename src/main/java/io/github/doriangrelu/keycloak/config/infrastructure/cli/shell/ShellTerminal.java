@@ -23,9 +23,12 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.jline.reader.LineReader;
+import org.jline.reader.Widget;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 import org.jline.terminal.impl.DumbTerminal;
@@ -38,6 +41,27 @@ final class ShellTerminal implements AutoCloseable {
 
     /** Held so that the level survives garbage collection: {@code java.util.logging} keeps loggers weakly. */
     private static final Logger JLINE_LOGGER = Logger.getLogger("org.jline");
+
+    /**
+     * What JLine reads for Backspace on a Windows console whose {@code TERM} is {@code xterm-256color} (Git Bash, the
+     * terminals of editors): the key is sent as the {@code kbs} capability of that type, {@code ^?}, which JLine 3.30
+     * decodes as U+FFFF instead of DEL. A key map binds only ASCII keys: U+FFFF reaches the insertion of what is typed.
+     */
+    static final String WINDOWS_BACKSPACE = "\uFFFF";
+
+    /**
+     * The line reader, with {@link #WINDOWS_BACKSPACE} erasing the character before the cursor, as Backspace does,
+     * instead of being inserted.
+     */
+    static LineReader erasingWithWindowsBackspace(LineReader lineReader) {
+        Map<String, Widget> widgets = lineReader.getWidgets();
+        Widget insert = widgets.get(LineReader.SELF_INSERT);
+        Widget erase = widgets.get(LineReader.BACKWARD_DELETE_CHAR);
+        widgets.put(
+                LineReader.SELF_INSERT,
+                () -> WINDOWS_BACKSPACE.equals(lineReader.getLastBinding()) ? erase.apply() : insert.apply());
+        return lineReader;
+    }
 
     private final Terminal terminal;
 

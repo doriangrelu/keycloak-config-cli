@@ -42,6 +42,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.UnreadableFile;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Finding;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -51,6 +52,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
+import java.util.stream.Collectors;
 import org.springframework.shell.core.command.CommandContext;
 import org.springframework.shell.core.command.annotation.Argument;
 import org.springframework.shell.core.command.annotation.Command;
@@ -92,7 +94,7 @@ public class RealmCommands {
             @Option(longName = "format", description = "yaml or json", required = false) final String formatOption) {
         // A root that takes no new realm folder is refused before the first question
         this.createRealm.checkRoot();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         Optional<DefinitionFormat> format = given(formatOption).map(RealmCommands::formatOf);
         String folder = folderOf(folderOption, questions, context.outputWriter());
         TemplatedValue realm = given(realmOption)
@@ -106,11 +108,19 @@ public class RealmCommands {
                 Optional.empty()));
         CreatedRealm created = this.createRealm.create(folder, realm, chosen);
         this.session.open(folder);
-        String message = "Realm '%s' created: %s/%s".formatted(folder, folder, created.realmFile());
+        ShellStyle style = this.session.style();
+        String message = success(style, "Realm '", folder, "' created: %s/%s".formatted(folder, created.realmFile()));
         return created.rolesFile()
                 .map(roles -> message + "\nThe realm roles are declared in " + roles
                         + ": an import deletes the realm roles the files do not declare.")
                 .orElse(message);
+    }
+
+    /** A success line: the symbol and the text in the colour of success, the name of the element standing out. */
+    private static String success(final ShellStyle style, final String before, final String name, final String after) {
+        return style.paint(Tone.SUCCESS, style.ok() + " " + before)
+                + style.paint(Tone.NAME, name)
+                + style.paint(Tone.SUCCESS, after);
     }
 
     private String folderOf(final String option, final Questions questions, final PrintWriter writer) {
@@ -150,11 +160,12 @@ public class RealmCommands {
                     + " run it once and commit it apart")
     public String format() {
         List<String> changed = this.formatRealm.format(this.session.requireOpenedRealm());
+        ShellStyle style = this.session.style();
         if (changed.isEmpty()) {
-            return "Already formatted";
+            return style.paint(Tone.MUTED, "Already formatted");
         }
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        changed.forEach(file -> lines.add("Formatted: " + file));
+        changed.forEach(file -> lines.add(style.paint(Tone.SUCCESS, style.ok() + " Formatted: " + file)));
         return lines.toString();
     }
 
@@ -173,23 +184,29 @@ public class RealmCommands {
                     final boolean apply) {
         String folder = this.session.requireOpenedRealm();
         ReorganizationPlan plan = this.reorganizeRealm.plan(folder);
+        ShellStyle style = this.session.style();
         if (plan.isEmpty()) {
             List<String> lines = new ArrayList<>();
-            lines.add("Nothing to move");
+            lines.add(style.paint(Tone.MUTED, "Nothing to move"));
             lines.addAll(kept(plan));
             return String.join(System.lineSeparator(), lines);
         }
         PrintWriter writer = context.outputWriter();
-        describe(plan).forEach(writer::println);
+        describe(style, plan).forEach(writer::println);
         writer.flush();
-        boolean confirmed =
-                apply || new ConsoleQuestions(context.inputReader(), writer).confirm("Apply these moves?", false);
+        boolean confirmed = apply
+                || new ConsoleQuestions(context.inputReader(), writer, this.session.style())
+                        .confirm("Apply these moves?", false);
         if (!confirmed) {
-            return "Nothing written: run again with --apply";
+            return style.paint(Tone.MUTED, "Nothing written: run again with --apply");
         }
         List<String> written = this.reorganizeRealm.apply(folder, plan);
-        return "Realm '%s' reorganized: %d files written, %d removed"
-                .formatted(folder, written.size(), plan.removals().size());
+        return success(
+                style,
+                "Realm '",
+                folder,
+                "' reorganized: %d files written, %d removed"
+                        .formatted(written.size(), plan.removals().size()));
     }
 
     /** The files of an environment, which the reorganization leaves where they are. */
@@ -199,9 +216,9 @@ public class RealmCommands {
                 .toList();
     }
 
-    private static List<String> describe(final ReorganizationPlan plan) {
+    private static List<String> describe(final ShellStyle style, final ReorganizationPlan plan) {
         List<String> lines = new ArrayList<>();
-        lines.add("Moves planned:");
+        lines.add(style.paint(Tone.TITLE, "Moves planned:"));
         for (ReorganizationPlan.Move move : plan.moves()) {
             String count = move.count().isPresent() ? " (" + move.count().getAsInt() + ")" : "";
             lines.add("  %s%s  %s -> %s".formatted(move.key(), count, move.from(), move.to()));
@@ -213,7 +230,11 @@ public class RealmCommands {
             lines.add("  %s removed".formatted(removal));
         }
         lines.addAll(kept(plan));
-        lines.add("Comments around moved elements may be lost. Commit your files first, then run a dry run after.");
+        lines.add(style.paint(
+                Tone.WARNING,
+                style.warn()
+                        + " Comments around moved elements may be lost. Commit your files first, then run a dry run"
+                        + " after."));
         return lines;
     }
 
@@ -223,7 +244,13 @@ public class RealmCommands {
             description = "List the realm folders of the root")
     public String list() {
         List<String> folders = this.readRealms.list();
-        return folders.isEmpty() ? "No realm folder under the root" : String.join(System.lineSeparator(), folders);
+        ShellStyle style = this.session.style();
+        if (folders.isEmpty()) {
+            return style.paint(Tone.MUTED, "No realm folder under the root");
+        }
+        return folders.stream()
+                .map(folder -> style.paint(Tone.NAME, folder))
+                .collect(Collectors.joining(System.lineSeparator()));
     }
 
     @Command(
@@ -235,25 +262,35 @@ public class RealmCommands {
         // "." designates the root folder: the realm is known by the name of its folder
         String folder = realm.folder();
         this.session.open(folder);
+        ShellStyle style = this.session.style();
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        lines.add("Realm '%s' opened (%d clients, %d roles, %d groups)"
-                .formatted(
-                        folder,
-                        realm.clients().size(),
-                        realm.roles().size(),
-                        realm.groups().size()));
+        lines.add(success(
+                style,
+                "Realm '",
+                folder,
+                "' opened (%d clients, %d roles, %d groups)"
+                        .formatted(
+                                realm.clients().size(),
+                                realm.roles().size(),
+                                realm.groups().size())));
         for (UnreadableFile file : realm.unreadableFiles()) {
-            lines.add("%s:%d cannot be read before rendering: %s. The realm is read-only."
-                    .formatted(file.file(), file.line(), file.reason()));
+            lines.add(warning(
+                    style,
+                    "%s:%d cannot be read before rendering: %s. The realm is read-only."
+                            .formatted(file.file(), file.line(), file.reason())));
         }
-        RealmCheck check = this.readRealms.check(folder, lines::add);
-        DisabledRules.lines(check.disabled()).forEach(lines::add);
-        findings(realm, check).forEach(lines::add);
+        RealmCheck check = this.readRealms.check(folder, text -> lines.add(warning(style, text)));
+        DisabledRules.lines(style, check.disabled()).forEach(lines::add);
+        findings(style, realm, check).forEach(lines::add);
         return lines.toString();
     }
 
+    private static String warning(final ShellStyle style, final String text) {
+        return style.paint(Tone.WARNING, style.warn() + " " + text);
+    }
+
     /** The non-conformities of the elements, in the order of the files, then the ones of the realm. */
-    private static List<String> findings(final RealmDefinition realm, final RealmCheck check) {
+    private static List<String> findings(final ShellStyle style, final RealmDefinition realm, final RealmCheck check) {
         Map<Origin, String> identifiers = new LinkedHashMap<>();
         realm.clients()
                 .forEach(client -> identifiers.put(
@@ -266,22 +303,29 @@ public class RealmCommands {
                         identifiers.put(group.origin(), group.definition().path()));
         List<String> lines = new ArrayList<>();
         for (Map.Entry<Origin, List<Finding>> entry : check.findings().entrySet()) {
-            lines.add("  %s %s".formatted(where(entry.getKey()), identifiers.getOrDefault(entry.getKey(), "")));
-            entry.getValue().forEach(finding -> lines.add(line(finding)));
+            lines.add("  " + style.paint(Tone.MUTED, where(entry.getKey())) + " "
+                    + style.paint(Tone.NAME, identifiers.getOrDefault(entry.getKey(), "")));
+            entry.getValue().forEach(finding -> lines.add(line(style, finding)));
         }
         if (!check.realmFindings().isEmpty()) {
-            lines.add("  realm");
-            check.realmFindings().forEach(finding -> lines.add(line(finding)));
+            lines.add("  " + style.paint(Tone.NAME, "realm"));
+            check.realmFindings().forEach(finding -> lines.add(line(style, finding)));
         }
         if (!lines.isEmpty()) {
-            lines.addFirst("Rule findings:");
+            lines.addFirst(style.paint(Tone.TITLE, "Rule findings:"));
         }
         return lines;
     }
 
-    private static String line(final Finding finding) {
-        return "    [%s] %s: %s"
-                .formatted(finding.severity().name().toLowerCase(Locale.ROOT), finding.ruleId(), finding.message());
+    private static String line(final ShellStyle style, final Finding finding) {
+        Tone tone = finding.severity() == Severity.REQUIRED ? Tone.ERROR : Tone.WARNING;
+        return style.paint(
+                tone,
+                "    [%s] %s: %s"
+                        .formatted(
+                                finding.severity().name().toLowerCase(Locale.ROOT),
+                                finding.ruleId(),
+                                finding.message()));
     }
 
     @Command(
@@ -290,26 +334,29 @@ public class RealmCommands {
             description = "Show the elements of the opened realm")
     public String show() {
         RealmDefinition realm = this.readRealms.open(this.session.requireOpenedRealm());
+        ShellStyle style = this.session.style();
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        lines.add("Clients:");
+        lines.add(style.paint(Tone.TITLE, "Clients:"));
         for (Defined<ClientDefinition> client : realm.clients()) {
-            lines.add("  %s (%s) — %s"
-                    .formatted(
-                            client.definition().clientId().raw(),
-                            client.definition().applicationType(),
-                            where(client.origin())));
+            lines.add("  "
+                    + style.paint(Tone.NAME, client.definition().clientId().raw())
+                    + style.paint(
+                            Tone.MUTED,
+                            " (%s) — %s".formatted(client.definition().applicationType(), where(client.origin()))));
         }
-        lines.add("Roles:");
+        lines.add(style.paint(Tone.TITLE, "Roles:"));
         for (Defined<RoleDefinition> role : realm.roles()) {
             String owner = role.definition()
                     .clientId()
                     .map(client -> "client " + client.raw())
                     .orElse("realm");
-            lines.add("  %s (%s) — %s".formatted(role.definition().name().raw(), owner, where(role.origin())));
+            lines.add("  " + style.paint(Tone.NAME, role.definition().name().raw())
+                    + style.paint(Tone.MUTED, " (%s) — %s".formatted(owner, where(role.origin()))));
         }
-        lines.add("Groups:");
+        lines.add(style.paint(Tone.TITLE, "Groups:"));
         for (Defined<GroupDefinition> group : realm.groups()) {
-            lines.add("  %s — %s".formatted(group.definition().path(), where(group.origin())));
+            lines.add("  " + style.paint(Tone.NAME, group.definition().path())
+                    + style.paint(Tone.MUTED, " — " + where(group.origin())));
         }
         return lines.toString();
     }

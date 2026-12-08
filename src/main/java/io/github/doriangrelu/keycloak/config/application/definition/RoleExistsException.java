@@ -26,6 +26,6 @@ import io.github.doriangrelu.keycloak.config.application.common.ApplicationExcep
 public final class RoleExistsException extends ApplicationException {
 
     public RoleExistsException(final String name) {
-        super("Role '" + name + "' already exists");
+        super("Role '" + name + "' already exists: use 'role edit " + name + "' to change it");
     }
 }

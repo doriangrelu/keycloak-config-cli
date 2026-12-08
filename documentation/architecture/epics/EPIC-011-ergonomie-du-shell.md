@@ -1,6 +1,6 @@
 # EPIC-011 — Ergonomie du shell
 
-**Statut :** En cours (US-011-01, US-011-02 et US-011-05 terminées)
+**Statut :** En cours (US-011-01, US-011-02, US-011-03 et US-011-05 terminées)
 **ADR :** [ADR-013](../ADR-013-ergonomie-du-shell.md), [ADR-014](../ADR-014-sous-dossiers-de-realm.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-010](../ADR-010-shell-mode-connecte.md)
 
 Rendre le shell agréable et clair dès la première session, à partir des retours des essais de la 7.0.0-rc.3 depuis Git Bash : reconnaître seul les dossiers de realm (un dossier par realm, ou un dossier qui est le realm), choisir aux flèches dans une vraie liste, une sortie en couleurs, aérée, avec des défauts et des messages explicites, et des URL de client tirées de variables.
@@ -50,7 +50,7 @@ JLine pour une session interactive : choix unique aux flèches, choix multiple a
 
 ### US-011-03 — Couleurs, aération et messages explicites
 
-**Statut :** À faire
+**Statut :** Terminée
 La palette de l'ADR-013 sur toute la sortie (questions, choix, résultats, invite, dry-run et import, diff, constats des règles), sans couleur hors terminal ou avec `NO_COLOR`. Une ligne vide avant chaque question et autour d'un résultat ; `(default: …)` ; libellés des types de client et du choix du secret avec le terme technique et la conséquence ; revue des messages selon la règle « quoi, où, que faire ». Documentation du shell et CHANGELOG.
 
 ### US-011-04 — Les URL d'un client, avec des variables proposées
@@ -132,6 +132,33 @@ Mineurs reportés :
 - `exit-codes.md` ne cite pas le secret du démarrage du shell pour le code `2`.
 - La détection d'un lecteur qui masque la saisie repose sur la réflexion ; un lecteur qui en enveloppe un autre pourrait lire un secret en clair sans avertir (aucun cas aujourd'hui).
 - Le repli `dumb` de `ShellTerminal` lit et écrit directement `System.in`/`System.out`.
+
+### US-011-03
+
+Branche `feature/US-011-03-colours`, plan [2026-12-07-epic-011-couleurs-et-messages](../plans/2026-12-07-epic-011-couleurs-et-messages.md).
+
+- `ShellStyle` et `Tone` : la palette de l'ADR-013 (titres en gras, noms en cyan gras, succès en vert, avertissements en jaune, erreurs en rouge, détails en gris) dans une session JLine colorée ; aucune couleur hors terminal, avec `NO_COLOR` ou un terminal `dumb`. Symboles `✔ ⚠ ✖ ❯` dans une session ; `OK ! X >` seulement pour la sortie du lanceur (scripts, `shell.command`) quand elle n'est pas en UTF-8.
+- Aération : une ligne vide avant chaque question et autour d'un résultat dans une session colorée ; une session sans couleur reste compacte. `(default: …)` sur les questions, libellés des types de client et du choix du secret avec le terme technique et sa conséquence.
+- Couleurs du dry-run, de l'import, de la comparaison et des constats des règles (`ReportColours`) ; messages revus selon la règle « quoi, où, que faire » (realm absent de la cible, rôle inconnu, nom déjà pris, échec d'authentification).
+- Erreurs : une commande en échec s'affiche `✖ <message>` en rouge, sans « Unable to run command » ; une commande inconnue s'affiche `✖ Command x not found`, suivie de la liste colorée des commandes.
+- Aide : `ShellHelp` remplace l'aide de Spring Shell au lancement (même nom, groupe et description, texte identique sans couleur) ; `HelpColours` met en gras les titres et les groupes (une ligne vide avant chaque groupe), en cyan gras les commandes et les options, en gris les types et `[Optional…]`, en jaune `[Mandatory]`.
+- Retour arrière sous Windows : avec `TERM=xterm-256color` (Git Bash/mintty, terminal de l'application), JLine 3.30 traduit Backspace en U+FFFF au lieu de DEL, affiché en carrés. `ShellTerminal.erasingWithWindowsBackspace` enveloppe le widget `self-insert` des lecteurs de l'invite et des questions ; le filtre des listes efface aussi. Vérifié dans mintty avec le JAR final.
+- Documentation : section « Colours » du shell, `commands.md`, `rules.md`, CHANGELOG ; ADR-013 §3 (symboles dans une session JLine).
+- Revue finale : prête avec corrections ; corrigés le message d'authentification qui citait `kcc-targets.yaml` pour le secret, l'indication de `realm extract` sur un realm inconnu, le double marqueur « ⚠ Warning: », des citations de la documentation. Décision : les symboles Unicode restent dans une session JLine, le terminal étant forcé en UTF-8.
+- Retours de l'essai manuel : Backspace et aide colorée corrigés, revus (aucun constat important), essai de l'utilisateur concluant dans Git Bash.
+- Verify : 1405 tests unitaires, 690 tests d'intégration, seules les 20 erreurs MockServer connues sous Windows ; sample : 225 contrôles.
+
+Mineurs reportés :
+
+- `<commande> --help` est écrit par Spring Shell, sans couleur.
+- `ShellTerminal` passe `ffm,jni` à `TerminalBuilder.provider`, qui n'attend qu'un nom : il faudrait `providers` (le repli vers les fournisseurs par défaut masque l'erreur).
+- `HelpColours` : une description sur plusieurs lignes dans la liste serait prise pour un groupe ; pas d'exemple de section ARGUMENTS ni de fin de ligne CRLF dans les tests.
+- L'aide est remplacée avant le contrôle commande/script du lanceur (sans effet, l'opération étant idempotente).
+- La ligne de démarrage n'a pas de `✔` ; la connexion au démarrage reste sans symbole en cas d'échec ou d'annulation.
+- Une question à choix numérotés affiche `(current)` et non `(default: n)`.
+- Les préfixes `Realm '` et `Dry run:` de `ReportColours` dépendent du texte de `DryRunReport`, la section de comparaison est reconnue par son titre exact.
+- L'indication d'un realm absent de la cible s'affiche aussi pour `realm extract` ; la suite d'un rôle client inconnu renvoie aux rôles du realm ; un nom déjà pris ne dit pas d'en choisir un autre.
+- Aucun test ne fixe le chemin du jeu de caractères du terminal (`OK ! X >` sur un terminal US-ASCII) ni les tons de `[advice]`, `[required]` et `Not checked`.
 
 ### US-011-05
 

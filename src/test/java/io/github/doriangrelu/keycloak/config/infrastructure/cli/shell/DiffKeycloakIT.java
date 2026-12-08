@@ -242,7 +242,7 @@ class DiffKeycloakIT {
                 || line.equals("In the files, not in Keycloak:")
                 || line.equals("Different:")
                 || line.equals("Not compared:")
-                || line.equals("No difference");
+                || line.equals("✔ No difference");
     }
 
     /** Review point 2: a change made in the console appears in the right section, with the key as in the files. */
@@ -262,7 +262,7 @@ class DiffKeycloakIT {
             Outcome outcome = script(context, "connect local", "realm open " + CONSOLE_REALM, "client diff shop");
 
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
-            assertThat(diffOf(outcome.output(), header)).isEqualTo(header + "\nNo difference");
+            assertThat(diffOf(outcome.output(), header)).isEqualTo(header + "\n✔ No difference");
         });
 
         try (Keycloak admin = admin()) {
@@ -314,7 +314,7 @@ class DiffKeycloakIT {
             assertThat(outcome.exitCode()).as(outcome.output()).isZero();
             assertThat(diffOf(outcome.output(), clientHeader))
                     .isEqualTo(clientHeader + "\nNot compared:\n  secret (a secret)");
-            assertThat(diffOf(outcome.output(), realmHeader)).isEqualTo(realmHeader + "\nNo difference");
+            assertThat(diffOf(outcome.output(), realmHeader)).isEqualTo(realmHeader + "\n✔ No difference");
             assertThat(outcome.output()).doesNotContain(SHOP_SECRET);
         });
     }
@@ -352,7 +352,7 @@ class DiffKeycloakIT {
                 String diff = diffOf(outcome.output(), full);
                 List<String> body = List.of(diff.split("\n")).subList(1, diff.split("\n").length);
                 // only the secrets may be left out of the comparison
-                boolean noDifference = body.equals(List.of("No difference"))
+                boolean noDifference = body.equals(List.of("✔ No difference"))
                         || (body.getFirst().equals("Not compared:")
                                 && body.subList(1, body.size()).stream()
                                         .allMatch(line -> line.endsWith(" (a secret)")));
@@ -458,7 +458,7 @@ class DiffKeycloakIT {
             for (String header : headers) {
                 String full = header + " on local, compared with the files of '" + HAND_REALM + "':";
                 String diff = diffOf(outcome.output(), full);
-                if (!diff.equals(full + "\nNo difference")) {
+                if (!diff.equals(full + "\n✔ No difference")) {
                     withDifferences.add(diff);
                 }
             }

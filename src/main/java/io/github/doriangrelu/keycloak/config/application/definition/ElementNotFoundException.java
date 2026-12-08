@@ -43,6 +43,7 @@ public final class ElementNotFoundException extends ApplicationException {
 
     /** The realm of the target does not hold the element. */
     public static ElementNotFoundException notOn(final ElementRef ref, final Target target) {
-        return new ElementNotFoundException(ref.label() + " is not on " + target.name());
+        return new ElementNotFoundException(ref.label() + " is not on " + target.name()
+                + ": it is only in the files; 'realm dry-run' shows what an import would create");
     }
 }

@@ -94,12 +94,13 @@ public class RoleCommands {
                             defaultValue = "false")
                     final boolean declareType) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         RoleAnswers answers = new RoleAnswers(value(client), value(name), value(description), declareType);
         Set<String> before = roleKeys(folder);
         SaveResult result = this.createRole.create(folder, answers, questions, this.declarationWarning.of(questions));
         String created = value(name).map(TemplatedValue::raw).orElseGet(() -> newRole(folder, before));
-        return String.join(System.lineSeparator(), SaveResultLines.of(folder, "Role '" + created + "'", result));
+        return String.join(
+                System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Role", created, result));
     }
 
     @Command(
@@ -122,10 +123,11 @@ public class RoleCommands {
             throw new RoleRenamedException();
         }
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         RoleAnswers answers = new RoleAnswers(Optional.empty(), Optional.empty(), value(description), false);
         SaveResult result = this.editRole.edit(folder, roleName, given(client), answers, questions);
-        return String.join(System.lineSeparator(), SaveResultLines.of(folder, "Role '" + roleName + "'", result));
+        return String.join(
+                System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Role", roleName, result));
     }
 
     @Command(
@@ -136,19 +138,23 @@ public class RoleCommands {
         List<Defined<RoleDefinition>> roles = this.readRealms.open(this.session.requireOpenedRealm()).roles().stream()
                 .sorted(BY_PLACE)
                 .toList();
+        ShellStyle style = this.session.style();
         if (roles.isEmpty()) {
-            return "No role";
+            return style.paint(Tone.MUTED, "No role");
         }
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        roles.forEach(role -> lines.add("%s  %s  %s:%d"
-                .formatted(
-                        role.definition().name().raw(),
-                        role.definition()
-                                .clientId()
-                                .map(clientId -> "client " + clientId.raw())
-                                .orElse("realm"),
-                        role.origin().file(),
-                        role.origin().line())));
+        roles.forEach(role ->
+                lines.add(style.paint(Tone.NAME, role.definition().name().raw())
+                        + style.paint(
+                                Tone.MUTED,
+                                "  %s  %s:%d"
+                                        .formatted(
+                                                role.definition()
+                                                        .clientId()
+                                                        .map(clientId -> "client " + clientId.raw())
+                                                        .orElse("realm"),
+                                                role.origin().file(),
+                                                role.origin().line()))));
         return lines.toString();
     }
 

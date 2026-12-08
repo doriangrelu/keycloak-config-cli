@@ -8,7 +8,7 @@ The shell ships built-in rules, active for everybody. An organisation adds its o
 
 - At **creation**, a rule sets default values for the keys the element does not have. A question of the shell on the same key proposes that value.
 - **Before each write**, and when a realm is opened, the rules check the element as it will be written.
-- A rule of severity `required` refuses a change that **introduces** a failure: nothing is written, the exit code is `2`. A failure that was already in the file, written by hand, is only recalled as `still to fix`: the developer is never stuck on a defect the shell cannot fix, and a change never makes things worse. For a new element, every failure is introduced by the change.
+- A rule of severity `required` refuses a change that **introduces** a failure: nothing is written, the exit code is `2`. A failure that was already in the file, written by hand, is only recalled as `[required] … (still to fix)`: the developer is never stuck on a defect the shell cannot fix, and a change never makes things worse. For a new element, every failure is introduced by the change.
 - A rule of severity `advice` warns and the element is written.
 - When a realm is opened, the elements that do not meet a rule are listed with their file and line.
 
@@ -55,7 +55,7 @@ The rules of clients and of the realm are written in the file `rules/base-rules.
 
 ### The hardening rules for clients
 
-These rules follow OAuth 2.1 and keep a client from being written with a known weak setting. They set defaults, written when a client is created and listed on the command as `set by the rules:` lines: `fullScopeAllowed: false`, the lightweight access token (`attributes."client.use.lightweight.access.token.enabled": "true"`) and, for a web application, PKCE with `S256`. Changing the type of a client (`client edit --type`) applies the defaults of every rule that applies to the keys the client does not write, so it also adds `fullScopeAllowed: false` and the lightweight access token to a client written by hand. A required rule refuses a change that introduces a failure; a client that already fails is not blocked for what it already fails: it is listed under `Rule findings:` when the realm is opened (each finding starts with its severity, `[required]` or `[advice]`), and, when the client is written again, a required rule it still fails is recalled as `still to fix` and an advice as `advice`. A redirect URI that holds a placeholder (`{{appUrl}}/*`) is not judged: a [dry run](../advanced/dry-run.md) completes the verification.
+These rules follow OAuth 2.1 and keep a client from being written with a known weak setting. They set defaults, written when a client is created and listed on the command as `Set by the rules:` lines: `fullScopeAllowed: false`, the lightweight access token (`attributes."client.use.lightweight.access.token.enabled": "true"`) and, for a web application, PKCE with `S256`. Changing the type of a client (`client edit --type`) applies the defaults of every rule that applies to the keys the client does not write, so it also adds `fullScopeAllowed: false` and the lightweight access token to a client written by hand. A required rule refuses a change that introduces a failure; a client that already fails is not blocked for what it already fails: it is listed under `Rule findings:` when the realm is opened (each finding starts with its severity, `[required]` or `[advice]`), and, when the client is written again, a required rule it still fails is recalled as `[required] … (still to fix)` and an advice as `[advice] …`. A redirect URI that holds a placeholder (`{{appUrl}}/*`) is not judged: a [dry run](../advanced/dry-run.md) completes the verification.
 
 - **Redirect URIs.** `https://app.example.org/*`, `/*`, `http://localhost:8080/*` and `com.example.app:/callback` are accepted; `https://*.example.org/*`, `http://app.example.org/*` and `*` are refused. The `https` rule only judges the URIs a client writes, so a service or an API, which has none, is not concerned.
 - **Lightweight access token.** It applies to every client, a service included. Access tokens are then treated as opaque: the token carries the minimum, and the resource servers validate it through the token introspection endpoint, service-to-service calls included. The lightweight token drops the role claims (`realm_access`, `resource_access`) and most of the claims of the user; when a claim must stay in the token, set its mapper to "Add to lightweight access token". Do not read the roles from the user info endpoint: use the introspection. A client that needs a full token has the rule switched off, with a reason.
@@ -129,7 +129,7 @@ client create --id=portal --type=spa --url=https://app.example.org --declare-typ
 A realm written by hand does not write them. Opening it lists what its files still lack:
 
 ```text
-Realm 'legacy' opened (0 clients, 0 roles, 0 groups)
+✔ Realm 'legacy' opened (0 clients, 0 roles, 0 groups)
 Rule findings:
   realm
     [required] realm.brute-force: Turn the brute force protection on: without it, passwords can be guessed.
@@ -311,7 +311,7 @@ A rule that must judge a key only when the file writes it puts `present` in its 
 
 ### Values that cannot be verified
 
-A value that contains a placeholder (`{{url}}`, `{{appUrl}}/*`) is not judged: the check that reads it is listed as `not checked (placeholders)`, without a refusal or a warning. The value is only known at import; a [dry run](../advanced/dry-run.md) completes the verification. `present` and `absent` are still judged, since the presence of a key does not depend on its value. A key whose shape does not fit the operator (an object where a value is expected) is also not verifiable.
+A value that contains a placeholder (`{{url}}`, `{{appUrl}}/*`) is not judged: the check that reads it is listed as `Not checked (placeholders):`, without a refusal or a warning. The value is only known at import; a [dry run](../advanced/dry-run.md) completes the verification. `present` and `absent` are still judged, since the presence of a key does not depend on its value. A key whose shape does not fit the operator (an object where a value is expected) is also not verifiable.
 
 ### Defaults
 

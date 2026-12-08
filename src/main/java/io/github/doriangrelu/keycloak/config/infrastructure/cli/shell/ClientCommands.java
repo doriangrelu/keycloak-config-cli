@@ -110,7 +110,7 @@ public class ClientCommands {
                             defaultValue = "false")
                     final boolean declareType) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         ClientAnswers answers = new ClientAnswers(
                 value(id),
                 value(name),
@@ -124,7 +124,8 @@ public class ClientCommands {
         Set<String> before = clientIds(folder);
         SaveResult result = this.createClient.create(folder, answers, questions, this.declarationWarning.of(questions));
         String created = value(id).map(TemplatedValue::raw).orElseGet(() -> newClient(folder, before));
-        return String.join(System.lineSeparator(), SaveResultLines.of(folder, "Client '" + created + "'", result));
+        return String.join(
+                System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Client", created, result));
     }
 
     @Command(
@@ -156,7 +157,7 @@ public class ClientCommands {
                             required = false)
                     final String secret) {
         String folder = this.session.requireOpenedRealm();
-        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter());
+        Questions questions = new ConsoleQuestions(context.inputReader(), context.outputWriter(), this.session.style());
         ClientAnswers answers = new ClientAnswers(
                 Optional.empty(),
                 value(name),
@@ -168,7 +169,8 @@ public class ClientCommands {
                 secretOf(secret),
                 false);
         SaveResult result = this.editClient.edit(folder, clientId, answers, questions);
-        return String.join(System.lineSeparator(), SaveResultLines.of(folder, "Client '" + clientId + "'", result));
+        return String.join(
+                System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Client", clientId, result));
     }
 
     @Command(
@@ -181,16 +183,20 @@ public class ClientCommands {
                         .sorted(Comparator.comparing(
                                 client -> client.definition().clientId().raw()))
                         .toList();
+        ShellStyle style = this.session.style();
         if (clients.isEmpty()) {
-            return "No client";
+            return style.paint(Tone.MUTED, "No client");
         }
         StringJoiner lines = new StringJoiner(System.lineSeparator());
-        clients.forEach(client -> lines.add("%s  %s  %s:%d"
-                .formatted(
-                        client.definition().clientId().raw(),
-                        client.definition().applicationType().optionName(),
-                        client.origin().file(),
-                        client.origin().line())));
+        clients.forEach(client -> lines.add(style.paint(
+                        Tone.NAME, client.definition().clientId().raw())
+                + style.paint(
+                        Tone.MUTED,
+                        "  %s  %s:%d"
+                                .formatted(
+                                        client.definition().applicationType().optionName(),
+                                        client.origin().file(),
+                                        client.origin().line()))));
         return lines.toString();
     }
 

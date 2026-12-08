@@ -180,7 +180,8 @@ class TargetBuiltInsIT {
 
             assertThat(failure)
                     .isInstanceOf(RealmNotFoundOnTargetException.class)
-                    .hasMessage("Realm 'no-such-realm' not found on local");
+                    .hasMessage(
+                            "Realm 'no-such-realm' not found on local: check the 'realm' key of the files, or run 'realm import' to create it");
             assertThat(ExitCodeResolver.resolve(failure).code()).isEqualTo(4);
         }
     }

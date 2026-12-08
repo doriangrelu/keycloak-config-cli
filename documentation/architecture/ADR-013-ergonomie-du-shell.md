@@ -75,7 +75,7 @@ Option écartée : garder les numéros en les rendant lisibles — moins cher, m
   Les couleurs concernent le shell seulement (choix de l'utilisateur) : la sortie de l'import et de la normalisation en ligne de commande ne change pas. Le sens ne repose jamais sur la seule couleur : les symboles (`✔ ⚠ ✖ + ~ -`) et les libellés restent. Sans couleur hors terminal interactif, ou quand `NO_COLOR` est défini.
 - **Aéré** : une ligne vide avant chaque question et autour d'un résultat.
 - **Le défaut dit en clair** : `(default: <valeur>)`, Entrée le garde ; `-` donne « rien » à une réponse facultative, et une ligne d'aide grise sous la question le dit. Une liste de plus de 8 choix se filtre en tapant.
-- **Symboles** : `✔ ⚠ ✖ ❯` en UTF-8 ; un terminal qui ne sait pas les afficher (encodage autre que UTF-8) reçoit `OK ! X >`.
+- **Symboles** : `✔ ⚠ ✖ ❯` dans une session interactive (JLine écrit en Unicode) ; la sortie du lanceur (scripts, `shell.command`) qui n'est pas en UTF-8 reçoit `OK ! X >`.
 - **Les choix disent ce qu'ils impliquent** : des mots simples, puis le terme technique et la conséquence, par exemple `API (resource server)  logs nobody in, checks the tokens it receives · secret for introspection`. Même règle pour le choix du secret et les autres listes.
 - **Règle d'écriture des messages** : ce qui s'est passé, où (fichier et ligne quand il y en a), et quoi faire ensuite ; aucun message qui ne dit que « invalid » sans dire pourquoi. Les messages existants sont revus selon cette règle ; aucune valeur de variable ni secret n'y apparaît (inchangé).
 

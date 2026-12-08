@@ -126,6 +126,13 @@ class TerminalSelectorTest {
     }
 
     @Test
+    void theBackspaceOfAWindowsConsoleErasesTheLastLetterOfTheFilter() throws Exception {
+        // on a Windows console with TERM=xterm-256color, JLine turns Backspace into U+FFFF (Git Bash)
+        List<SelectorOption> options = twelve();
+        assertThat(selector("auditx\uFFFF\r").selectOne("Role", options, 0)).isEqualTo(6);
+    }
+
+    @Test
     void aFilterWithNoMatchKeepsTheListAndSelectsNothing() throws Exception {
         List<SelectorOption> options = twelve();
         assertThat(selector("zzz\r\177\177\177\r").selectOne("Role", options, 0))
@@ -242,5 +249,85 @@ class TerminalSelectorTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> selector("\r").selectMany("Pick", List.of(), Set.of()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static final ShellStyle COLOURED = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+    private static final java.util.regex.Pattern SGR = java.util.regex.Pattern.compile("\u001b\\[[0-9;]*m");
+
+    private static String withoutColours(String screen) {
+        return SGR.matcher(screen).replaceAll("");
+    }
+
+    @Test
+    void aColouredListPaintsEachPart() throws Exception {
+        List<SelectorOption> roles =
+                List.of(new SelectorOption("customer", "buys"), new SelectorOption("manager", "runs the shop"));
+        new TerminalSelector(terminal("\r"), COLOURED).selectMany("Roles", roles, Set.of(0));
+
+        assertThat(printed())
+                .contains("\u001b[1m? Roles")
+                .contains("\u001b[36;1m❯ ")
+                // green, the bold of the pointer before it turned off in the same sequence
+                .containsPattern("\u001b\\[32(;22)?m\\[x]")
+                .contains("\u001b[90mbuys")
+                .contains("\u001b[90m↑↓ move · Space check · Enter confirm")
+                .contains("\u001b[36;1mcustomer");
+        assertThat(withoutColours(printed())).contains("? Roles: customer");
+    }
+
+    @Test
+    void theAnswerOfAColouredListIsCyanAndBold() throws Exception {
+        new TerminalSelector(terminal("\033[B\r"), COLOURED).selectOne("Application type", TYPES, 0);
+
+        assertThat(printed()).contains("\u001b[36;1mWeb application with a server");
+        assertThat(withoutColours(printed())).contains("? Application type: Web application with a server");
+    }
+
+    // the width of a label is that of its visible text: the explanations stay in the column of a plain list
+    @Test
+    void aColouredListShowsTheSameTextAsAPlainOne() throws Exception {
+        // the first drawing only (a redrawing writes again what changed, styles included), and Enter typed once the
+        // list is shown: a key typed ahead would be echoed in one run and not the other
+        new TerminalSelector(typedAfterTheList("Application type", "\r")).selectOne("Application type", TYPES, 1);
+        String plain = printed();
+        output.reset();
+
+        new TerminalSelector(typedAfterTheList("Application type", "\r"), COLOURED)
+                .selectOne("Application type", TYPES, 1);
+
+        assertThat(withoutColours(printed())).isEqualTo(plain);
+    }
+
+    @Test
+    void aPlainListWritesNoColour() throws Exception {
+        new TerminalSelector(terminal("\033[B\r")).selectOne("Application type", TYPES, 0);
+
+        assertThat(SGR.matcher(printed()).find()).isFalse();
+    }
+
+    @Test
+    void aPercentOrAnEscapeInALabelIsWrittenAsItIs() throws Exception {
+        List<SelectorOption> odd = List.of(new SelectorOption("100%d", "50% off"), new SelectorOption("b", "x"));
+
+        new TerminalSelector(terminal("\r"), COLOURED).selectOne("Pick 100%s", odd, 0);
+
+        assertThat(withoutColours(printed()))
+                .contains("? Pick 100%s")
+                .contains("50% off")
+                .contains("? Pick 100%s: 100%d");
+    }
+
+    @Test
+    void aCancelledColouredListLeavesTheTerminalWithoutColour() throws Exception {
+        Terminal cancelled = typedAfterTheList("Application type", "\003\r");
+
+        assertThatThrownBy(() -> new TerminalSelector(cancelled, COLOURED).selectOne("Application type", TYPES, 0))
+                .isInstanceOf(CommandCancelledException.class);
+
+        List<String> sequences = SGR.matcher(printed())
+                .results()
+                .map(java.util.regex.MatchResult::group)
+                .toList();
+        assertThat(sequences).last().isEqualTo("\u001b[0m");
     }
 }

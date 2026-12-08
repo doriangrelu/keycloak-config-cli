@@ -86,8 +86,29 @@ class RoleCommandsIT {
 
             String output = run(shell, "role create --client shop --name buyer --description Buys --declare-type");
 
-            assertThat(output).contains("Role 'buyer' written to demo/30-roles.yaml");
+            assertThat(output).contains("✔ Role 'buyer' written to demo/30-roles.yaml");
             assertThat(roles()).containsSubsequence("client:", "shop", "buyer");
+        });
+    }
+
+    @Test
+    void aColouredSessionPaintsTheResultAndTheList() {
+        contexts().run(context -> {
+            ShellTestClient shell = shellOf(context);
+            ShellStyle style = ShellStyle.of(true, false, StandardCharsets.UTF_8);
+            context.getBean(ShellSession.class).useStyle(style);
+            assertThat(run(shell, "role list")).isEqualTo(style.paint(Tone.MUTED, "No role"));
+            shop(shell);
+
+            String output = run(shell, "role create --client shop --name buyer --description Buys --declare-type");
+
+            assertThat(output)
+                    .contains(style.paint(Tone.SUCCESS, "✔ Role '")
+                            + style.paint(Tone.NAME, "buyer")
+                            + style.paint(Tone.SUCCESS, "' written to demo/30-roles.yaml"));
+            assertThat(run(shell, "role list"))
+                    .startsWith(style.paint(Tone.NAME, "buyer"))
+                    .contains("\u001b[90m  client shop  30-roles.yaml:");
         });
     }
 
@@ -115,7 +136,7 @@ class RoleCommandsIT {
 
             String output = run(shell, "role edit admin --description after");
 
-            assertThat(output).contains("Role 'admin' written to demo/30-roles.yaml");
+            assertThat(output).contains("✔ Role 'admin' written to demo/30-roles.yaml");
             assertThat(roles()).contains("admin").contains("after").doesNotContain("before");
         });
     }

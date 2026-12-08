@@ -99,8 +99,8 @@ public class ShellCommandConfiguration {
     }
 
     @Bean
-    public RuleCommands ruleCommands(final RuleBook ruleBook) {
-        return new RuleCommands(ruleBook);
+    public RuleCommands ruleCommands(final RuleBook ruleBook, final ShellSession shellSession) {
+        return new RuleCommands(ruleBook, shellSession);
     }
 
     @Bean
@@ -257,7 +257,8 @@ public class ShellCommandConfiguration {
             final CommandParser commandParser,
             final CommandRegistry commandRegistry,
             final InteractiveRunners interactiveRunners,
-            final ConnectionCommands connectionCommands) {
+            final ConnectionCommands connectionCommands,
+            final EnvironmentVariables environmentVariables) {
         return new ShellLauncher(
                 properties,
                 ruleBook,
@@ -267,7 +268,8 @@ public class ShellCommandConfiguration {
                 commandRegistry,
                 interactiveRunners,
                 shellOutput(System.out),
-                connectionCommands);
+                connectionCommands,
+                environmentVariables);
     }
 
     /**

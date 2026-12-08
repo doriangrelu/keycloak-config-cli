@@ -153,7 +153,7 @@ class ConnectionCommandsIT {
 
             assertThat(outcome.exitCode()).isZero();
             assertThat(outcome.output())
-                    .contains("Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
+                    .contains("✔ Connected to local (" + this.keycloak.url() + ", Keycloak 26.5.3)")
                     .doesNotContain(PASSWORD);
             assertThat(this.keycloak.requestsTo(TOKEN))
                     .singleElement()
@@ -173,6 +173,8 @@ class ConnectionCommandsIT {
             assertThat(outcome.exitCode()).isEqualTo(4);
             assertThat(outcome.output())
                     .contains("refused the login")
+                    .contains("check the account of target 'local' in kcc-targets.yaml and its password"
+                            + " (environment variable KCC_LOCAL_PASSWORD, or typed at connect)")
                     .contains("'local'")
                     .doesNotContain(PASSWORD)
                     .doesNotContain("Exception")
@@ -245,7 +247,7 @@ class ConnectionCommandsIT {
 
             assertThat(outcome.exitCode()).isZero();
             assertThat(outcome.output())
-                    .contains("Connected to my-dev")
+                    .contains("✔ Connected to my-dev")
                     .contains("my-dev  " + this.keycloak.url() + "  password  (connected)")
                     .doesNotContain(PASSWORD);
         });
@@ -289,7 +291,7 @@ class ConnectionCommandsIT {
             assertThat(outcome.output())
                     .contains("local  " + this.keycloak.url() + "  password" + System.lineSeparator())
                     .contains("local  " + this.keycloak.url() + "  password  (connected)")
-                    .contains("Disconnected from local");
+                    .contains("✔ Disconnected from local");
             assertThat(outcome.connectedAtTheEnd()).isFalse();
         });
     }

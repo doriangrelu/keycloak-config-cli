@@ -154,11 +154,12 @@ class EditRoleTest {
         assertThatThrownBy(() -> useCase(definitions)
                         .edit("demo", "admin", Optional.empty(), RoleAnswers.none(), new ScriptedQuestions()))
                 .isInstanceOf(UnknownRoleException.class)
-                .hasMessage("Role 'admin' does not exist in the realm");
+                .hasMessage("Role 'admin' does not exist in the realm: 'role list' shows the roles of the realm");
         assertThatThrownBy(() -> useCase(definitions)
                         .edit("demo", "ghost", Optional.of("shop"), RoleAnswers.none(), new ScriptedQuestions()))
                 .isInstanceOf(UnknownRoleException.class)
-                .hasMessage("Role 'ghost' does not exist in the realm of client 'shop'");
+                .hasMessage(
+                        "Role 'ghost' does not exist in the realm of client 'shop': 'role list' shows the roles of the realm");
         assertThat(definitions.saved).isEmpty();
     }
 }

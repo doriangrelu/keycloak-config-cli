@@ -26,6 +26,8 @@ import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.CommandLineConfiguration;
 import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersConfiguration;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -99,6 +101,23 @@ class ShellLauncherIT {
 
             assertThat(launcher.getExitCode()).isZero();
             assertThat(output.toString()).contains("help");
+        });
+    }
+
+    @Test
+    void theHelpOfTheShellReplacesTheOneOfSpringShell() {
+        this.contexts.withPropertyValues("run.operation=SHELL").run(context -> {
+            StringWriter output = new StringWriter();
+            ShellLauncher launcher = launcher(context, "help", output);
+
+            launcher.run(new DefaultApplicationArguments());
+
+            CommandRegistry registry = context.getBean(CommandRegistry.class);
+            assertThat(registry.getCommandByName("help")).isInstanceOf(ShellHelp.class);
+            assertThat(registry.getCommands().stream()
+                            .filter(command -> command.getName().equals("help")))
+                    .hasSize(1);
+            assertThat(output.toString()).contains("AVAILABLE COMMANDS");
         });
     }
 
@@ -194,6 +213,47 @@ class ShellLauncherIT {
                     .contains("client.redirect-uris.no-wildcard")
                     .contains("Stopped at line 2: client create");
             assertThat(this.root.resolve("demo/30-roles.yaml")).doesNotExist();
+        });
+    }
+
+    @Test
+    void aScriptWritesNoEscapeSequence() {
+        shellContexts().run(context -> {
+            Path file = script(
+                    "realm create --folder demo --realm demo --format yaml",
+                    "client create --id svc --name S --description d --type service --secret none --declare-type",
+                    "client list",
+                    "client edit nope --name N");
+
+            Outcome outcome = launch(context, null, null, file);
+
+            assertThat(outcome.exitCode()).isEqualTo(2);
+            assertThat(outcome.output())
+                    .doesNotContain("\u001b")
+                    .contains("✔ ")
+                    .contains("Client 'nope' does not exist")
+                    .doesNotContain("Unable to run command");
+        });
+    }
+
+    @Test
+    void aScriptOnAConsoleThatIsNotUtf8WritesLettersInsteadOfSymbols() {
+        shellContexts().run(context -> {
+            Path file = script("realm create --folder demo --realm demo --format yaml", "client edit nope --name N");
+            PrintStream original = System.out;
+            Outcome outcome;
+            try {
+                System.setOut(new PrintStream(new ByteArrayOutputStream(), true, "windows-1252"));
+                outcome = launch(context, null, null, file);
+            } finally {
+                System.setOut(original);
+            }
+
+            assertThat(outcome.output())
+                    .contains("OK ")
+                    .contains("Client 'nope' does not exist")
+                    .doesNotContain("✔")
+                    .doesNotContain("✖");
         });
     }
 
