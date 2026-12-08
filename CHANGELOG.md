@@ -34,7 +34,7 @@ Fourth release candidate of 7.0.0: the shell recognises realm folders on its own
 
 ### Added
 
-- Each release holds the SHA-256 checksum of the JAR (`keycloak-config-cli-<version>.jar.sha256`), and the JAR has a build provenance attestation, signed with Sigstore by the release workflow: `gh attestation verify keycloak-config-cli-<version>.jar --repo doriangrelu/keycloak-config-cli` proves it was built from this repository. See [Verifying the download](documentation/getting-started/installation.md#verifying-the-download).
+- Each release holds the SHA-256 checksum of the JAR (`keycloak-config-cli-<version>.jar.sha256`), and the JAR has a build provenance attestation, signed with Sigstore by the release workflow: `gh attestation verify keycloak-config-cli-<version>.jar --repo doriangrelu/keycloak-config-cli` proves it was built from this repository. See [Verifying the download](documentation/getting-started/installation.md#verify-the-download-optional).
 - Shell: two layouts of `shell.root`. A root that is itself the folder of a single realm (realm files and no realm subfolder) is now supported: `realm list` shows the folder name alone, `realm open` and `shell.realm` accept its name or `.`, the prompt shows it, and `kcc-targets.yaml` is read in that folder. `realm create` and `realm extract` are refused there (exit code `2`, start the shell on the parent folder). Without `shell.realm`, the realm is opened at start when the folder leaves no doubt, and the shell says so: the single-realm root in every mode, the only realm folder of the root in an interactive session only. A root that holds both realm files and realm folders is refused with exit code `2`. See [Two layouts](documentation/advanced/shell-realm-layouts.md#two-layouts).
 
 ### Changed

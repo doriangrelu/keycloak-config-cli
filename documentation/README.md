@@ -12,7 +12,7 @@ Welcome to the **Keycloak Config CLI** documentation. This tool enables you to i
 - [Migrating to 7.0.0](advanced/migration-7.md)
 
 ### Core Concepts
-- [Overview](getting-started/overview.md)
+- [Overview](getting-started/how-it-works.md)
 - [Managed Resources](getting-started/how-it-works.md)
 - [Operations and Import Process](reference/import-modes.md)
 

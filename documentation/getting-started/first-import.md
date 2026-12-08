@@ -1,164 +1,113 @@
-# Quick Start Guide
+# Your First Import
 
-Get up and running with Keycloak Config CLI in minutes.
+Ten minutes, from an empty Keycloak to a realm managed as code: start Keycloak, write a realm file, preview the changes, apply them, change the file and apply again.
 
-## Step 1: Prepare Your Keycloak Instance
-
-Ensure you have a Keycloak instance running. For local development:
+## 1. Start a local Keycloak
 
 ```bash
-docker run -d --name keycloak \
-  -p 8080:8080 \
+docker run --rm -p 8080:8080 \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
-  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin123 \
   quay.io/keycloak/keycloak:26.5.3 start-dev
 ```
 
-## Step 2: Create a Configuration File
+## 2. Write a realm file
 
-Create a file named `my-realm.yaml`:
+A realm file is a realm in the export format of Keycloak, in YAML or JSON. Keep only what you manage. Create `realms/shop/shop.yaml`:
 
 ```yaml
-realm: my-first-realm
+realm: shop
 enabled: true
-displayName: "My First Realm"
-
-# Define roles
 roles:
   realm:
-    - name: user
-      description: "Standard user role"
+    - name: customer
     - name: admin
-      description: "Administrator role"
-
-# Define groups with role assignments
 groups:
-  - name: users
+  - name: customers
     realmRoles:
-      - user
+      - customer
   - name: administrators
     realmRoles:
       - admin
-      - user
-
-# Define a client application
+      - customer
 clients:
-  - clientId: my-web-app
-    name: "My Web Application"
-    enabled: true
+  - clientId: shop-web
     publicClient: true
-    standardFlowEnabled: true
     redirectUris:
       - "http://localhost:3000/*"
     webOrigins:
       - "http://localhost:3000"
 ```
 
-## Step 3: Run the Import
+## 3. Preview the changes
+
+A dry run computes everything a real import would do, deletions included, and writes nothing:
 
 ```bash
 java -jar keycloak-config-cli.jar \
   --keycloak.url=http://localhost:8080 \
   --keycloak.user=admin \
-  --keycloak.password=admin \
-  --import.files.locations=my-realm.yaml
-```
-
-## Step 4: Verify the Import
-
-1. Open the Keycloak Admin Console: http://localhost:8080/admin
-2. Log in with `admin` / `admin`
-3. You should see `my-first-realm` in the realm dropdown
-4. Navigate to explore your imported configuration
-
-## Using Environment Variables
-
-You can also use environment variables for configuration:
-
-```bash
-export KEYCLOAK_URL=http://localhost:8080
-export KEYCLOAK_USER=admin
-export KEYCLOAK_PASSWORD=admin
-export IMPORT_FILES_LOCATIONS=my-realm.yaml
-
-java -jar keycloak-config-cli.jar
-```
-
-## Using a Configuration File
-
-Create an `application.yaml` file:
-
-```yaml
-keycloak:
-  url: http://localhost:8080
-  user: admin
-  password: admin
-
-import:
-  files:
-    locations:
-      - my-realm.yaml
-```
-
-Then run:
-
-```bash
-java -jar keycloak-config-cli.jar --spring.config.location=application.yaml
-```
-
-## Updating Configurations
-
-Simply modify your YAML file and run the import again. Keycloak Config CLI will:
-
-- **Create** new resources that don't exist
-- **Update** existing resources that differ from the file
-- **Leave** resources that already match the file as they are
-
-Every run compares the files with Keycloak itself (there is no cache): a change made by hand in Keycloak to an imported resource is undone by the next import.
-
-```yaml
-# Updated my-realm.yaml with a new group
-groups:
-  - name: users
-    realmRoles:
-      - user
-  - name: administrators
-    realmRoles:
-      - admin
-      - user
-  - name: moderators  # New group
-    realmRoles:
-      - user
-```
-
-```bash
-# Re-run the import
-java -jar keycloak-config-cli.jar \
-  --keycloak.url=http://localhost:8080 \
-  --keycloak.user=admin \
-  --keycloak.password=admin \
-  --import.files.locations=my-realm.yaml
-```
-
-## Deleting Resources
-
-The import files are the source of truth: for each resource type your files declare (for example a `groups` key), the resources of that type that no file declares are deleted from the realm. Types your files do not mention are not touched. Users, technical resources created by Keycloak and resources matched by `protectedResources` rules are never deleted.
-
-Check what an import would change, deletions included, with a dry run:
-
-```bash
-java -jar keycloak-config-cli.jar \
-  --keycloak.url=http://localhost:8080 \
-  --keycloak.user=admin \
-  --keycloak.password=admin \
-  --import.files.locations=my-realm.yaml \
+  --keycloak.password=admin123 \
+  --import.files.locations='./realms/shop/*' \
   --import.dry-run=true
 ```
 
-> **Warning**: Run a dry run before applying in production, since an import deletes the resources of declared types that are missing from your files. See [Managed Resources](how-it-works.md).
+The report gives one line per change, realm by realm, such as `+ Realm role 'customer'` or `+ Client 'shop-web'`, and ends with `Dry run: <n> change(s) pending.` `+` creates, `~` updates (with the changed fields, never their values), `-` deletes. The exit code is `0` when Keycloak already matches the files, `10` when changes are pending. Quote the pattern of `import.files.locations` so that your own shell does not expand it.
 
-## Next Steps
+## 4. Apply them
 
-- [Configuration Properties](../reference/configuration.md) - All available options
-- [Groups Configuration](../reference/resources/groups.md) - Detailed group configuration
-- [Examples](../reference/examples/basic-realm.md) - More configuration examples
+Run the same command without `--import.dry-run=true`. It ends with exit code `0`. Open the admin console (`http://localhost:8080/admin`, `admin` / `admin123`): the realm `shop` is there, with its roles, groups and client. Run it again: nothing changes, and a new dry run says `Dry run: no change pending.`
+
+## 5. Change the file, and apply again
+
+Add a group, rename a redirect URI, remove the group `customers`: the next dry run lists exactly that, and the import applies it.
+
+```text
+Realm 'shop': 3 change(s)
+  ~ Client 'shop-web' (redirectUris)
+  + Group '/support'
+  - Group '/customers'
+Dry run: 3 change(s) pending.
+```
+
+**The files are the only truth.** For each resource type the files of a realm declare (its key is present, even as an empty list), what no file declares is deleted. A type whose key is absent is not touched. Users, the resources Keycloak creates itself, and [protected resources](../advanced/protected-resources.md) are never deleted. A change made by hand in the admin console on something the files declare is undone at the next import. So read the deletions of every dry run. [How It Works](how-it-works.md) explains the rule.
+
+## Giving the options
+
+There is no `--help` option. What the tool does is chosen with `run.operation`: `IMPORT` (the default), `NORMALIZE` or `SHELL`. Every option is a Spring Boot property, given in one of three ways:
+
+| Way | Example |
+|---|---|
+| Command line argument | `--keycloak.url=http://localhost:8080` |
+| Environment variable: upper case, dots become `_`, hyphens removed | `KEYCLOAK_URL=http://localhost:8080`, `IMPORT_DRYRUN=true` |
+| Configuration file | `--spring.config.location=./application.yaml` |
+
+A command line argument wins over an environment variable. Keep passwords out of the command line: use an environment variable, or files with `SPRING_CONFIG_IMPORT=configtree:/run/secrets/` (the file `/run/secrets/keycloak.password` sets `keycloak.password`). Every property is in [Configuration Properties](../reference/configuration.md).
+
+## Laying out the files
+
+Keep one folder per realm, split by resource type. Every file starts with the same `realm` key, and the files of a realm are merged at import:
+
+```text
+realms/
+└── shop/
+    ├── 00-realm.yaml     realm: shop, and the settings of the realm
+    ├── 20-clients.yaml   realm: shop, clients: [...]
+    ├── 30-roles.yaml     realm: shop, roles: {...}
+    └── 40-groups.yaml    realm: shop, groups: [...]
+```
+
+The files of a location are read in the order of their name: the numbers put a file that defines roles before a file whose groups give them. This is the layout the [shell](shell-basics.md) writes. `import.files.locations` takes a file, an Ant pattern or a URL, several separated by commas:
+
+```bash
+--import.files.locations='./realms/shop/*'
+--import.files.locations='./realms/shop/*,./realms/billing/*'
+```
+
+See [Import File Patterns](../reference/import-patterns.md).
+
+## Next
+
+- [How It Works](how-it-works.md): the cleanup rule, what is never deleted, the order of the changes.
+- [The Shell: the Basics](shell-basics.md): write the realm files with a guided editor instead of by hand.
+- Start from an existing realm: [normalize an export](../advanced/normalization.md), or [extract it with the shell](../advanced/shell-connected-mode.md#extracting-a-realm).

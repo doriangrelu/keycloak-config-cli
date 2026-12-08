@@ -2,50 +2,6 @@
 
 keycloak-config-cli has three operations, chosen with `run.operation`. An import has no mode or strategy to choose: every run follows the same process.
 
-## Operation Modes
-
-### IMPORT Mode (Default)
-
-Imports configuration from files into Keycloak:
-
-```bash
-java -jar keycloak-config-cli.jar \
-  --run.operation=IMPORT \
-  --import.files.locations='/config/*'
-```
-
-### NORMALIZE Mode
-
-Turns realm exports of Keycloak into minimal import files (see [Normalization](../advanced/normalization.md)):
-
-```bash
-java -jar keycloak-config-cli.jar \
-  --run.operation=NORMALIZE \
-  --normalization.files.input-locations=/exports/*.json \
-  --normalization.files.output-directory=/output/ \
-  --normalization.output-format=YAML
-```
-
-### SHELL Mode
-
-Starts the guided, offline editor of realm files (see [Interactive Shell](../getting-started/shell-basics.md)):
-
-```bash
-java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms
-```
-
-## How an Import Works
-
-An import has no strategy to choose: every run does the same thing, like `kubectl apply`.
-
-1. **Read**: all the import files are read, rendered (when [Mustache templating](../advanced/templating.md) is enabled) and parsed before anything is changed in Keycloak. An invalid file (unreadable, unparsable, undefined template variable, invalid `protectedResources` regular expression) fails the import with exit code `2`, and Keycloak is left unchanged.
-2. **Merge**: the files that target the same realm are merged into one declaration of the realm.
-3. **Compare**: the declaration is compared with the current content of Keycloak. There is no checksum and no state stored between runs: every file is compared with Keycloak on every run.
-4. **Apply**: what the files declare is created or updated, one change at a time, in the order of their dependencies.
-5. **Clean**: for each resource type the files of the realm declare (key present, even as an empty list), the resources of that type that no file declares are deleted. Types no file declares are not touched. Users, technical resources created by Keycloak and [protected resources](../advanced/protected-resources.md) are never deleted. See [Managed Resources](../getting-started/how-it-works.md).
-
-Because Keycloak is compared on every run, a change made by hand in Keycloak to a declared resource is undone by the next import. Run a [dry run](../advanced/ci-and-dry-run.md) (`--import.dry-run=true`) to see the changes an import would make, deletions included, without applying them.
-
 ## File Processing
 
 ### Single File Import
