@@ -97,7 +97,7 @@ realms/
     └── 40-groups.yaml    realm: shop, groups: [...]
 ```
 
-The files of a location are read in the order of their name: the numbers put a file that defines roles before a file whose groups give them. This is the layout the [shell](shell-basics.md) writes. `import.files.locations` takes a file, an Ant pattern or a URL, several separated by commas:
+The files of a realm are merged before anything is applied, and the changes are applied in the order of their dependencies (roles before the groups that give them), so the order of the files does not matter; the numbers only keep the folder readable. This is the layout the [shell](shell-basics.md) writes. `import.files.locations` takes a file, an Ant pattern or a URL, several separated by commas:
 
 ```bash
 --import.files.locations='./realms/shop/*'

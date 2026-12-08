@@ -86,7 +86,7 @@ java -jar ./target/keycloak-config-cli.jar \
   --import.files.locations='./config/*'
 ```
 
-Keep the files small: start from the [examples](documentation/reference/examples/basic-realm.md), or [normalize](documentation/advanced/normalization.md) an export to remove identifiers and default values. More examples are in the [test resources](src/test/resources/import-files).
+Keep the files small: start from the [examples](documentation/reference/example-realm.md), or [normalize](documentation/advanced/normalization.md) an export to remove identifiers and default values. More examples are in the [test resources](src/test/resources/import-files).
 
 To try the tool end to end, the [sample](sample/README.md) starts a throwaway Keycloak with Docker Compose and runs scripted scenarios: dry run, import, cleanup, protected resources, exit codes and the shell.
 
@@ -101,7 +101,7 @@ The full documentation is in [`documentation/`](documentation/README.md).
 | Topic | Pages |
 |---|---|
 | Getting started | [Installation](documentation/getting-started/installation.md), [Quick start](documentation/getting-started/first-import.md), [Usage guide](documentation/getting-started/first-import.md), [Configuration properties](documentation/reference/configuration.md), [Migrating to 7.0.0](documentation/advanced/migration-7.md) |
-| Concepts | [Overview](documentation/getting-started/how-it-works.md), [Managed resources](documentation/getting-started/how-it-works.md), [Operations and import process](documentation/reference/import-modes.md) |
+| Concepts | [Overview](documentation/getting-started/how-it-works.md), [Managed resources](documentation/getting-started/how-it-works.md), [Operations and import process](documentation/reference/import-patterns.md) |
 | Resource types | [Realms](documentation/reference/resources/realms.md), [Clients](documentation/reference/resources/clients.md), [Client scopes](documentation/reference/resources/client-scopes.md), [Roles](documentation/reference/resources/roles.md), [Groups](documentation/reference/resources/groups.md), [Users](documentation/reference/resources/users.md), [Authentication flows](documentation/reference/resources/authentication-flows.md), [Identity providers](documentation/reference/resources/identity-providers.md) |
 | Advanced | [Dry run](documentation/advanced/ci-and-dry-run.md), [Normalization](documentation/advanced/normalization.md), [Protected resources](documentation/advanced/protected-resources.md), [Templating with Mustache](documentation/advanced/templating.md) |
 | Reference | [Supported features](documentation/reference/features.md), [Import file patterns](documentation/reference/import-patterns.md), [Exit codes](documentation/reference/exit-codes.md) |

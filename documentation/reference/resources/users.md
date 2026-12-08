@@ -1,10 +1,10 @@
-# Users Configuration
+# Users
 
-Users represent individuals who can authenticate with Keycloak. Keycloak Config CLI supports user creation and management.
+This page covers the users of a realm, declared under the `users` key. Users are the one resource type the import never deletes.
 
 > The `{{...}}` placeholders in the examples are [Mustache variables](../../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no password is written in the files.
 
-## Basic User Definition
+## A minimal example
 
 ```yaml
 users:
@@ -15,116 +15,7 @@ users:
     lastName: Doe
 ```
 
-## User with Password
-
-```yaml
-users:
-  - username: john.doe
-    enabled: true
-    email: john.doe@example.com
-    credentials:
-      - type: password
-        value: "{{initialPassword}}"
-        temporary: true  # Force password change on first login
-```
-
-## User with Roles
-
-### Realm Roles
-
-```yaml
-users:
-  - username: admin.user
-    enabled: true
-    email: admin@example.com
-    realmRoles:
-      - admin
-      - user
-```
-
-### Client Roles
-
-```yaml
-users:
-  - username: api.user
-    enabled: true
-    email: api.user@example.com
-    clientRoles:
-      my-api:
-        - read
-        - write
-      another-client:
-        - viewer
-```
-
-## User with Groups
-
-```yaml
-users:
-  - username: john.doe
-    enabled: true
-    groups:
-      - /employees
-      - /engineering/backend
-```
-
-## User Attributes
-
-```yaml
-users:
-  - username: john.doe
-    enabled: true
-    attributes:
-      department:
-        - "Engineering"
-      employee-id:
-        - "EMP001"
-      phone:
-        - "+1-555-0100"
-      location:
-        - "New York"
-```
-
-## Required Actions
-
-Force users to perform actions on next login:
-
-```yaml
-users:
-  - username: new.user
-    enabled: true
-    requiredActions:
-      - UPDATE_PASSWORD
-      - VERIFY_EMAIL
-      - UPDATE_PROFILE
-      - CONFIGURE_TOTP
-```
-
-Available actions:
-- `UPDATE_PASSWORD` - Change password
-- `VERIFY_EMAIL` - Verify email address
-- `UPDATE_PROFILE` - Update profile information
-- `CONFIGURE_TOTP` - Set up two-factor authentication
-- `terms_and_conditions` - Accept terms
-
-## Email Verification
-
-```yaml
-users:
-  - username: verified.user
-    enabled: true
-    email: verified@example.com
-    emailVerified: true
-
-  - username: unverified.user
-    enabled: true
-    email: unverified@example.com
-    emailVerified: false
-    requiredActions:
-      - VERIFY_EMAIL
-```
-
-## Complete User Example
+## A typical example
 
 ```yaml
 users:
@@ -134,58 +25,63 @@ users:
     emailVerified: true
     firstName: John
     lastName: Doe
-
-    # Authentication
     credentials:
       - type: password
         value: "{{johnInitialPassword}}"
-        temporary: true
-
-    # Attributes
+        temporary: true # forces a password change at first login
     attributes:
       department:
         - "Engineering"
-      employee-id:
-        - "EMP001"
-      manager:
-        - "jane.smith"
-      hire-date:
-        - "2023-01-15"
-
-    # Authorization
     realmRoles:
       - user
-      - developer
     clientRoles:
       my-api:
         - read
         - write
-      jira-integration:
-        - user
-
-    # Group membership
     groups:
       - /employees
       - /engineering/backend
-      - /projects/alpha
-
-    # Required actions
     requiredActions:
       - UPDATE_PASSWORD
 ```
 
-## Service Account Users
+- Attribute values are always lists.
+- Groups are written with their full path, starting with `/`.
+- Required actions are Keycloak aliases such as `UPDATE_PASSWORD`, `VERIFY_EMAIL`, `UPDATE_PROFILE`, `CONFIGURE_TOTP` or `terms_and_conditions`.
 
-Service accounts are created automatically for confidential clients with `serviceAccountsEnabled`:
+## What keycloak-config-cli does with users
+
+### Users are never deleted
+
+A user missing from the import files stays in Keycloak, even when the `users` key is present. To deactivate a user, declare it with `enabled: false`. See [how it works](../../getting-started/how-it-works.md).
+
+### Passwords and secrets
+
+Never write a real password in a file: use a Mustache placeholder, as in the examples.
+
+To set a password only while the user is created, give the credential the user label `initial`. The password is then not applied again on later imports. See [User - Initial Password](../features.md#user---initial-password).
 
 ```yaml
-# In clients configuration
+credentials:
+  - type: password
+    userLabel: initial
+    value: "{{initialPassword}}"
+```
+
+### References: groups and roles must exist
+
+Roles and groups a user refers to must exist in the realm, from the files or already in Keycloak. The import creates roles and groups before the users that use them. A group is referenced by its full path (`/engineering/backend`), a client role under the `clientId` of its client.
+
+### Service account users
+
+Keycloak creates the service account user of a client that has `serviceAccountsEnabled`. Declare it in `users` only to give it roles, with `serviceAccountClientId`:
+
+```yaml
 clients:
   - clientId: my-service
     serviceAccountsEnabled: true
     publicClient: false
 
-# Configure service account user
 users:
   - username: service-account-my-service
     serviceAccountClientId: my-service
@@ -194,172 +90,29 @@ users:
     clientRoles:
       realm-management:
         - view-users
-        - view-clients
 ```
 
-## Federated Identity
+### Federated identities
 
-Link users to external identity providers:
+A user can be linked to an identity provider declared in the realm:
 
 ```yaml
 users:
   - username: google.user
     enabled: true
-    email: user@gmail.com
     federatedIdentities:
       - identityProvider: google
         userId: "google-user-id-123"
-        userName: "user@gmail.com"
+        userName: "user@example.com"
 ```
 
-## Multiple Users Example
+### Managing users apart from the realm
 
-```yaml
-users:
-  # Admin user
-  - username: admin
-    enabled: true
-    email: admin@example.com
-    emailVerified: true
-    firstName: System
-    lastName: Administrator
-    realmRoles:
-      - admin
-    groups:
-      - /administrators
-    credentials:
-      - type: password
-        value: "{{adminPassword}}"
-        temporary: false
+Because users are never deleted, you can keep them in separate files, or leave them to user federation or self-registration for real environments.
 
-  # Regular users
-  - username: alice
-    enabled: true
-    email: alice@example.com
-    firstName: Alice
-    lastName: Smith
-    realmRoles:
-      - user
-    groups:
-      - /employees
-      - /engineering
-    credentials:
-      - type: password
-        value: "{{defaultPassword}}"
-        temporary: true
+## See also
 
-  - username: bob
-    enabled: true
-    email: bob@example.com
-    firstName: Bob
-    lastName: Johnson
-    realmRoles:
-      - user
-    groups:
-      - /employees
-      - /sales
-    credentials:
-      - type: password
-        value: "{{defaultPassword}}"
-        temporary: true
-
-  # Disabled user
-  - username: former.employee
-    enabled: false
-    email: former@example.com
-```
-
-## Cleanup
-
-Users are never deleted: a user missing from the import files stays in Keycloak, even when the `users` key is present. To deactivate a user, declare it with `enabled: false`. See [Managed Resources](../../getting-started/how-it-works.md).
-
-## User Import Best Practices
-
-### 1. Never Commit Real Passwords
-
-```yaml
-# Good: Use variables
-credentials:
-  - type: password
-    value: "{{userPassword}}"
-
-# Bad: Hardcoded password
-credentials:
-  - type: password
-    value: "MyP@ssw0rd!"  # Never do this!
-```
-
-### 2. Use Temporary Passwords
-
-```yaml
-credentials:
-  - type: password
-    value: "{{initialPassword}}"
-    temporary: true  # Force change on first login
-```
-
-### 3. Prefer Groups Over Direct Roles
-
-```yaml
-# Good: Assign via groups
-groups:
-  - /administrators  # Group has admin role
-
-# Less preferred: Direct role assignment
-realmRoles:
-  - admin
-```
-
-### 4. Keep User Management Separate
-
-Consider managing users separately from other configuration:
-
-```
-config/
-├── realm/
-│   ├── 00-realm.yaml
-│   ├── 01-roles.yaml
-│   └── 02-clients.yaml
-└── users/
-    └── users.yaml  # Managed separately or via other means
-```
-
-### 5. Consider User Federation
-
-For production systems, prefer:
-- LDAP/Active Directory integration
-- Identity provider federation
-- Self-registration
-
-Over importing users directly.
-
-## Troubleshooting
-
-### User Not Created
-
-Check:
-- Username is unique
-- Email is unique (if `duplicateEmailsAllowed: false`)
-- Required roles exist
-- Required groups exist
-
-### Group Assignment Failed
-
-Ensure groups exist and paths are correct:
-
-```yaml
-groups:
-  - /employees              # Root group
-  - /engineering/backend    # Nested group with full path
-```
-
-### Password Not Set
-
-Verify credential format:
-
-```yaml
-credentials:
-  - type: password         # Must be "password"
-    value: "..."           # Non-empty value
-    temporary: true/false  # Boolean, not string
-```
+- [Keycloak server administration guide](https://www.keycloak.org/docs/latest/server_admin/)
+- [How it works](../../getting-started/how-it-works.md)
+- [Templating](../../advanced/templating.md)
+- [Features](../features.md)

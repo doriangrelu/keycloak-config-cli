@@ -1,337 +1,100 @@
-# Realms Configuration
+# Realms
 
-Realms are the top-level container in Keycloak. Each realm manages its own set of users, credentials, roles, and groups.
+This page covers the realm itself: its name and its settings (login, tokens, password policy, SMTP, events, and so on). A realm file is a Keycloak realm export: the settings sit at the top level, and the resources of the realm (`roles`, `groups`, `clients`, `users`...) sit under their own keys.
 
 > The `{{...}}` placeholders in the examples are [Mustache variables](../../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no secret is written in the files.
 
-## Basic Realm Definition
+## A minimal example
 
 ```yaml
 realm: my-realm
 enabled: true
 ```
 
-## Realm Display Settings
+## A typical example
 
 ```yaml
 realm: my-realm
 enabled: true
 displayName: "My Application"
-displayNameHtml: "<strong>My Application</strong>"
-```
 
-## Login Settings
-
-```yaml
-realm: my-realm
-enabled: true
-
-# Login page behavior
+# Login
 loginWithEmailAllowed: true
-duplicateEmailsAllowed: false
-registrationAllowed: true
-registrationEmailAsUsername: false
-editUsernameAllowed: false
-resetPasswordAllowed: true
-rememberMe: true
-verifyEmail: false
-loginTheme: "keycloak"
-```
-
-## Token Settings
-
-```yaml
-realm: my-realm
-
-# Access tokens
-accessTokenLifespan: 300              # 5 minutes
-accessTokenLifespanForImplicitFlow: 900
-
-# SSO Session
-ssoSessionIdleTimeout: 1800           # 30 minutes
-ssoSessionMaxLifespan: 36000          # 10 hours
-
-# Offline Session
-offlineSessionIdleTimeout: 2592000    # 30 days
-offlineSessionMaxLifespanEnabled: true
-offlineSessionMaxLifespan: 5184000    # 60 days
-
-# Refresh tokens
-refreshTokenMaxReuse: 0
-
-# Client session
-clientSessionIdleTimeout: 0           # Use SSO session timeout
-clientSessionMaxLifespan: 0           # Use SSO session timeout
-```
-
-## Password Policy
-
-```yaml
-realm: my-realm
-passwordPolicy: >-
-  length(8) and
-  digits(1) and
-  lowerCase(1) and
-  upperCase(1) and
-  specialChars(1) and
-  notUsername and
-  notEmail and
-  passwordHistory(3)
-```
-
-Available policies:
-- `length(n)` - Minimum length
-- `digits(n)` - Minimum digits
-- `lowerCase(n)` - Minimum lowercase
-- `upperCase(n)` - Minimum uppercase
-- `specialChars(n)` - Minimum special characters
-- `notUsername` - Cannot be username
-- `notEmail` - Cannot be email
-- `passwordHistory(n)` - Cannot reuse last n passwords
-- `hashIterations(n)` - PBKDF2 iterations
-- `forceExpiredPasswordChange(n)` - Force change after n days
-- `maxLength(n)` - Maximum length
-
-## Brute Force Protection
-
-```yaml
-realm: my-realm
-bruteForceProtected: true
-permanentLockout: false
-maxFailureWaitSeconds: 900
-minimumQuickLoginWaitSeconds: 60
-waitIncrementSeconds: 60
-quickLoginCheckMilliSeconds: 1000
-maxDeltaTimeSeconds: 43200
-failureFactor: 30
-```
-
-## Email Settings
-
-```yaml
-realm: my-realm
-smtpServer:
-  host: "smtp.example.com"
-  port: "587"
-  from: "keycloak@example.com"
-  fromDisplayName: "Keycloak"
-  replyTo: "no-reply@example.com"
-  starttls: "true"
-  auth: "true"
-  user: "{{smtpUser}}"
-  password: "{{smtpPassword}}"
-```
-
-## Internationalization
-
-```yaml
-realm: my-realm
-internationalizationEnabled: true
-supportedLocales:
-  - en
-  - fr
-  - de
-  - es
-defaultLocale: "en"
-```
-
-## Events Configuration
-
-### Login Events
-
-```yaml
-realm: my-realm
-eventsEnabled: true
-eventsExpiration: 2592000  # 30 days
-eventsListeners:
-  - jboss-logging
-enabledEventTypes:
-  - LOGIN
-  - LOGIN_ERROR
-  - LOGOUT
-  - REGISTER
-  - REGISTER_ERROR
-```
-
-### Admin Events
-
-```yaml
-realm: my-realm
-adminEventsEnabled: true
-adminEventsDetailsEnabled: true
-```
-
-## OTP Policy
-
-```yaml
-realm: my-realm
-otpPolicyType: "totp"
-otpPolicyAlgorithm: "HmacSHA1"
-otpPolicyDigits: 6
-otpPolicyInitialCounter: 0
-otpPolicyLookAheadWindow: 1
-otpPolicyPeriod: 30
-```
-
-## WebAuthn Policy
-
-```yaml
-realm: my-realm
-webAuthnPolicyRpEntityName: "My Application"
-webAuthnPolicySignatureAlgorithms:
-  - ES256
-  - RS256
-webAuthnPolicyRpId: ""
-webAuthnPolicyAttestationConveyancePreference: "not specified"
-webAuthnPolicyAuthenticatorAttachment: "not specified"
-webAuthnPolicyRequireResidentKey: "not specified"
-webAuthnPolicyUserVerificationRequirement: "not specified"
-webAuthnPolicyCreateTimeout: 0
-webAuthnPolicyAvoidSameAuthenticatorRegister: false
-```
-
-## Complete Realm Example
-
-```yaml
-realm: production
-enabled: true
-displayName: "Production Environment"
-
-# Login settings
-loginWithEmailAllowed: true
-duplicateEmailsAllowed: false
 registrationAllowed: false
 resetPasswordAllowed: true
-rememberMe: true
 verifyEmail: true
-loginTheme: "custom-theme"
 
-# Token lifespans
+# Tokens and sessions (seconds)
 accessTokenLifespan: 300
 ssoSessionIdleTimeout: 1800
 ssoSessionMaxLifespan: 36000
-offlineSessionIdleTimeout: 2592000
-offlineSessionMaxLifespanEnabled: true
-offlineSessionMaxLifespan: 5184000
 
 # Security
-passwordPolicy: "length(12) and digits(1) and upperCase(1) and lowerCase(1) and specialChars(1) and notUsername"
+passwordPolicy: "length(12) and digits(1) and upperCase(1) and lowerCase(1) and notUsername"
 bruteForceProtected: true
-permanentLockout: false
-maxFailureWaitSeconds: 900
 failureFactor: 5
 
-# SMTP
+# Email: the password comes from a variable, never from the file
 smtpServer:
-  host: "{{smtpHost}}"
-  port: "{{smtpPort}}"
+  host: "smtp.example.com"
+  port: "587"
   from: "no-reply@example.com"
-  fromDisplayName: "My Application"
   starttls: "true"
   auth: "true"
   user: "{{smtpUser}}"
   password: "{{smtpPassword}}"
 
-# Internationalization
+# Languages
 internationalizationEnabled: true
-supportedLocales:
-  - en
-  - fr
-defaultLocale: "en"
+supportedLocales: [en, fr]
+defaultLocale: en
 
 # Events
 eventsEnabled: true
 eventsExpiration: 604800
 adminEventsEnabled: true
 adminEventsDetailsEnabled: true
+```
 
-# Roles
+All the realm settings of the Keycloak export format are accepted under the same names (OTP policy, WebAuthn policy, themes, and so on). To find the names, export a realm from the Keycloak admin console, or use [normalization](../../advanced/normalization.md) to keep only what differs from the defaults.
+
+## What keycloak-config-cli does with realms
+
+### Secrets
+
+Do not write a secret in a file. Give the SMTP password, and any other secret, through a Mustache variable, as in the example above. A realm name can also come from a variable with a default: `realm: "{{realmName:my-realm}}"`.
+
+### The default role
+
+The import never applies the top-level `defaultRole` key. The composites of the default role are set by a `roles.realm` entry named `default-roles-<realm>`:
+
+```yaml
+realm: my-realm
 roles:
   realm:
-    # Default role for new users (the top-level defaultRole key is not applied by the import)
-    - name: default-roles-production
-      description: "${role_default-roles}"
+    - name: default-roles-my-realm
       composites:
         realm:
           - user
     - name: user
-      description: "Standard user"
-    - name: admin
-      description: "Administrator"
-
-# Groups
-groups:
-  - name: users
-    realmRoles:
-      - user
-  - name: administrators
-    realmRoles:
-      - admin
-      - user
-
-# Clients
-clients:
-  - clientId: web-app
-    name: "Web Application"
-    enabled: true
-    publicClient: true
-    standardFlowEnabled: true
-    redirectUris:
-      - "https://app.example.com/*"
-    webOrigins:
-      - "https://app.example.com"
 ```
 
-## Realm Import Best Practices
+See [Roles](roles.md#default-roles).
 
-### 1. Environment-Specific Settings
+### One file or several
 
-Use [Mustache templating](../../advanced/templating.md):
+A realm can be split over several files, for instance one per resource type (`00-realm.yaml`, `01-roles.yaml`, `02-groups.yaml`, `03-clients.yaml`). See [Import patterns](../import-patterns.md).
 
-```yaml
-realm: "{{realmName:my-realm}}"
-smtpServer:
-  host: "{{smtpHost}}"
-  password: "{{smtpPassword}}"
-```
+### Cleanup
 
-### 2. Split Large Configurations
+The realm settings are updated in place. The cleanup rule applies to the resources under the realm: for each type a file of the realm declares (`roles`, `groups`, `clients`...), what no file declares is deleted. See [Managed resources](../managed-resources.md) and [How it works](../../getting-started/how-it-works.md).
 
-For complex realms, use multiple files:
+### Fine-grained admin permissions (FGAP v2)
 
-```
-config/
-├── 00-realm.yaml          # Realm settings only
-├── 01-roles.yaml          # Role definitions
-├── 02-groups.yaml         # Group definitions
-├── 03-clients.yaml        # Client definitions
-└── 04-users.yaml          # User definitions
-```
+On Keycloak 26.2 and later, enable the permissions with `adminPermissionsEnabled: true`. Do not declare the system-managed `admin-permissions` client in the files. See [Features](../features.md#fine-grained-admin-permissions-fgap).
 
-### 3. Secure Sensitive Data
+## See also
 
-Never commit secrets:
-
-```yaml
-# Good: Use variables
-smtpServer:
-  password: "{{smtpPassword}}"
-
-clients:
-  - clientId: my-app
-    secret: "{{clientSecret}}"
-```
-
-### 4. Document Your Configuration
-
-Use YAML comments:
-
-```yaml
-realm: production
-
-# Security: Enforce strong passwords
-passwordPolicy: "length(12) and digits(1) and specialChars(1)"
-
-# Session timeout: 30 minutes of inactivity
-ssoSessionIdleTimeout: 1800
-```
+- [Keycloak server administration guide](https://www.keycloak.org/docs/latest/server_admin/)
+- [Templating](../../advanced/templating.md)
+- [Roles](roles.md), [Groups](groups.md), [Clients](clients.md)

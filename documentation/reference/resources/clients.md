@@ -1,373 +1,116 @@
-# Clients Configuration
+# Clients
 
-Clients in Keycloak represent applications that can request authentication. Keycloak Config CLI provides comprehensive client management.
+This page covers the applications that ask Keycloak to authenticate users. They are declared under the `clients` key of a realm file.
 
-## Basic Client Definition
-
-### Public Client (SPA, Mobile App)
+## A minimal example
 
 ```yaml
+realm: my-realm
 clients:
   - clientId: my-spa
-    name: "My Single Page Application"
     enabled: true
     publicClient: true
     standardFlowEnabled: true
-    directAccessGrantsEnabled: false
     redirectUris:
-      - "http://localhost:3000/*"
       - "https://my-app.example.com/*"
     webOrigins:
-      - "http://localhost:3000"
       - "https://my-app.example.com"
 ```
 
-### Confidential Client (Backend Service)
+## A typical example
+
+A confidential client with a secret, scopes, a mapper and a client role:
 
 ```yaml
+realm: my-realm
 clients:
-  - clientId: my-backend-service
-    name: "Backend Service"
+  - clientId: my-backend
+    name: "Backend service"
     enabled: true
     publicClient: false
     serviceAccountsEnabled: true
     standardFlowEnabled: false
-    directAccessGrantsEnabled: false
-    secret: "{{clientSecret}}"  # Mustache variable, see ../advanced/templating.md
-```
-
-### Bearer-Only Client (API)
-
-```yaml
-clients:
-  - clientId: my-api
-    name: "My API"
-    enabled: true
-    bearerOnly: true
-```
-
-## Client Protocols
-
-### OpenID Connect (Default)
-
-A client created without `protocol` is `openid-connect`.
-
-```yaml
-clients:
-  - clientId: oidc-client
-    protocol: openid-connect
-    # ... OIDC specific config
-```
-
-### SAML
-
-```yaml
-clients:
-  - clientId: saml-client
-    protocol: saml
-    attributes:
-      saml.assertion.signature: "true"
-      saml.server.signature: "true"
-      saml_force_name_id_format: "true"
-      saml_name_id_format: "username"
-```
-
-## Authentication Flows
-
-### Standard Flow (Authorization Code)
-
-```yaml
-clients:
-  - clientId: web-app
-    standardFlowEnabled: true
-    redirectUris:
-      - "https://app.example.com/callback"
-```
-
-### Direct Access Grants (Resource Owner Password)
-
-Off unless the file turns it on: Keycloak creates a client without `directAccessGrantsEnabled` with the password grant disabled.
-
-```yaml
-clients:
-  - clientId: mobile-app
-    directAccessGrantsEnabled: true
-```
-
-### Service Account (Client Credentials)
-
-```yaml
-clients:
-  - clientId: backend-service
-    serviceAccountsEnabled: true
-    publicClient: false
-```
-
-### Implicit Flow (Legacy)
-
-```yaml
-clients:
-  - clientId: legacy-spa
-    implicitFlowEnabled: true
-```
-
-## Client Scopes
-
-### Default Client Scopes
-
-```yaml
-clients:
-  - clientId: my-app
-    defaultClientScopes:
-      - profile
-      - email
-      - roles
-```
-
-### Optional Client Scopes
-
-```yaml
-clients:
-  - clientId: my-app
-    optionalClientScopes:
-      - address
-      - phone
-      - offline_access
-```
-
-## Protocol Mappers
-
-Add custom claims to tokens. A mapper written without `protocol` takes the protocol of its client (`openid-connect` when the client does not write one); an existing mapper keeps its protocol.
-
-```yaml
-clients:
-  - clientId: my-app
+    secret: "{{backendSecret}}"
+    defaultClientScopes: [profile, email, roles]
+    optionalClientScopes: [address, phone, offline_access]
     protocolMappers:
-      # Add user attribute to token
       - name: department
-        protocol: openid-connect
         protocolMapper: oidc-usermodel-attribute-mapper
         config:
           user.attribute: department
           claim.name: department
-          id.token.claim: "true"
           access.token.claim: "true"
-          userinfo.token.claim: "true"
-
-      # Add hardcoded claim
-      - name: api-version
-        protocol: openid-connect
-        protocolMapper: oidc-hardcoded-claim-mapper
-        config:
-          claim.name: api_version
-          claim.value: "v2"
-          access.token.claim: "true"
-
-      # Add group membership
-      - name: groups
-        protocol: openid-connect
-        protocolMapper: oidc-group-membership-mapper
-        config:
-          claim.name: groups
-          full.path: "false"
-          id.token.claim: "true"
-          access.token.claim: "true"
-```
-
-## Client Roles
-
-Define roles specific to a client:
-
-```yaml
-clients:
-  - clientId: my-api
-    # ... other config
 
 roles:
   client:
-    my-api:
+    my-backend:
       - name: read
-        description: "Read access"
       - name: write
-        description: "Write access"
-      - name: admin
-        description: "Admin access"
 ```
 
-## Complete Client Example
+A bearer-only API is declared with `bearerOnly: true`. A SAML client is declared with `protocol: saml` and its settings under `attributes`.
 
-```yaml
-clients:
-  - clientId: my-web-application
-    name: "My Web Application"
-    description: "Main web application"
-    enabled: true
+## What keycloak-config-cli does with clients
 
-    # Client type
-    publicClient: false
-    bearerOnly: false
+### Cleanup and protected clients
 
-    # Authentication
-    standardFlowEnabled: true
-    implicitFlowEnabled: false
-    directAccessGrantsEnabled: false
-    serviceAccountsEnabled: false
+When at least one import file of the realm has a `clients` key, the clients that no file declares are deleted. Without the key, they are not touched. Run a [dry run](../../advanced/ci-and-dry-run.md) first: deleting a client ends its sessions. See [How it works](../../getting-started/how-it-works.md).
 
-    # URLs
-    rootUrl: "https://app.example.com"
-    baseUrl: "/"
-    redirectUris:
-      - "https://app.example.com/*"
-      - "http://localhost:3000/*"  # Development
-    webOrigins:
-      - "https://app.example.com"
-      - "http://localhost:3000"
-    adminUrl: "https://app.example.com/admin"
+The clients Keycloak creates are never deleted: `account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`. The `protectedResources` setting adds more, see [Protected resources](../../advanced/protected-resources.md).
 
-    # Security
-    secret: "{{myAppClientSecret}}"
+### Secrets
 
-    # Token settings
-    attributes:
-      access.token.lifespan: "300"
-      client.session.idle.timeout: "1800"
-      client.session.max.lifespan: "36000"
-      oauth2.device.authorization.grant.enabled: "false"
-      backchannel.logout.session.required: "true"
-      backchannel.logout.url: "https://app.example.com/logout/callback"
+Never write a client secret in a file: use a Mustache variable (`secret: "{{backendSecret}}"`, see [Templating](../../advanced/templating.md)).
 
-    # Scopes
-    defaultClientScopes:
-      - profile
-      - email
-      - roles
-    optionalClientScopes:
-      - address
-      - phone
-      - offline_access
+### Defaults
 
-    # Protocol mappers
-    protocolMappers:
-      - name: audience
-        protocol: openid-connect
-        protocolMapper: oidc-audience-mapper
-        config:
-          included.client.audience: "my-api"
-          access.token.claim: "true"
-      - name: department
-        protocol: openid-connect
-        protocolMapper: oidc-usermodel-attribute-mapper
-        config:
-          user.attribute: department
-          claim.name: department
-          access.token.claim: "true"
-```
+A client written without `protocol` is `openid-connect`. A client created without `directAccessGrantsEnabled` has the password grant disabled: turn it on in the file if you need it.
 
-## Service Account Configuration
+### Protocol mappers
 
-For machine-to-machine communication:
+A mapper written without `protocol` takes the protocol of its client (`openid-connect` when the client does not write one). An existing mapper keeps its protocol.
 
-```yaml
-clients:
-  - clientId: batch-processor
-    name: "Batch Processing Service"
-    enabled: true
-    publicClient: false
-    serviceAccountsEnabled: true
-    standardFlowEnabled: false
-    secret: "{{batchProcessorSecret}}"
+### Client scopes
 
-    # Service account roles
-    # Assign via user configuration
-```
+`defaultClientScopes` and `optionalClientScopes` reference [client scopes](client-scopes.md) by name.
 
-Then assign roles to the service account:
+### Service accounts
+
+Set `serviceAccountsEnabled: true` on the client, then give roles to its service account in a [user](users.md) entry named `service-account-<clientId>`, with `serviceAccountClientId`:
 
 ```yaml
 users:
-  - username: service-account-batch-processor
+  - username: service-account-my-backend
     enabled: true
-    serviceAccountClientId: batch-processor
-    realmRoles:
-      - batch-admin
+    serviceAccountClientId: my-backend
+    realmRoles: [batch-admin]
     clientRoles:
-      realm-management:
-        - view-users
+      realm-management: [view-users]
 ```
 
-## Client Authorization (Fine-Grained)
+### Client roles
 
-For advanced authorization scenarios:
+Client roles are declared under `roles.client.<clientId>`, not inside the client. See [Roles](roles.md).
+
+### Authentication flow overrides
+
+`authenticationFlowBindingOverrides` takes flow **aliases**, not Keycloak UUIDs. The tool resolves them:
 
 ```yaml
 clients:
-  - clientId: resource-server
-    authorizationServicesEnabled: true
-    authorizationSettings:
-      policyEnforcementMode: ENFORCING
-      resources:
-        - name: Document
-          uris:
-            - "/documents/*"
-          scopes:
-            - name: read
-            - name: write
-            - name: delete
-      policies:
-        - name: Admin Policy
-          type: role
-          config:
-            roles: '[{"id":"admin","required":true}]'
-      permissions:
-        - name: Document Admin Permission
-          type: resource
-          resources:
-            - Document
-          policies:
-            - Admin Policy
+  - clientId: my-app
+    authenticationFlowBindingOverrides:
+      browser: "my browser flow"
 ```
 
-## Cleanup
+See [Features](../features.md#client---authenticationflowbindingoverrides).
 
-When at least one import file of the realm has an `clients` key, the clients that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../../getting-started/how-it-works.md). Run a [dry run](../../advanced/ci-and-dry-run.md) first: deleting a client ends its sessions.
+### Fine-grained authorization
 
-### Protected Clients
+A resource server declares `authorizationServicesEnabled: true` and its `authorizationSettings` (resources, scopes, policies, permissions). The tool adds and removes them with the client. For the fine-grained admin permissions on `realm-management`, see [Features](../features.md#fine-grained-admin-permissions-fgap).
 
-Built-in clients are never deleted:
-- `account`
-- `account-console`
-- `admin-cli`
-- `broker`
-- `realm-management`
-- `security-admin-console`
+## See also
 
-## Troubleshooting
-
-### Client Creation Failed
-
-Check:
-- `clientId` is unique
-- Required fields are present
-- Secret is provided for confidential clients
-
-### Redirect URI Mismatch
-
-Ensure redirect URIs match exactly or use wildcards:
-
-```yaml
-redirectUris:
-  - "https://app.example.com/callback"      # Exact
-  - "https://app.example.com/*"             # Wildcard
-  - "http://localhost:*/*"                  # Port wildcard
-```
-
-### Token Issues
-
-Verify protocol mappers and scopes:
-
-```yaml
-defaultClientScopes:
-  - profile  # For user info
-  - email    # For email claim
-  - roles    # For role claims
-```
+- [Keycloak server administration guide](https://www.keycloak.org/docs/latest/server_admin/)
+- [Client scopes](client-scopes.md), [Roles](roles.md), [Users](users.md)
+- [Protected resources](../../advanced/protected-resources.md), [Troubleshooting](../troubleshooting.md)

@@ -67,7 +67,7 @@ The shell puts new elements in the files below (it creates them when needed), an
 | `40-groups` | `groups` |
 | `50-links` | `users`, `scopeMappings`, `clientScopeMappings`, `defaultGroups`, `identityProviderMappers` and `defaultRole` |
 
-The numbers follow the order of the dependencies: at import, each file is applied in the order of its name, so a file that cites roles or groups comes after the files that define them. `50-links` comes last for that reason: its elements cite roles, groups and clients (a user with a role, a default group, a scope mapping on a client, an identity provider mapper that gives a role or a group, the default role of the realm and its composites).
+The numbers follow the order of the dependencies, which keeps the folder readable: the import merges the files of a realm and applies the changes in the order of their dependencies anyway (only the settings of the realm itself follow the order of the names, the last file that sets a key deciding). `50-links` comes last because its elements cite roles, groups and clients (a user with a role, a default group, a scope mapping on a client, an identity provider mapper that gives a role or a group, the default role of the realm and its composites).
 
 A known limit: the `authorizationSettings` of a client (its resources, scopes and policies) stay in the client, in `20-clients`, but their policies may cite roles, groups or users defined in the later files. A realm that uses them may not import in this order: run a dry run after `realm reorganize` to check.
 

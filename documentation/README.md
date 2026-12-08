@@ -1,120 +1,57 @@
-# Keycloak Config CLI Documentation
+# keycloak-config-cli Documentation
 
-Welcome to the **Keycloak Config CLI** documentation. This tool enables you to import JSON/YAML-formatted configuration files into Keycloak using its REST interface, following the **Configuration as Code** approach.
+keycloak-config-cli applies Keycloak configuration as code: realm files in YAML or JSON, kept in Git, applied through the admin API like `kubectl apply`. It also offers an interactive shell that writes those files for you.
 
-## Table of Contents
+New here? Follow **Get started** in order: it takes you from the installation to a first import, then to the shell. Everything else can wait until you need it.
 
-### Getting Started
-- [Installation](getting-started/installation.md)
-- [Quick Start](getting-started/first-import.md)
-- [Usage Guide](getting-started/first-import.md): how to do each task, journey by journey
-- [Configuration Properties](reference/configuration.md)
-- [Migrating to 7.0.0](advanced/migration-7.md)
+## Get started
 
-### Core Concepts
-- [Overview](getting-started/how-it-works.md)
-- [Managed Resources](getting-started/how-it-works.md)
-- [Operations and Import Process](reference/import-modes.md)
+1. [Installation](getting-started/installation.md): download the JAR, or build it.
+2. [Your First Import](getting-started/first-import.md): a local Keycloak, one realm file, a dry run, an import.
+3. [How It Works](getting-started/how-it-works.md): the files are the only truth; what is created, updated, deleted, and never deleted.
+4. [The Shell: the Basics](getting-started/shell-basics.md): write realm files with a guided editor.
 
-### Configuration Reference
-- [Realms](reference/resources/realms.md)
-- [Clients](reference/resources/clients.md)
-- [Groups](reference/resources/groups.md)
-- [Roles](reference/resources/roles.md)
-- [Users](reference/resources/users.md)
-- [Authentication Flows](reference/resources/authentication-flows.md)
-- [Identity Providers](reference/resources/identity-providers.md)
-- [Client Scopes](reference/resources/client-scopes.md)
+## Going further
 
-### Examples
-- [Basic Realm Setup](reference/examples/basic-realm.md)
-- [Groups and Roles](reference/examples/groups-and-roles.md)
-- [Client Configuration](reference/examples/client-configuration.md)
-- [Full Realm Example](reference/example-realm.md)
+Importing:
 
-### Advanced Topics
-- [Dry Run](advanced/ci-and-dry-run.md)
-- [Environment-Specific Files](advanced/environment-files.md)
-- [Normalization](advanced/normalization.md)
-- [Protected Resources](advanced/protected-resources.md)
-- [Templating with Mustache](advanced/templating.md)
+- [Templating with Mustache](advanced/templating.md): one set of files for every environment, secrets from the environment.
+- [Environment-Specific Files](advanced/environment-files.md): resources that exist in one environment only.
+- [Protected Resources](advanced/protected-resources.md): keep what is managed elsewhere, and the resources Keycloak owns.
+- [Dry Run and CI](advanced/ci-and-dry-run.md): the dry run report, a CI pipeline, the day-to-day workflow.
+- [Normalization](advanced/normalization.md): turn an existing realm export into minimal files.
 
-### Interactive Shell
-- [Overview and Launch](getting-started/shell-basics.md)
-- [Connected Mode End to End](advanced/shell-connected-mode.md#the-connected-mode-end-to-end) and its [Known Limits](advanced/shell-connected-mode.md#known-limits)
-- [Commands](reference/shell-commands.md)
-- [Realm Files](advanced/shell-realm-layouts.md)
-- [Rules](advanced/shell-rules.md)
+The shell:
 
-### Technical Reference
-- [Supported Features](reference/features.md)
-- [Import File Patterns](reference/import-patterns.md)
-- [Managed Resources Details](reference/managed-resources.md)
-- [Normalization Technical Details](advanced/normalization.md)
-- [Red Hat SSO Compatibility](reference/rhsso-compatibility.md)
-- [Skip Server Info](reference/skip-server-info.md)
-- [Exit Codes](reference/exit-codes.md)
+- [The Connected Mode](advanced/shell-connected-mode.md): dry run and import on a development Keycloak, extract a realm made by hand, compare the files with the server.
+- [Realm Files and Layouts](advanced/shell-realm-layouts.md): a single realm at the root, sub-folders, the standard files, `realm format`, placeholders.
+- [Rules and Hardening](advanced/shell-rules.md): the built-in hardening rules, and the rules of your organisation.
 
----
+Upgrading:
 
-## What is Keycloak Config CLI?
+- [Migrating to 7.0.0](advanced/migration-7.md): from 6.x, the removed options and the new cleanup rule.
 
-Keycloak Config CLI is a command-line tool that allows you to:
+## Reference
 
-- **Apply** realm configurations to Keycloak from JSON or YAML files, like `kubectl apply` with manifests
-- **Update** existing configurations: only what differs from Keycloak is changed
-- **Delete** what the files no longer declare, for the resource types they declare, except users, technical resources of Keycloak and protected resources
-- **Preview** the changes with a dry run before applying them
-- **Automate** Keycloak configuration in CI/CD pipelines, with distinct exit codes
-
-## Key Features
-
-- **Declarative Configuration**: The import files are the only source of truth
-- **Idempotent Operations**: Run the same import multiple times safely
-- **Incremental Updates**: Only apply changes when necessary
-- **Safe Cleanup**: Users, technical resources and protected resources are never deleted
-- **Templating**: Mustache variables for the values that differ between environments
-- **Multiple File Formats**: Support for JSON and YAML
-
-Upgrading from 6.x? Read [Migrating to 7.0.0](advanced/migration-7.md).
-
-## Quick Example
-
-```yaml
-# realm-config.yaml
-realm: my-realm
-enabled: true
-clients:
-  - clientId: my-application
-    enabled: true
-    redirectUris:
-      - "https://my-app.example.com/*"
-groups:
-  - name: administrators
-    realmRoles:
-      - admin
-  - name: users
-```
-
-```bash
-java -jar keycloak-config-cli.jar \
-  --keycloak.url=http://localhost:8080 \
-  --keycloak.user=admin \
-  --keycloak.password=admin \
-  --import.files.locations=realm-config.yaml
-```
+- [Configuration Properties](reference/configuration.md): every property, its environment variable and default.
+- Resource types: [Realms](reference/resources/realms.md), [Clients](reference/resources/clients.md), [Client Scopes](reference/resources/client-scopes.md), [Roles](reference/resources/roles.md), [Groups](reference/resources/groups.md), [Users](reference/resources/users.md), [Authentication Flows](reference/resources/authentication-flows.md), [Identity Providers](reference/resources/identity-providers.md).
+- [Example: a Complete Realm](reference/example-realm.md).
+- [Shell Commands](reference/shell-commands.md): every command of the shell, its questions and options.
+- [Import Files and Patterns](reference/import-patterns.md): locations, patterns, several files and realms.
+- [Managed Resources](reference/managed-resources.md): the types that are cleaned, and what is kept.
+- [Supported Features](reference/features.md).
+- [Exit Codes](reference/exit-codes.md).
+- [Troubleshooting](reference/troubleshooting.md).
+- [Red Hat SSO Compatibility](reference/rhsso-compatibility.md), [Skip Server Info](reference/skip-server-info.md).
 
 ## Requirements
 
-- Java 25 or higher
-- Keycloak 26.x (built and tested against Keycloak 26.5.3)
-
-## License
-
-This project is licensed under the Apache License 2.0.
+Java 25 or higher, and Keycloak 26.x (built and tested against Keycloak 26.5.3).
 
 ## Contributing
 
 - [CONTRIBUTING.md](../CONTRIBUTING.md): build, tests, conventions, pull requests.
 - [AGENTS.md](../AGENTS.md): repository map, architecture rules, development workflow; the entry point for AI coding agents.
 - [ARCHITECTURE.md](../ARCHITECTURE.md) and [`architecture/`](architecture/): architecture decisions, EPICs and implementation plans (in French).
+
+Licensed under the Apache License 2.0.

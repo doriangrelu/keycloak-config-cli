@@ -13,6 +13,9 @@ The log says why a run failed, for example `Import failed (KEYCLOAK_UNAVAILABLE)
 | Exit `10` | Not an error: a dry run found changes. Read the report |
 | `{{name}}` appears as such in Keycloak | `import.mustache.enabled=true` was not set |
 | A resource disappeared after an import | Its type is declared in the files and no file declares it. Add it to the files, or protect it with `protectedResources`, see [How It Works](../getting-started/how-it-works.md) |
+| The roles of a group were removed after an import | A declared group has exactly the role mappings the files give it, and a client absent from its `clientRoles` loses all its roles there. List every role to keep under the group |
+| A user removed from the files is still in Keycloak | Users are never deleted. Declare the user with `enabled: false`, or delete it in Keycloak |
+| The `defaultRole` of an export has no effect | The import never applies the top-level `defaultRole` key: declare a `roles.realm` entry named `default-roles-<realm>` with its composites, see [Default Roles](resources/roles.md#default-roles) |
 | A resource was not deleted | Its type is declared in no file of the realm, or it is protected: a user, a resource Keycloak creates itself, or a `protectedResources` match |
 | Shell: `Variable 'x' has no value: give it with --var x=… or KCC_VAR_x` | Script mode cannot ask: give the value |
 | Shell: `Run 'realm format' first: <file>` | Run `realm format` once, commit, then go on |
