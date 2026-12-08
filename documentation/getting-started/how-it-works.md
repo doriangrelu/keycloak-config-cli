@@ -12,7 +12,7 @@ Like `kubectl apply` with manifests, keycloak-config-cli makes Keycloak match th
 
 There is no per-type mode and no option to turn deletion off: the former per-type properties under `import` (`managed.group`, `managed.client`, ...) no longer exist. A configuration that still sets one fails at startup, because unknown `import.*` properties are rejected.
 
-> **Tip**: A cleanup deletes what is missing from the files. Run a [dry run](../advanced/dry-run.md) (`--import.dry-run=true`) before applying a change, and review the deletions it reports.
+> **Tip**: A cleanup deletes what is missing from the files. Run a [dry run](../advanced/ci-and-dry-run.md) (`--import.dry-run=true`) before applying a change, and review the deletions it reports.
 
 ## The Cleanup Rule
 
@@ -138,7 +138,7 @@ java -jar keycloak-config-cli.jar \
   --import.dry-run=true
 ```
 
-The report lists the creations, updates and deletions the import would make. See [Dry Run](../advanced/dry-run.md).
+The report lists the creations, updates and deletions the import would make. See [Dry Run](../advanced/ci-and-dry-run.md).
 
 ### Declare Only the Types You Manage
 

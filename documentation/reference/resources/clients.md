@@ -329,7 +329,7 @@ clients:
 
 ## Cleanup
 
-When at least one import file of the realm has an `clients` key, the clients that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../concepts/managed-resources.md). Run a [dry run](../advanced/dry-run.md) first: deleting a client ends its sessions.
+When at least one import file of the realm has an `clients` key, the clients that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../../getting-started/how-it-works.md). Run a [dry run](../../advanced/ci-and-dry-run.md) first: deleting a client ends its sessions.
 
 ### Protected Clients
 

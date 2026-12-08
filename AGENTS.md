@@ -76,7 +76,7 @@ Adding or changing a resource type follows the existing types (`role` is the sim
 2. `application/<type>/`: the `*Reconciler` (what to create, update, delete, in which order) and its port (`port/*Gateway`).
 3. `infrastructure/keycloak/<type>/`: the `*KeycloakGateway` implementing the port and the MapStruct `*KeycloakMapper` (ADR-006). Keycloak errors are translated by the `sdk` layer, never caught ad hoc.
 4. Tests: unit tests for the reconciler and the mapper, an `*IT` in `service/` with its files in `src/test/resources/import-files/<feature>/`.
-5. User documentation in `documentation/configuration/` and the [features table](documentation/reference/features.md).
+5. User documentation in `documentation/reference/resources/` and the [features table](documentation/reference/features.md).
 
 ## Conventions
 
@@ -86,7 +86,7 @@ Adding or changing a resource type follows the existing types (`role` is the sim
 - **Tests first.** Write the failing test, then the code. Unit tests are `*Test` (Surefire), integration tests against Keycloak are `*IT` (Failsafe).
 - **Keep behaviour.** A change that must not alter behaviour keeps the existing tests unmodified and green. The command-line import and the normalization are covered by many integration tests: do not weaken them to make a change pass.
 - **Secrets.** A password, client secret or token never appears in output, logs, exception messages or written files.
-- **Configuration.** Unknown `keycloak.*` and `import.*` properties are rejected at startup. A new property needs its `@ConfigurationProperties` field, its default in `application.properties`, and a line in [configuration.md](documentation/getting-started/configuration.md).
+- **Configuration.** Unknown `keycloak.*` and `import.*` properties are rejected at startup. A new property needs its `@ConfigurationProperties` field, its default in `application.properties`, and a line in [configuration.md](documentation/reference/configuration.md).
 - **Commits.** Conventional style, as in the history: `feat(shell): …`, `fix(import): …`, `docs(architecture): …`, `test: …`, `chore: …`. One logical change per commit.
 - **Open source.** Never mention a company, a customer or an internal project in code, documentation or commit messages. Shell targets and examples use `example.org` / `example.com` hosts, and the shell is never meant to connect to a production Keycloak.
 
@@ -112,10 +112,10 @@ Small documentation fixes and one-line corrections do not need the full chain, b
 
 | When you change… | Update |
 |---|---|
-| A property, its default or an environment variable | [configuration.md](documentation/getting-started/configuration.md), and `application.properties` |
+| A property, its default or an environment variable | [configuration.md](documentation/reference/configuration.md), and `application.properties` |
 | An exit code or an error | [exit-codes.md](documentation/reference/exit-codes.md), ADR-005 if the rule changes |
-| Support for a Keycloak resource or field | `documentation/configuration/<type>.md`, [features.md](documentation/reference/features.md) |
-| What gets deleted or protected | [managed-resources.md](documentation/concepts/managed-resources.md), [protected-resources.md](documentation/advanced/protected-resources.md) |
-| A shell command, a rule or a file layout | [`documentation/shell/`](documentation/shell/README.md), and the shell scenarios of `sample/` |
-| A user-visible behaviour | [CHANGELOG.md](CHANGELOG.md) (`Unreleased`), and [migration-7.md](documentation/getting-started/migration-7.md) if it breaks 6.x usage |
+| Support for a Keycloak resource or field | `documentation/reference/resources/<type>.md`, [features.md](documentation/reference/features.md) |
+| What gets deleted or protected | [managed-resources.md](documentation/getting-started/how-it-works.md), [protected-resources.md](documentation/advanced/protected-resources.md) |
+| A shell command, a rule or a file layout | [shell basics](documentation/getting-started/shell-basics.md), [shell commands](documentation/reference/shell-commands.md), the shell pages of [`documentation/advanced/`](documentation/advanced/), and the shell scenarios of `sample/` |
+| A user-visible behaviour | [CHANGELOG.md](CHANGELOG.md) (`Unreleased`), and [migration-7.md](documentation/advanced/migration-7.md) if it breaks 6.x usage |
 | An architecture decision | A new or amended ADR, `ARCHITECTURE.md`; the EPIC and `TASKS.md` for progress |

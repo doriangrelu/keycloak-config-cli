@@ -231,7 +231,7 @@ authenticatorConfig:
 
 ## Cleanup
 
-When at least one import file of the realm has an `authenticationFlows` key, the flows that no file declares are deleted, and so are the authenticator configs no flow uses. Without the key, flows are not touched. See [Managed Resources](../concepts/managed-resources.md).
+When at least one import file of the realm has an `authenticationFlows` key, the flows that no file declares are deleted, and so are the authenticator configs no flow uses. Without the key, flows are not touched. See [Managed Resources](../../getting-started/how-it-works.md).
 
 ### Protected Flows
 

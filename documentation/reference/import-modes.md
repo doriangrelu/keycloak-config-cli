@@ -28,7 +28,7 @@ java -jar keycloak-config-cli.jar \
 
 ### SHELL Mode
 
-Starts the guided, offline editor of realm files (see [Interactive Shell](../shell/README.md)):
+Starts the guided, offline editor of realm files (see [Interactive Shell](../getting-started/shell-basics.md)):
 
 ```bash
 java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms
@@ -42,9 +42,9 @@ An import has no strategy to choose: every run does the same thing, like `kubect
 2. **Merge**: the files that target the same realm are merged into one declaration of the realm.
 3. **Compare**: the declaration is compared with the current content of Keycloak. There is no checksum and no state stored between runs: every file is compared with Keycloak on every run.
 4. **Apply**: what the files declare is created or updated, one change at a time, in the order of their dependencies.
-5. **Clean**: for each resource type the files of the realm declare (key present, even as an empty list), the resources of that type that no file declares are deleted. Types no file declares are not touched. Users, technical resources created by Keycloak and [protected resources](../advanced/protected-resources.md) are never deleted. See [Managed Resources](managed-resources.md).
+5. **Clean**: for each resource type the files of the realm declare (key present, even as an empty list), the resources of that type that no file declares are deleted. Types no file declares are not touched. Users, technical resources created by Keycloak and [protected resources](../advanced/protected-resources.md) are never deleted. See [Managed Resources](../getting-started/how-it-works.md).
 
-Because Keycloak is compared on every run, a change made by hand in Keycloak to a declared resource is undone by the next import. Run a [dry run](../advanced/dry-run.md) (`--import.dry-run=true`) to see the changes an import would make, deletions included, without applying them.
+Because Keycloak is compared on every run, a change made by hand in Keycloak to a declared resource is undone by the next import. Run a [dry run](../advanced/ci-and-dry-run.md) (`--import.dry-run=true`) to see the changes an import would make, deletions included, without applying them.
 
 ## File Processing
 
@@ -83,7 +83,7 @@ Use patterns to select files:
 --import.files.locations=/config/**/*.yaml  # Recursive
 ```
 
-All the forms (URLs, excludes, hidden files) are in [Import File Patterns](../reference/import-patterns.md).
+All the forms (URLs, excludes, hidden files) are in [Import File Patterns](import-patterns.md).
 
 ## File Formats
 
@@ -190,7 +190,7 @@ A type declared in one file of the realm is cleaned over all the files of the re
 
 ## Error Handling
 
-The import stops on the first error, and the exit code tells what kind of error it was (invalid configuration, Keycloak unavailable, Keycloak refused): see [Exit Codes](../reference/exit-codes.md).
+The import stops on the first error, and the exit code tells what kind of error it was (invalid configuration, Keycloak unavailable, Keycloak refused): see [Exit Codes](exit-codes.md).
 
 Since every file is read and parsed first, an invalid file changes nothing in Keycloak. A reference to a missing resource (a role, client, group or client scope that neither the files nor Keycloak have) fails the import with exit code `2`.
 
@@ -202,4 +202,4 @@ With `keycloak.availability-check.enabled=true`, keycloak-config-cli waits for K
 2. **Environment-Specific Files**: Use [Mustache templating](../advanced/templating.md) for environment differences
 3. **Logical File Organization**: Group related resources in same file or directory
 4. **Test in Development**: Always test imports in dev before production
-5. **Dry Run Before Cleanup**: Export the current config and run a [dry run](../advanced/dry-run.md) before declaring a new resource type, since missing resources of a declared type are deleted
+5. **Dry Run Before Cleanup**: Export the current config and run a [dry run](../advanced/ci-and-dry-run.md) before declaring a new resource type, since missing resources of a declared type are deleted

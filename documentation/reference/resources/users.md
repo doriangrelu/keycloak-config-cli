@@ -2,7 +2,7 @@
 
 Users represent individuals who can authenticate with Keycloak. Keycloak Config CLI supports user creation and management.
 
-> The `{{...}}` placeholders in the examples are [Mustache variables](../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no password is written in the files.
+> The `{{...}}` placeholders in the examples are [Mustache variables](../../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no password is written in the files.
 
 ## Basic User Definition
 
@@ -271,7 +271,7 @@ users:
 
 ## Cleanup
 
-Users are never deleted: a user missing from the import files stays in Keycloak, even when the `users` key is present. To deactivate a user, declare it with `enabled: false`. See [Managed Resources](../concepts/managed-resources.md).
+Users are never deleted: a user missing from the import files stays in Keycloak, even when the `users` key is present. To deactivate a user, declare it with `enabled: false`. See [Managed Resources](../../getting-started/how-it-works.md).
 
 ## User Import Best Practices
 

@@ -346,7 +346,7 @@ java -jar keycloak-config-cli.jar \
   --import.files.locations=clients.yaml
 ```
 
-The `{{...}}` placeholders of the file are [Mustache variables](../advanced/templating.md).
+The `{{...}}` placeholders of the file are [Mustache variables](../../advanced/templating.md).
 
 ## Best Practices
 
@@ -359,6 +359,6 @@ The `{{...}}` placeholders of the file are [Mustache variables](../advanced/temp
 
 ## See Also
 
-- [Clients Configuration](../configuration/clients.md)
-- [Client Scopes Configuration](../configuration/client-scopes.md)
+- [Clients Configuration](../resources/clients.md)
+- [Client Scopes Configuration](../resources/client-scopes.md)
 - [Basic Realm Example](basic-realm.md)

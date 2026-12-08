@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 /** The YAML examples of the rules page of the shell documentation are valid, and are the ones the page shows. */
 class DocumentedRulesTest {
 
-    private static final Path PAGE = Path.of("documentation/shell/rules.md");
+    private static final Path PAGE = Path.of("documentation/advanced/shell-rules.md");
     private static final Path RULES = Path.of("src/test/resources/shell/documented-rules.yaml");
     private static final Path ORGANISATION = Path.of("src/test/resources/shell/documented-organisation-rules.yaml");
     private static final Path DEFAULT_ROLE = Path.of("src/test/resources/shell/documented-default-role-rules.yaml");

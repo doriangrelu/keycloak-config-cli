@@ -155,10 +155,10 @@ java -jar keycloak-config-cli.jar \
   --import.dry-run=true
 ```
 
-> **Warning**: Run a dry run before applying in production, since an import deletes the resources of declared types that are missing from your files. See [Managed Resources](../concepts/managed-resources.md).
+> **Warning**: Run a dry run before applying in production, since an import deletes the resources of declared types that are missing from your files. See [Managed Resources](how-it-works.md).
 
 ## Next Steps
 
-- [Configuration Properties](configuration.md) - All available options
-- [Groups Configuration](../configuration/groups.md) - Detailed group configuration
-- [Examples](../examples/basic-realm.md) - More configuration examples
+- [Configuration Properties](../reference/configuration.md) - All available options
+- [Groups Configuration](../reference/resources/groups.md) - Detailed group configuration
+- [Examples](../reference/examples/basic-realm.md) - More configuration examples

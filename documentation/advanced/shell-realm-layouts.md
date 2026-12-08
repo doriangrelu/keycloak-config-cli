@@ -26,9 +26,9 @@ The folder of a realm may hold sub-folders (`clients/`, `roles/`, at any depth):
 
 Every file of a realm has the same `realm` key (for example `realm: "{{env}}-shop"`), which merges them at import. The numbers follow the order of the dependencies: at import, each file is applied in the order of its name, so a group that gives a role comes after the file that defines the role.
 
-Only the files that declare a top-level `realm` key belong to the realm, see [Two layouts](README.md#two-layouts): a file without it (`kcc-targets.yaml`, notes) is left alone, never loaded, formatted, reorganized, dry-run or imported.
+Only the files that declare a top-level `realm` key belong to the realm, see [Two layouts](../getting-started/shell-basics.md#two-layouts): a file without it (`kcc-targets.yaml`, notes) is left alone, never loaded, formatted, reorganized, dry-run or imported.
 
-The shell adapts to the organisation you already have. It reads every YAML and JSON file of the folder that declares the realm and remembers where each element comes from. An existing element is modified in its own file; a new element is added to the first file (in that order) that already declares its type, or else to the standard file above, which the shell creates at the root of the realm folder. A file of an environment (`09-test.qua.yaml`, see [Environment-Specific Files](../advanced/environment-files.md)) is never the target of a new element, whatever it already declares: the element would exist in that environment only. The format of the files (YAML or JSON) is chosen by `realm create`; an existing file keeps its own.
+The shell adapts to the organisation you already have. It reads every YAML and JSON file of the folder that declares the realm and remembers where each element comes from. An existing element is modified in its own file; a new element is added to the first file (in that order) that already declares its type, or else to the standard file above, which the shell creates at the root of the realm folder. A file of an environment (`09-test.qua.yaml`, see [Environment-Specific Files](environment-files.md)) is never the target of a new element, whatever it already declares: the element would exist in that environment only. The format of the files (YAML or JSON) is chosen by `realm create`; an existing file keeps its own.
 
 ## The standard layout
 
@@ -64,7 +64,7 @@ After that, a change only touches its own lines: comments, including the ones at
 
 ## Placeholders
 
-The shell reads and writes the source files, never the rendered ones, so the Mustache placeholders of [Templating with Mustache](../advanced/templating.md) stay as they are written: `{{appUrl}}`, `{{appUrl:https://localhost}}`, or a mix such as `{{env}}-shop`. Any text answer can use them, and the shell checks their syntax. A value containing a placeholder is written between double quotes, so that the file stays valid JSON or YAML before rendering.
+The shell reads and writes the source files, never the rendered ones, so the Mustache placeholders of [Templating with Mustache](templating.md) stay as they are written: `{{appUrl}}`, `{{appUrl:https://localhost}}`, or a mix such as `{{env}}-shop`. Any text answer can use them, and the shell checks their syntax. A value containing a placeholder is written between double quotes, so that the file stays valid JSON or YAML before rendering.
 
 `variables list` shows the variables of the realm, with their default value and the files that use them: this is what to give at import with `import.mustache.variables.*`.
 
@@ -74,7 +74,7 @@ A client secret is always a variable without a default value, never a value writ
 
 ## The first declaration of a type
 
-The import deletes what the files no longer declare, for each resource type the files declare (see [Managed Resources](../concepts/managed-resources.md)). If a realm declares no group yet and the shell writes the first one, the next import deletes all the other groups of Keycloak. Offline, the shell cannot know what Keycloak contains.
+The import deletes what the files no longer declare, for each resource type the files declare (see [Managed Resources](../getting-started/how-it-works.md)). If a realm declares no group yet and the shell writes the first one, the next import deletes all the other groups of Keycloak. Offline, the shell cannot know what Keycloak contains.
 
 So when a command is about to declare a type for the first time, the shell says it and asks for a confirmation, defaulting to no:
 
@@ -82,4 +82,4 @@ So when a command is about to declare a type for the first time, the shell says 
 ? At the next import, all the groups of Keycloak missing from the files will be deleted. Run a dry run first, then confirm. [y/N]:
 ```
 
-In a script there is no one to ask: the command fails with exit code `2` unless you add `--declare-type`. The same applies to the clients, to the realm roles, and to the roles of each client (the import cleans the roles of each client separately). A realm created by `realm create` declares its realm roles from the start (the default role, in `30-roles`), so `role create` there asks nothing for the realm roles, while the clients, the groups and the roles of each client still ask. For the clients, the groups and the roles of each client, the confirmation is asked for a realm created by the shell too, since the shell cannot know whether the realm already exists in Keycloak. For an existing realm, run a [dry run](../advanced/dry-run.md) before the import. Connected to a target, the confirmation lists what the next import would delete there: see [The first declaration on a connected target](commands.md#the-first-declaration-on-a-connected-target).
+In a script there is no one to ask: the command fails with exit code `2` unless you add `--declare-type`. The same applies to the clients, to the realm roles, and to the roles of each client (the import cleans the roles of each client separately). A realm created by `realm create` declares its realm roles from the start (the default role, in `30-roles`), so `role create` there asks nothing for the realm roles, while the clients, the groups and the roles of each client still ask. For the clients, the groups and the roles of each client, the confirmation is asked for a realm created by the shell too, since the shell cannot know whether the realm already exists in Keycloak. For an existing realm, run a [dry run](ci-and-dry-run.md) before the import. Connected to a target, the confirmation lists what the next import would delete there: see [The first declaration on a connected target](../reference/shell-commands.md#the-first-declaration-on-a-connected-target).

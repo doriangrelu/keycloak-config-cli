@@ -389,7 +389,7 @@ users:
 
 ## Cleanup
 
-Because this configuration declares `groups` and `roles`, the groups and roles it does not declare are deleted from the realm, and each declared group keeps exactly the role mappings listed here. Run a [dry run](../advanced/dry-run.md) first to check the deletions. See [Managed Resources](../concepts/managed-resources.md).
+Because this configuration declares `groups` and `roles`, the groups and roles it does not declare are deleted from the realm, and each declared group keeps exactly the role mappings listed here. Run a [dry run](../../advanced/ci-and-dry-run.md) first to check the deletions. See [Managed Resources](../../getting-started/how-it-works.md).
 
 ## Best Practices Demonstrated
 
@@ -402,5 +402,5 @@ Because this configuration declares `groups` and `roles`, the groups and roles i
 ## See Also
 
 - [Basic Realm Example](basic-realm.md)
-- [Groups Configuration](../configuration/groups.md)
-- [Roles Configuration](../configuration/roles.md)
+- [Groups Configuration](../resources/groups.md)
+- [Roles Configuration](../resources/roles.md)

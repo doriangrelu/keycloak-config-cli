@@ -1,6 +1,6 @@
 # Using keycloak-config-cli
 
-This guide answers "how do I ..." questions, one journey at a time: each one gives the commands to copy, what you should see, and a link to the reference page that holds the details. Read the [Quick Start](quick-start.md) first if you have never run the tool.
+This guide answers "how do I ..." questions, one journey at a time: each one gives the commands to copy, what you should see, and a link to the reference page that holds the details. Read the [Quick Start](first-import.md) first if you have never run the tool.
 
 - [1. Run it](#1-run-it)
 - [2. Apply a realm from files](#2-apply-a-realm-from-files)
@@ -51,7 +51,7 @@ docker run --rm \
 
 `-e KEYCLOAK_PASSWORD` without a value passes the variable of your own shell. Add `-it` to run the interactive [shell](#6-edit-realm-files-with-the-shell) in a container.
 
-Reference: [Configuration Properties](configuration.md).
+Reference: [Configuration Properties](../reference/configuration.md).
 
 ## 2. Apply a realm from files
 
@@ -66,7 +66,7 @@ realms/
     └── 40-groups.yaml    realm: shop, groups: [...]
 ```
 
-The files of a location are read in the order of their name: the numbers put a file that defines roles before a file whose groups give them. This is the layout the [shell](../shell/files.md) writes.
+The files of a location are read in the order of their name: the numbers put a file that defines roles before a file whose groups give them. This is the layout the [shell](../advanced/shell-realm-layouts.md) writes.
 
 **Point the tool at them** with `import.files.locations`: a file, an Ant pattern or a URL, several separated by commas. Quote the pattern so that your shell does not expand it.
 
@@ -112,7 +112,7 @@ protectedResources:
 
 A change made by hand in the admin console on something the files declare is undone at the next import. Read the deletions of every dry run.
 
-Reference: [Dry Run](../advanced/dry-run.md), [Managed Resources](../concepts/managed-resources.md), [Protected Resources](../advanced/protected-resources.md), [Import File Patterns](../reference/import-patterns.md).
+Reference: [Dry Run](../advanced/ci-and-dry-run.md), [Managed Resources](how-it-works.md), [Protected Resources](../advanced/protected-resources.md), [Import File Patterns](../reference/import-patterns.md).
 
 ## 3. Variables and secrets
 
@@ -154,7 +154,7 @@ Alternative: `--import.mustache.variables.shopApiSecret='${SHOP_API_SECRET}'`, i
 
 In a CI pipeline, store the secrets in the secret store of the tool, per environment, and expose them as environment variables of the job. The dry run report and the logs never show a value.
 
-Reference: [Templating with Mustache](../advanced/templating.md), [Mustache properties](configuration.md#mustache-templating).
+Reference: [Templating with Mustache](../advanced/templating.md), [Mustache properties](../reference/configuration.md#mustache-templating).
 
 ## 4. In a CI pipeline
 
@@ -219,7 +219,7 @@ For production, repeat the job with `environment: production`, after the qualifi
 | `4` | Keycloak refused: wrong credentials, missing rights, rejected or conflicting configuration | Fail; check the account and the configuration |
 | `10` | Dry run only: changes are pending | On a merge request, expected: show the report. In a scheduled check of the main branch, it means someone changed Keycloak by hand: fail and investigate |
 
-Reference: [Exit Codes](../reference/exit-codes.md), [Dry Run in a pipeline](../advanced/dry-run.md#in-a-pipeline).
+Reference: [Exit Codes](../reference/exit-codes.md), [Dry Run in a pipeline](../advanced/ci-and-dry-run.md#in-a-pipeline).
 
 ## 5. Turn an existing realm into code
 
@@ -251,11 +251,11 @@ java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms --
 
 `realm format` rewrites the files in the layout of the shell without changing their content; `realm reorganize` moves the elements to `00-realm`, `20-clients`, `30-roles`, `40-groups` and `50-links`. It keeps no backup: commit first. Finally, run a dry run against the realm the files come from: it should plan no change, or only changes you understand.
 
-Reference: [Normalization](../advanced/normalization.md), [`realm extract`](../shell/commands.md#realm-extract-realm), [`realm reorganize`](../shell/commands.md#realm-reorganize).
+Reference: [Normalization](../advanced/normalization.md), [`realm extract`](../reference/shell-commands.md#realm-extract-realm), [`realm reorganize`](../reference/shell-commands.md#realm-reorganize).
 
 ## 6. Edit realm files with the shell
 
-The shell is a guided editor of the realm files: it asks questions, explains the choices, and writes clients, roles and groups with [rules](../shell/rules.md) that keep the result safe (PKCE for a front-end application, no `*` redirect URI ...). It works offline; you can still edit the files by hand.
+The shell is a guided editor of the realm files: it asks questions, explains the choices, and writes clients, roles and groups with [rules](../advanced/shell-rules.md) that keep the result safe (PKCE for a front-end application, no `*` redirect URI ...). It works offline; you can still edit the files by hand.
 
 ```bash
 java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms
@@ -288,7 +288,7 @@ env  no default  00-realm.yaml
 | rewrite the files once in the layout of the shell | `realm format` |
 | move the elements to the standard files | `realm reorganize` |
 
-`realm open` reports the elements that break a rule, by file and line. To add rules of your own, or switch a built-in one off with a reason, write a rules file and give it with `--shell.rules=./shell-rules.yaml`; see [The rules of your organisation](../shell/rules.md#the-rules-of-your-organisation).
+`realm open` reports the elements that break a rule, by file and line. To add rules of your own, or switch a built-in one off with a reason, write a rules file and give it with `--shell.rules=./shell-rules.yaml`; see [The rules of your organisation](../advanced/shell-rules.md#the-rules-of-your-organisation).
 
 **Script mode.** For a script or a pipeline, give the answers as options; the shell never waits. One command, on a realm opened first:
 
@@ -311,9 +311,9 @@ group create --name=customers --realm-roles=customer --declare-type
 java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms --shell.script=create-shop.kcc
 ```
 
-`--declare-type` confirms writing the first element of a type: from then on the import manages, and cleans, that type in Keycloak, so a script that omits it fails with exit code `2` (see [The first declaration of a type](../shell/files.md#the-first-declaration-of-a-type)). The first command that fails stops the script with its exit code; `shell.command` and `shell.script` cannot be used together. Import the result as in [journey 2](#2-apply-a-realm-from-files), with `--import.mustache.enabled=true` when it holds placeholders.
+`--declare-type` confirms writing the first element of a type: from then on the import manages, and cleans, that type in Keycloak, so a script that omits it fails with exit code `2` (see [The first declaration of a type](../advanced/shell-realm-layouts.md#the-first-declaration-of-a-type)). The first command that fails stops the script with its exit code; `shell.command` and `shell.script` cannot be used together. Import the result as in [journey 2](#2-apply-a-realm-from-files), with `--import.mustache.enabled=true` when it holds placeholders.
 
-Reference: [Interactive Shell](../shell/README.md), [Commands](../shell/commands.md), [Files](../shell/files.md), [Rules](../shell/rules.md).
+Reference: [Interactive Shell](shell-basics.md), [Commands](../reference/shell-commands.md), [Files](../advanced/shell-realm-layouts.md), [Rules](../advanced/shell-rules.md).
 
 ## 7. Work with a development Keycloak from the shell
 
@@ -388,9 +388,9 @@ Not compared:
 
 Copy the key into `20-clients.yaml`. `role diff`, `group diff` and `realm diff` do the same; the `diff` commands write nothing.
 
-**Know the limits**: secrets Keycloak hides (SMTP password, identity provider secrets, LDAP bind credential) are not compared, some realms show one change on the first dry run after an extraction, service accounts are not extracted. See [Known limits](../shell/README.md#known-limits).
+**Know the limits**: secrets Keycloak hides (SMTP password, identity provider secrets, LDAP bind credential) are not compared, some realms show one change on the first dry run after an extraction, service accounts are not extracted. See [Known limits](shell-basics.md#known-limits).
 
-Reference: [Connecting to Keycloak](../shell/README.md#connecting-to-keycloak), [The connected mode end to end](../shell/README.md#the-connected-mode-end-to-end), [Commands](../shell/commands.md#connecting-to-keycloak).
+Reference: [Connecting to Keycloak](shell-basics.md#connecting-to-keycloak), [The connected mode end to end](shell-basics.md#the-connected-mode-end-to-end), [Commands](../reference/shell-commands.md#connecting-to-keycloak).
 
 ## 8. The day-to-day workflow
 
@@ -406,7 +406,7 @@ The log says why a run failed, for example `Import failed (KEYCLOAK_UNAVAILABLE)
 
 | Symptom | Cause and fix |
 |---|---|
-| Exit `2`, the log names an unbound property at startup | An unknown `import.*` or `keycloak.*` property, often an option removed in 7.0.0 (`import.managed.*`, `import.parallel`, `import.var-substitution.*` ...) or a typo. Remove it; see [Migrating to 7.0.0](migration-7.md) |
+| Exit `2`, the log names an unbound property at startup | An unknown `import.*` or `keycloak.*` property, often an option removed in 7.0.0 (`import.managed.*`, `import.parallel`, `import.var-substitution.*` ...) or a typo. Remove it; see [Migrating to 7.0.0](../advanced/migration-7.md) |
 | Exit `2`, `Undefined variable 'x' in file '...' at line n` | Give `--import.mustache.variables.x=...` or `KCC_VAR_x`, or a default `{{x:default}}`. Check the case of the name (see [journey 3](#3-variables-and-secrets)) |
 | Exit `2`, `No files matching '...'` | `import.files.locations` matches nothing: check the path and quote the pattern |
 | Exit `2`, other messages | An invalid import file, or a reference to something that does not exist (a group giving an undefined role ...). The message names it |
@@ -421,4 +421,4 @@ The log says why a run failed, for example `Import failed (KEYCLOAK_UNAVAILABLE)
 
 Increase the detail with `--logging.level.keycloak-config-cli=debug`. Do not share a log taken with `logging.level.realm-config=trace` or `logging.level.http=debug`: they show the configuration, secrets included.
 
-Reference: [Exit Codes](../reference/exit-codes.md), [shell exit codes](../shell/README.md#exit-codes).
+Reference: [Exit Codes](../reference/exit-codes.md), [shell exit codes](shell-basics.md#exit-codes).

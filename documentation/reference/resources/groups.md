@@ -161,7 +161,7 @@ groups:
 
 ## Cleanup
 
-When at least one import file of the realm has a `groups` key (even `groups: []`), the groups that no file declares are deleted. Without the key, groups are not touched. See [Managed Resources](../concepts/managed-resources.md).
+When at least one import file of the realm has a `groups` key (even `groups: []`), the groups that no file declares are deleted. Without the key, groups are not touched. See [Managed Resources](../../getting-started/how-it-works.md).
 
 ### How Cleanup Works
 
@@ -221,7 +221,7 @@ protectedResources:
     matcher: "ext-.*"
 ```
 
-See [Protected Resources](../advanced/protected-resources.md).
+See [Protected Resources](../../advanced/protected-resources.md).
 
 ## Updating Groups
 
@@ -322,7 +322,7 @@ Once a `groups` key is present, every group missing from the files is deleted. L
 Before adding the `groups` key in production:
 1. Export current groups from Keycloak
 2. Compare with your configuration
-3. Run a [dry run](../advanced/dry-run.md) to see which groups would be deleted
+3. Run a [dry run](../../advanced/ci-and-dry-run.md) to see which groups would be deleted
 4. Test in development environment first
 
 ## Troubleshooting

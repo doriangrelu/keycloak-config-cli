@@ -107,4 +107,4 @@ Une clé absente du fichier prend, à l'import, la valeur de Keycloak. Deux cas 
 - Tout realm et tout client créés par le shell sont durcis par défaut ; un écart est écrit et justifié.
 - À l'ouverture d'un realm existant, les nouvelles règles signalent ce qui reste à corriger, sans rien bloquer.
 - Le formalisme gagne deux opérateurs ; la règle Java montre l'usage prévu par l'ADR-009 pour une liste d'objets.
-- La documentation des règles (`documentation/shell/rules.md`) liste chaque règle, sa gravité, son défaut et ses conséquences.
+- La documentation des règles (`documentation/advanced/shell-rules.md`) liste chaque règle, sa gravité, son défaut et ses conséquences.

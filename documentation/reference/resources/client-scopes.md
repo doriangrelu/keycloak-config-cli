@@ -304,7 +304,7 @@ clientScopes:
 
 ## Cleanup
 
-When at least one import file of the realm has an `clientScopes` key, the client scopes that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../concepts/managed-resources.md).
+When at least one import file of the realm has an `clientScopes` key, the client scopes that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../../getting-started/how-it-works.md).
 
 ### Protected Scopes
 

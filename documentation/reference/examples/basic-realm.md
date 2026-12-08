@@ -191,7 +191,7 @@ java -jar keycloak-config-cli.jar \
   --import.files.locations=realm.yaml
 ```
 
-The `{{...}}` placeholders of the file are [Mustache variables](../advanced/templating.md); `{{smtpPort:587}}` falls back to `587` when `smtpPort` is not given.
+The `{{...}}` placeholders of the file are [Mustache variables](../../advanced/templating.md); `{{smtpPort:587}}` falls back to `587` when `smtpPort` is not given.
 
 ### 3. Verify
 
@@ -237,4 +237,4 @@ After initial setup:
 
 - [Groups and Roles Example](groups-and-roles.md)
 - [Client Configuration Example](client-configuration.md)
-- [Full Realm Example](full-realm-example.md)
+- [Full Realm Example](../example-realm.md)

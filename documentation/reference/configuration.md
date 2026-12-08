@@ -21,7 +21,7 @@ This document describes all available configuration properties for Keycloak Conf
 | `keycloak.availability-check.timeout` | `KEYCLOAK_AVAILABILITYCHECK_TIMEOUT` | `120s` | How long to wait for Keycloak |
 | `keycloak.availability-check.retry-delay` | `KEYCLOAK_AVAILABILITYCHECK_RETRYDELAY` | `2s` | Delay between two availability checks |
 | `keycloak.version` | `KEYCLOAK_VERSION` | version keycloak-config-cli was built against | Keycloak version assumed when `keycloak.skip-server-info=true` |
-| `keycloak.skip-server-info` | `KEYCLOAK_SKIPSERVERINFO` | `false` | Do not fetch the server info, see [Skip Server Info](../reference/skip-server-info.md) |
+| `keycloak.skip-server-info` | `KEYCLOAK_SKIPSERVERINFO` | `false` | Do not fetch the server info, see [Skip Server Info](skip-server-info.md) |
 
 ### Example
 
@@ -38,21 +38,21 @@ keycloak:
 
 | Property | Environment Variable | Default | Description |
 |----------|---------------------|---------|-------------|
-| `import.files.locations` | `IMPORT_FILES_LOCATIONS` | - | Comma-separated list of files, Ant-style patterns or URLs, see [Import File Patterns](../reference/import-patterns.md) |
+| `import.files.locations` | `IMPORT_FILES_LOCATIONS` | - | Comma-separated list of files, Ant-style patterns or URLs, see [Import File Patterns](import-patterns.md) |
 | `import.files.excludes` | `IMPORT_FILES_EXCLUDES` | - | Comma-separated Ant-style patterns of files to skip |
 | `import.files.include-hidden-files` | `IMPORT_FILES_INCLUDEHIDDENFILES` | `false` | Include hidden files in import |
 | `import.environment.variable` | `IMPORT_ENVIRONMENT_VARIABLE` | - | Mustache variable holding the environment: a file named `<name>.<env>.json` (or `.yaml`, `.yml`) is then imported only when this variable has the value `<env>`. See [Environment-Specific Files](../advanced/environment-files.md) |
 | `import.validate` | `IMPORT_VALIDATE` | `true` | Validate the import files before importing (for example, a client with authorization settings must be confidential) |
 | `import.mustache.enabled` | `IMPORT_MUSTACHE_ENABLED` | `false` | Render the import files as Mustache templates, see [Mustache Templating](#mustache-templating) |
 | `import.mustache.variables.*` | `IMPORT_MUSTACHE_VARIABLES_*` | - | Variables of the Mustache templates |
-| `import.dry-run` | `IMPORT_DRYRUN` | `false` | Plan the changes without applying them, see [Dry Run](../advanced/dry-run.md) |
+| `import.dry-run` | `IMPORT_DRYRUN` | `false` | Plan the changes without applying them, see [Dry Run](../advanced/ci-and-dry-run.md) |
 | `import.dry-run-format` | `IMPORT_DRYRUNFORMAT` | `text` | Format of the dry run report: `text` or `json` |
 | `import.dry-run-report-file` | `IMPORT_DRYRUNREPORTFILE` | - | File the dry run report is also written to |
 | `import.behaviors.sync-user-federation` | `IMPORT_BEHAVIORS_SYNCUSERFEDERATION` | `false` | Synchronize the users of the user storages the files declare after the import (not in a dry run) |
 | `import.behaviors.remove-default-role-from-user` | `IMPORT_BEHAVIORS_REMOVEDEFAULTROLEFROMUSER` | `false` | Allow removing the `default-roles-<realm>` role from a user that does not declare it |
 | `import.behaviors.skip-attributes-for-federated-user` | `IMPORT_BEHAVIORS_SKIPATTRIBUTESFORFEDERATEDUSER` | `false` | Do not send the attributes of federated users, to avoid read-only conflicts |
 
-Unknown `import.*` and `keycloak.*` properties are rejected: a configuration that still sets an option removed in 7.0.0 (`import.managed.*`, `import.remote-state.*`, `import.cache.*`, `import.parallel`, `import.var-substitution.*`, `import.behaviors.checksum-*`) fails at startup with exit code `2`. See [Migrating to 7.0.0](migration-7.md).
+Unknown `import.*` and `keycloak.*` properties are rejected: a configuration that still sets an option removed in 7.0.0 (`import.managed.*`, `import.remote-state.*`, `import.cache.*`, `import.parallel`, `import.var-substitution.*`, `import.behaviors.checksum-*`) fails at startup with exit code `2`. See [Migrating to 7.0.0](../advanced/migration-7.md).
 
 ### Example
 
@@ -71,17 +71,17 @@ import:
 
 There is no property to choose what gets deleted. For each realm, a resource type declared by at least one import file (key present, even with an empty list) is cleaned: the resources of that type that no file declares are deleted. Users, technical resources created by Keycloak and resources matched by `protectedResources` rules are never deleted.
 
-The former per-type properties under `import` (`managed.group`, `managed.client`, ...) no longer exist; a configuration that still sets one fails at startup. See [Managed Resources](../concepts/managed-resources.md), and run a [dry run](../advanced/dry-run.md) before applying.
+The former per-type properties under `import` (`managed.group`, `managed.client`, ...) no longer exist; a configuration that still sets one fails at startup. See [Managed Resources](../getting-started/how-it-works.md), and run a [dry run](../advanced/ci-and-dry-run.md) before applying.
 
 ## Run Properties
 
 | Property | Environment Variable | Default | Description |
 |----------|---------------------|---------|-------------|
-| `run.operation` | `RUN_OPERATION` | `IMPORT` | Operation mode: `IMPORT`, `NORMALIZE` or `SHELL` (the offline [shell](../shell/README.md)) |
+| `run.operation` | `RUN_OPERATION` | `IMPORT` | Operation mode: `IMPORT`, `NORMALIZE` or `SHELL` (the offline [shell](../getting-started/shell-basics.md)) |
 
-The `shell.*` properties (`shell.root`, `shell.realm`, `shell.command`, `shell.script`, `shell.rules`) are described in [Interactive Shell](../shell/README.md).
+The `shell.*` properties (`shell.root`, `shell.realm`, `shell.command`, `shell.script`, `shell.rules`) are described in [Interactive Shell](../getting-started/shell-basics.md).
 
-The interactive [shell](../shell/README.md#colours) writes colours in a terminal session only. The standard `NO_COLOR` environment variable turns them off when it is defined and not empty (`NO_COLOR=1`); the symbols and the text stay. It is not a property: it is read from the environment, and it changes nothing for the import and the normalization, which never write colours.
+The interactive [shell](../getting-started/shell-basics.md#colours) writes colours in a terminal session only. The standard `NO_COLOR` environment variable turns them off when it is defined and not empty (`NO_COLOR=1`); the symbols and the text stay. It is not a property: it is read from the environment, and it changes nothing for the import and the normalization, which never write colours.
 
 ### Example
 

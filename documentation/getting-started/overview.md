@@ -28,7 +28,7 @@ Keycloak Config CLI solves these problems by allowing you to define your entire 
 2. **Run** Keycloak Config CLI with your files
 3. **CLI reads** every file before changing anything: an invalid file changes nothing in Keycloak
 4. **CLI compares** the desired state with the current Keycloak state, on every run
-5. **CLI applies** only the necessary changes, and deletes the resources of the declared types that no file declares (see [Managed Resources](managed-resources.md))
+5. **CLI applies** only the necessary changes, and deletes the resources of the declared types that no file declares (see [Managed Resources](how-it-works.md))
 
 ## Core Principles
 
@@ -85,6 +85,6 @@ Nothing is stored between runs: no checksum, no cache, no state in Keycloak. Eve
 
 ## Next Steps
 
-- [Managed Resources](managed-resources.md) - Learn about resource lifecycle management
-- [Import Modes](import-modes.md) - How an import works, file selection and templating
-- [Quick Start](../getting-started/quick-start.md) - Get hands-on experience
+- [Managed Resources](how-it-works.md) - Learn about resource lifecycle management
+- [Import Modes](../reference/import-modes.md) - How an import works, file selection and templating
+- [Quick Start](first-import.md) - Get hands-on experience

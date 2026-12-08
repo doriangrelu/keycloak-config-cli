@@ -2,7 +2,7 @@
 
 Identity Providers (IdPs) allow users to authenticate using external systems like Google, GitHub, SAML providers, or LDAP.
 
-> The `{{...}}` placeholders in the examples are [Mustache variables](../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no secret is written in the files.
+> The `{{...}}` placeholders in the examples are [Mustache variables](../../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no secret is written in the files.
 
 ## OpenID Connect Providers
 
@@ -326,7 +326,7 @@ identityProviderMappers:
 
 ## Cleanup
 
-When at least one import file of the realm has an `identityProviders` (or `identityProviderMappers`) key, the identity providers (or mappers) that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../concepts/managed-resources.md).
+When at least one import file of the realm has an `identityProviders` (or `identityProviderMappers`) key, the identity providers (or mappers) that no file declares are deleted. Without the key, they are not touched. See [Managed Resources](../../getting-started/how-it-works.md).
 
 ## Best Practices
 

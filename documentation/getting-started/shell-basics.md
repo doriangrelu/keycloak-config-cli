@@ -1,14 +1,14 @@
 # Interactive Shell
 
-The shell is a guided editor for the realm definition files. It asks questions, explains the choices, and writes the clients, roles and groups of a realm in the files you later import with keycloak-config-cli. You do not need to know the export format of Keycloak: the shell translates your answers into the right keys, and applies [rules](rules.md) that keep the result safe.
+The shell is a guided editor for the realm definition files. It asks questions, explains the choices, and writes the clients, roles and groups of a realm in the files you later import with keycloak-config-cli. You do not need to know the export format of Keycloak: the shell translates your answers into the right keys, and applies [rules](../advanced/shell-rules.md) that keep the result safe.
 
 The shell edits files. It connects to Keycloak only when you ask it to, with [`connect`](#connecting-to-keycloak); connected, it shows what importing the opened realm would change and imports it, see [Dry run and import](#dry-run-and-import), and it extracts a realm of the server into files, see [Extracting a realm](#extracting-a-realm); it also compares an element of the files with the target, see [Comparing with the target](#comparing-with-the-target). [The connected mode end to end](#the-connected-mode-end-to-end) follows the whole path on the sample Keycloak, and [Known limits](#known-limits) says what it does not do.
 
 ## Pages
 
-- [Commands](commands.md): every command, its questions and options, with examples of output.
-- [Files](files.md): how a realm is stored, `realm format`, comments, placeholders and the first declaration of a type.
-- [Rules](rules.md): the rules that set defaults and check each change, and how an organisation adds or disables rules.
+- [Commands](../reference/shell-commands.md): every command, its questions and options, with examples of output.
+- [Files](../advanced/shell-realm-layouts.md): how a realm is stored, `realm format`, comments, placeholders and the first declaration of a type.
+- [Rules](../advanced/shell-rules.md): the rules that set defaults and check each change, and how an organisation adds or disables rules.
 
 ## Starting the shell
 
@@ -26,7 +26,7 @@ java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms
 | `shell.target` | `SHELL_TARGET` | - | Target of `kcc-targets.yaml` to connect to before the first command, see [Connecting to Keycloak](#connecting-to-keycloak) |
 | `shell.command` | `SHELL_COMMAND` | - | One command to run, then exit |
 | `shell.script` | `SHELL_SCRIPT` | - | File of commands to run in one session, then exit |
-| `shell.rules` | `SHELL_RULES` | - | File of the rules of your organisation, see [Rules](rules.md) |
+| `shell.rules` | `SHELL_RULES` | - | File of the rules of your organisation, see [Rules](../advanced/shell-rules.md) |
 
 Without `shell.command` and `shell.script`, an interactive session starts. Questions are asked on the console and an invalid answer is asked again.
 
@@ -46,8 +46,8 @@ realms/                    realms/
 └── bin/            (no realm file: not a realm)
 ```
 
-- **One folder per realm** (left): each subfolder with a realm file is a realm. [`realm list`](commands.md#realm-list) shows those only, and [`realm open`](commands.md#realm-open-folder) refuses the others.
-- **The root is the realm** (right): the root holds realm files, so it is the folder of a single realm. `realm list` shows the name of the root folder alone, and `realm open` and `shell.realm` accept that name or `.`. The prompt shows the name of the folder (`kcc:realms>`), and `kcc-targets.yaml` is read in that folder, next to the realm files. [`realm create`](commands.md#realm-create) and [`realm extract`](commands.md#realm-extract-realm) are refused with exit code `2`: `The root of the shell is the folder of the realm 'realms': start the shell on its parent folder to create or extract another realm`.
+- **One folder per realm** (left): each subfolder with a realm file is a realm. [`realm list`](../reference/shell-commands.md#realm-list) shows those only, and [`realm open`](../reference/shell-commands.md#realm-open-folder) refuses the others.
+- **The root is the realm** (right): the root holds realm files, so it is the folder of a single realm. `realm list` shows the name of the root folder alone, and `realm open` and `shell.realm` accept that name or `.`. The prompt shows the name of the folder (`kcc:realms>`), and `kcc-targets.yaml` is read in that folder, next to the realm files. [`realm create`](../reference/shell-commands.md#realm-create) and [`realm extract`](../reference/shell-commands.md#realm-extract-realm) are refused with exit code `2`: `The root of the shell is the folder of the realm 'realms': start the shell on its parent folder to create or extract another realm`.
 
 A realm folder owns its sub-folders, at any depth: the realm files of `clients/` or `clients/web/` belong to the realm of the folder, and a file is named by its path in the folder (`clients/20-web.yaml`).
 
@@ -61,7 +61,7 @@ shop/
     └── 30-roles.yaml
 ```
 
-Hidden files and folders (a name that starts with `.`) are not read, and neither is a sub-folder reached through a link (the command-line import with `**` does follow it, the shell does not). `realm list` and the detection of a realm folder look at the first level only. The files of one realm folder must all declare the same realm: otherwise the shell stops with exit code `2`, `The files of the realm folder 'shop' declare different realms: 'shop' (00-realm.yaml), 'other' (other/00-realm.yaml): keep the files of one realm per folder`. A root that holds realm files and realm folders is no longer refused: the realm folders are sub-folders of the realm of the root. A root with no realm file: [`realm create`](commands.md#realm-create) or [`realm extract`](commands.md#realm-extract-realm) makes the first one.
+Hidden files and folders (a name that starts with `.`) are not read, and neither is a sub-folder reached through a link (the command-line import with `**` does follow it, the shell does not). `realm list` and the detection of a realm folder look at the first level only. The files of one realm folder must all declare the same realm: otherwise the shell stops with exit code `2`, `The files of the realm folder 'shop' declare different realms: 'shop' (00-realm.yaml), 'other' (other/00-realm.yaml): keep the files of one realm per folder`. A root that holds realm files and realm folders is no longer refused: the realm folders are sub-folders of the realm of the root. A root with no realm file: [`realm create`](../reference/shell-commands.md#realm-create) or [`realm extract`](../reference/shell-commands.md#realm-extract-realm) makes the first one.
 
 ### The realm opened at start
 
@@ -115,7 +115,7 @@ The password (grant `password`) or the secret of the client (grant `client_crede
 
 ### Connecting
 
-In a session, [`connect <target>`](commands.md#connect-target) opens the connection, [`disconnect`](commands.md#disconnect) closes it, and [`target list`](commands.md#target-list) shows the targets. The prompt shows the opened realm and the connected target: `kcc>`, `kcc:shop>`, `kcc@dev>`, `kcc:shop@dev>`.
+In a session, [`connect <target>`](../reference/shell-commands.md#connect-target) opens the connection, [`disconnect`](../reference/shell-commands.md#disconnect) closes it, and [`target list`](../reference/shell-commands.md#target-list) shows the targets. The prompt shows the opened realm and the connected target: `kcc>`, `kcc:shop>`, `kcc@dev>`, `kcc:shop@dev>`.
 
 For a script, `shell.target` connects before the first command. The secret comes from the environment:
 
@@ -153,7 +153,7 @@ Realm 'shop': 0 change(s)
 Dry run: no change pending.
 ```
 
-The values of the variables come from `--var <name>=<value>`, the session, `KCC_VAR_<name>`, the default value of the placeholder, or a question; the session remembers them until the realm or the target changes. The files imported, the options and the deletions are the ones of the command-line import. See [`realm dry-run`](commands.md#realm-dry-run) and [`realm import`](commands.md#realm-import).
+The values of the variables come from `--var <name>=<value>`, the session, `KCC_VAR_<name>`, the default value of the placeholder, or a question; the session remembers them until the realm or the target changes. The files imported, the options and the deletions are the ones of the command-line import. See [`realm dry-run`](../reference/shell-commands.md#realm-dry-run) and [`realm import`](../reference/shell-commands.md#realm-import).
 
 In a script, give the values with `--var` or `KCC_VAR_<name>`, and `--apply` to import:
 
@@ -162,11 +162,11 @@ KCC_DEV_SECRET=... KCC_VAR_shopSecret=... java -jar keycloak-config-cli.jar --ru
   --shell.root=./realms --shell.realm=shop --shell.target=dev --shell.command="realm import --apply"
 ```
 
-In script mode (`shell.command` or `shell.script`), `realm dry-run` ends with exit code `10` when changes are pending, as the command-line [dry run](../advanced/dry-run.md) does; in an interactive session, pending changes are not an error.
+In script mode (`shell.command` or `shell.script`), `realm dry-run` ends with exit code `10` when changes are pending, as the command-line [dry run](../advanced/ci-and-dry-run.md) does; in an interactive session, pending changes are not an error.
 
 ### Extracting a realm
 
-A realm made by hand in the admin console is brought under the files with [`realm extract`](commands.md#realm-extract-realm): connect, extract, then check with a dry run that the files match the target.
+A realm made by hand in the admin console is brought under the files with [`realm extract`](../reference/shell-commands.md#realm-extract-realm): connect, extract, then check with a dry run that the files match the target.
 
 ```text
 kcc> connect dev
@@ -188,7 +188,7 @@ The files hold no secret: each one is a placeholder (`{{shopSecret}}`, `{{google
 
 ### Comparing with the target
 
-A setting changed by hand in the admin console is found, and written in the files, with the `diff` commands: [`client diff`, `role diff`, `group diff` and `realm diff`](commands.md#comparing-with-the-target). Say the files of `shop` write its redirect URI and its web origin, and someone enabled the front-channel logout of `shop` in the console, and added a redirect URI to try something:
+A setting changed by hand in the admin console is found, and written in the files, with the `diff` commands: [`client diff`, `role diff`, `group diff` and `realm diff`](../reference/shell-commands.md#comparing-with-the-target). Say the files of `shop` write its redirect URI and its web origin, and someone enabled the front-channel logout of `shop` in the console, and added a redirect URI to try something:
 
 ```text
 kcc:shop@dev> client diff shop
@@ -248,7 +248,7 @@ Dry run: no change pending.
 ```
 
 - The realm has no identity provider, SMTP server nor LDAP storage, so there is no `Variables to give at import` line: the only secret, the one of `shop`, is written `secret: "{{shopSecret}}"` and its current value is kept in the memory of the session. The dry run asks nothing.
-- Opening the realm reports the rules it does not meet: the public client `web`, made in the console, does not use PKCE. The extraction writes the realm as it is; fix it with [`client edit`](commands.md#client-edit-clientid) when you are ready.
+- Opening the realm reports the rules it does not meet: the public client `web`, made in the console, does not use PKCE. The extraction writes the realm as it is; fix it with [`client edit`](../reference/shell-commands.md#client-edit-clientid) when you are ready.
 - `20-clients.yaml` holds what was configured, without the defaults of Keycloak:
 
 ```yaml
@@ -319,15 +319,15 @@ The secret of `shop` stays in the memory of the session until the realm or the t
 
 What the connected mode does not do, or not exactly:
 
-- **Secrets Keycloak hides are not compared.** Keycloak answers `**********` for the SMTP password, the secrets of an identity provider or the bind credential of an LDAP storage. The import cannot compare them: a change of such a secret alone is neither announced by `realm dry-run` nor applied by `realm import`; it is sent when its element is updated for another reason. The dry run notes each one, `(not compared: smtpServer.password of Realm settings 'shop', Keycloak hides it)`. See [Secrets Keycloak hides](../advanced/dry-run.md#secrets-keycloak-hides).
+- **Secrets Keycloak hides are not compared.** Keycloak answers `**********` for the SMTP password, the secrets of an identity provider or the bind credential of an LDAP storage. The import cannot compare them: a change of such a secret alone is neither announced by `realm dry-run` nor applied by `realm import`; it is sent when its element is updated for another reason. The dry run notes each one, `(not compared: smtpServer.password of Realm settings 'shop', Keycloak hides it)`. See [Secrets Keycloak hides](../advanced/ci-and-dry-run.md#secrets-keycloak-hides).
 - **A realm with a user profile of its own** shows one change on the first dry run after `realm extract`, `~ Realm settings '<realm>' (attributes)`: the import adds the attribute `userProfileEnabled`, once. The next dry runs show no change.
 - **An identity provider without a first broker login flow** (created through the admin API; the admin console sets one) shows `~ Identity provider '<alias>' (firstBrokerLoginFlowAlias)` once: the import sets the flow of Keycloak, `first broker login`.
-- **A client with Authorization Services** was once listed as an update right after its extraction, `~ Client authorization '<clientId>'`, without a cause found; usually it is not. See the limits of the [dry run](../advanced/dry-run.md#limits).
-- **The secrets found by `realm extract` follow a rule, not a certainty.** A secret becomes a variable by its place (the secret of a client, the SMTP server, the configuration of an identity provider or of an authenticator, an LDAP bind credential, the private keys of a SAML client) and, inside those configurations, by its name (`secret`, `password`, `privateKey`, `apiKey`) or because Keycloak hides it. A secret Keycloak gives in clear under another name, elsewhere, is written as it is: read the extracted files before committing them. See [`realm extract`](commands.md#realm-extract-realm).
+- **A client with Authorization Services** was once listed as an update right after its extraction, `~ Client authorization '<clientId>'`, without a cause found; usually it is not. See the limits of the [dry run](../advanced/ci-and-dry-run.md#limits).
+- **The secrets found by `realm extract` follow a rule, not a certainty.** A secret becomes a variable by its place (the secret of a client, the SMTP server, the configuration of an identity provider or of an authenticator, an LDAP bind credential, the private keys of a SAML client) and, inside those configurations, by its name (`secret`, `password`, `privateKey`, `apiKey`) or because Keycloak hides it. A secret Keycloak gives in clear under another name, elsewhere, is written as it is: read the extracted files before committing them. See [`realm extract`](../reference/shell-commands.md#realm-extract-realm).
 - **Service accounts are not extracted**, even with `--with-users`, and neither are the users of a directory; the roles given to the service account of a client are not in the files.
-- **`diff` compares the objects of a list on what the files write in them.** A field Keycloak fills on its own (`consentRequired` of a protocol mapper, `trustEmail` of an identity provider...) is not compared when the files do not write it, so a change made in the console to such a field is not reported. See [The sections](commands.md#the-sections).
+- **`diff` compares the objects of a list on what the files write in them.** A field Keycloak fills on its own (`consentRequired` of a protocol mapper, `trustEmail` of an identity provider...) is not compared when the files do not write it, so a change made in the console to such a field is not reported. See [The sections](../reference/shell-commands.md#the-sections).
 - **A key the files do not declare stays as set in the console** after an import: the import keeps what the files do not write. `client diff` lists it under `In Keycloak, not in the files` until it is written in the files, as `frontchannelLogout` above.
-- **The roles and clients of Keycloak read from the reference realm** when the target cannot be read: the warning `Keycloak built-in roles and clients read from the reference realm: <reason>` is shown only by a command that prints its output (`realm open`, `realm extract`, `role create`, `group create`, `group edit`); another command uses the reference realm without saying it, and the next of those commands says it. See [Where the roles and clients of Keycloak come from](commands.md#where-the-roles-and-clients-of-keycloak-come-from).
+- **The roles and clients of Keycloak read from the reference realm** when the target cannot be read: the warning `Keycloak built-in roles and clients read from the reference realm: <reason>` is shown only by a command that prints its output (`realm open`, `realm extract`, `role create`, `group create`, `group edit`); another command uses the reference realm without saying it, and the next of those commands says it. See [Where the roles and clients of Keycloak come from](../reference/shell-commands.md#where-the-roles-and-clients-of-keycloak-come-from).
 
 ## A session
 
@@ -338,7 +338,7 @@ A session works on one realm at a time. `realm open <folder>`, `realm create` or
 | `realm format` | Rewrite the files in the layout of the shell, without changing their content |
 | `realm reorganize` | Move the elements of a realm to the standard files (`00-realm`, `20-clients`, `30-roles`, `40-groups`, `50-links`) |
 
-A raw export of Keycloak must go through `realm format` first; see [`realm reorganize`](commands.md#realm-reorganize).
+A raw export of Keycloak must go through `realm format` first; see [`realm reorganize`](../reference/shell-commands.md#realm-reorganize).
 
 ```text
 > realm list
@@ -357,7 +357,7 @@ Answering a question:
 - an optional answer has a grey help line under the question, and is typed on the next line after `❯`: Enter keeps the default, or gives nothing when there is none, and `-` gives nothing;
 - in a numbered list, answer with the number (several numbers separated by commas when the question allows it); in a terminal, the list is chosen with the arrow keys instead, see [Keyboard](#keyboard).
 
-Every text answer accepts a value, a Mustache placeholder (`{{appUrl}}`) or a mix (`{{env}}-shop`). See [Files](files.md).
+Every text answer accepts a value, a Mustache placeholder (`{{appUrl}}`) or a mix (`{{env}}-shop`). See [Files](../advanced/shell-realm-layouts.md).
 
 ## Keyboard
 
@@ -403,7 +403,7 @@ The symbols are `✔`, `⚠`, `✖` and `❯` in an interactive session (JLine w
 
 Colours are off, with the same text, symbols and exit codes:
 
-- when `NO_COLOR` is defined and not empty (`NO_COLOR=1 java -jar keycloak-config-cli.jar --run.operation=SHELL ...`), see [configuration](../getting-started/configuration.md#run-properties);
+- when `NO_COLOR` is defined and not empty (`NO_COLOR=1 java -jar keycloak-config-cli.jar --run.operation=SHELL ...`), see [configuration](../reference/configuration.md#run-properties);
 - in [script mode](#script-mode) (`shell.command`, `shell.script`), where the output is also compact, without blank lines, and holds no escape sequence, so a log or a CI report stays readable;
 - when the output is redirected to a file or a pipe, or the terminal is `dumb`.
 
@@ -457,14 +457,14 @@ Empty lines and lines starting with `#` are ignored. Each command is printed aft
 
 `shell.command` and `shell.script` cannot be used together. A `shell.script` file that does not exist fails with exit code `2` before any command runs; a file with no command prints `No command in <file>` and succeeds.
 
-Use `--declare-type` the first time a script writes an element of a type: see [Files](files.md#the-first-declaration-of-a-type).
+Use `--declare-type` the first time a script writes an element of a type: see [Files](../advanced/shell-realm-layouts.md#the-first-declaration-of-a-type).
 
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
 | `0` | Success, including a command that only gave advice |
-| `2` | Invalid use or configuration: unknown command, option, realm, client, role, group or target; a missing answer, secret or variable value in script mode; no opened realm for an import or a `diff`, or no connection for an import, an extraction or a `diff`; an invalid or existing folder for `realm extract`; an element a `diff` finds only in the files or only on the target; an invalid import file; a change refused by the [rules](rules.md); a read-only realm; an invalid rules file or `kcc-targets.yaml`; `shell.command` with `shell.script` |
+| `2` | Invalid use or configuration: unknown command, option, realm, client, role, group or target; a missing answer, secret or variable value in script mode; no opened realm for an import or a `diff`, or no connection for an import, an extraction or a `diff`; an invalid or existing folder for `realm extract`; an element a `diff` finds only in the files or only on the target; an invalid import file; a change refused by the [rules](../advanced/shell-rules.md); a read-only realm; an invalid rules file or `kcc-targets.yaml`; `shell.command` with `shell.script` |
 | `3` | Keycloak cannot be reached or did not answer in time (`connect`, `shell.target`, `realm dry-run`, `realm import`, `realm extract`, the `diff` commands) |
 | `4` | Keycloak refused the login of the target (`connect`, `shell.target`, and any command that calls the target) or an operation of an import (`realm dry-run`, `realm import`); the target has no such realm (`realm extract`, the `diff` commands) |
 | `10` | `realm dry-run` found pending changes; in a `shell.script`, the script goes on and ends with `10` when no command failed |

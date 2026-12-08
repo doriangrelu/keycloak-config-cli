@@ -1,6 +1,6 @@
 # Resource Management Reference
 
-This document provides technical details on how keycloak-config-cli manages resources. For an introduction, see [Managed Resources](../concepts/managed-resources.md).
+This document provides technical details on how keycloak-config-cli manages resources. For an introduction, see [Managed Resources](../getting-started/how-it-works.md).
 
 ## Cleanup Rule
 
@@ -57,4 +57,4 @@ When a user federation component is deleted and recreated:
 - All users created by that federation are deleted
 - Associated data (offline tokens, etc.) is also deleted
 
-Keep user federations declared in your files, or protect them with a `protectedResources` rule, and check the deletions with a [dry run](../advanced/dry-run.md) before applying.
+Keep user federations declared in your files, or protect them with a `protectedResources` rule, and check the deletions with a [dry run](../advanced/ci-and-dry-run.md) before applying.

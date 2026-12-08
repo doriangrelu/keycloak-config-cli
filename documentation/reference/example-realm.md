@@ -640,6 +640,6 @@ PLATFORM_ADMIN_PASSWORD=
 
 ## See Also
 
-- [Basic Realm Example](basic-realm.md)
-- [Groups and Roles Example](groups-and-roles.md)
-- [Client Configuration Example](client-configuration.md)
+- [Basic Realm Example](examples/basic-realm.md)
+- [Groups and Roles Example](examples/groups-and-roles.md)
+- [Client Configuration Example](examples/client-configuration.md)

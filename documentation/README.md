@@ -6,45 +6,45 @@ Welcome to the **Keycloak Config CLI** documentation. This tool enables you to i
 
 ### Getting Started
 - [Installation](getting-started/installation.md)
-- [Quick Start](getting-started/quick-start.md)
+- [Quick Start](getting-started/first-import.md)
 - [Usage Guide](getting-started/usage-guide.md): how to do each task, journey by journey
-- [Configuration Properties](getting-started/configuration.md)
-- [Migrating to 7.0.0](getting-started/migration-7.md)
+- [Configuration Properties](reference/configuration.md)
+- [Migrating to 7.0.0](advanced/migration-7.md)
 
 ### Core Concepts
-- [Overview](concepts/overview.md)
-- [Managed Resources](concepts/managed-resources.md)
-- [Operations and Import Process](concepts/import-modes.md)
+- [Overview](getting-started/overview.md)
+- [Managed Resources](getting-started/how-it-works.md)
+- [Operations and Import Process](reference/import-modes.md)
 
 ### Configuration Reference
-- [Realms](configuration/realms.md)
-- [Clients](configuration/clients.md)
-- [Groups](configuration/groups.md)
-- [Roles](configuration/roles.md)
-- [Users](configuration/users.md)
-- [Authentication Flows](configuration/authentication-flows.md)
-- [Identity Providers](configuration/identity-providers.md)
-- [Client Scopes](configuration/client-scopes.md)
+- [Realms](reference/resources/realms.md)
+- [Clients](reference/resources/clients.md)
+- [Groups](reference/resources/groups.md)
+- [Roles](reference/resources/roles.md)
+- [Users](reference/resources/users.md)
+- [Authentication Flows](reference/resources/authentication-flows.md)
+- [Identity Providers](reference/resources/identity-providers.md)
+- [Client Scopes](reference/resources/client-scopes.md)
 
 ### Examples
-- [Basic Realm Setup](examples/basic-realm.md)
-- [Groups and Roles](examples/groups-and-roles.md)
-- [Client Configuration](examples/client-configuration.md)
-- [Full Realm Example](examples/full-realm-example.md)
+- [Basic Realm Setup](reference/examples/basic-realm.md)
+- [Groups and Roles](reference/examples/groups-and-roles.md)
+- [Client Configuration](reference/examples/client-configuration.md)
+- [Full Realm Example](reference/example-realm.md)
 
 ### Advanced Topics
-- [Dry Run](advanced/dry-run.md)
+- [Dry Run](advanced/ci-and-dry-run.md)
 - [Environment-Specific Files](advanced/environment-files.md)
 - [Normalization](advanced/normalization.md)
 - [Protected Resources](advanced/protected-resources.md)
 - [Templating with Mustache](advanced/templating.md)
 
 ### Interactive Shell
-- [Overview and Launch](shell/README.md)
-- [Connected Mode End to End](shell/README.md#the-connected-mode-end-to-end) and its [Known Limits](shell/README.md#known-limits)
-- [Commands](shell/commands.md)
-- [Realm Files](shell/files.md)
-- [Rules](shell/rules.md)
+- [Overview and Launch](getting-started/shell-basics.md)
+- [Connected Mode End to End](getting-started/shell-basics.md#the-connected-mode-end-to-end) and its [Known Limits](getting-started/shell-basics.md#known-limits)
+- [Commands](reference/shell-commands.md)
+- [Realm Files](advanced/shell-realm-layouts.md)
+- [Rules](advanced/shell-rules.md)
 
 ### Technical Reference
 - [Supported Features](reference/features.md)
@@ -76,7 +76,7 @@ Keycloak Config CLI is a command-line tool that allows you to:
 - **Templating**: Mustache variables for the values that differ between environments
 - **Multiple File Formats**: Support for JSON and YAML
 
-Upgrading from 6.x? Read [Migrating to 7.0.0](getting-started/migration-7.md).
+Upgrading from 6.x? Read [Migrating to 7.0.0](advanced/migration-7.md).
 
 ## Quick Example
 

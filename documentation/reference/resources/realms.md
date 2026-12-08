@@ -2,7 +2,7 @@
 
 Realms are the top-level container in Keycloak. Each realm manages its own set of users, credentials, roles, and groups.
 
-> The `{{...}}` placeholders in the examples are [Mustache variables](../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no secret is written in the files.
+> The `{{...}}` placeholders in the examples are [Mustache variables](../../advanced/templating.md): run the import with `--import.mustache.enabled=true` and give each value with `--import.mustache.variables.<name>=...`, so that no secret is written in the files.
 
 ## Basic Realm Definition
 
@@ -286,7 +286,7 @@ clients:
 
 ### 1. Environment-Specific Settings
 
-Use [Mustache templating](../advanced/templating.md):
+Use [Mustache templating](../../advanced/templating.md):
 
 ```yaml
 realm: "{{realmName:my-realm}}"

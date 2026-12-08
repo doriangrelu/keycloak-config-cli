@@ -1,6 +1,6 @@
 # Protected Resources
 
-keycloak-config-cli deletes the resources of a declared type that no import file declares (see [Managed Resources](../concepts/managed-resources.md)). Some resources are never deleted:
+keycloak-config-cli deletes the resources of a declared type that no import file declares (see [Managed Resources](../getting-started/how-it-works.md)). Some resources are never deleted:
 
 - **Users**, whatever the files say
 - **Technical resources** Keycloak creates, listed [below](#technical-resources)
@@ -238,7 +238,7 @@ java -jar keycloak-config-cli.jar \
   --import.dry-run=true
 ```
 
-See [Dry Run](dry-run.md).
+See [Dry Run](ci-and-dry-run.md).
 
 ### 2. Use Naming Conventions
 

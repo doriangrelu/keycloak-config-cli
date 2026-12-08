@@ -12,7 +12,7 @@ This guide covers the different ways to install and run Keycloak Config CLI.
 
 ### 1. Download JAR (Recommended)
 
-Download `keycloak-config-cli-<version>.jar` from the [releases page](https://github.com/doriangrelu/keycloak-config-cli/releases) (release candidates such as `7.0.0-rc.1` are marked as pre-releases), and run it with `java -jar keycloak-config-cli-<version>.jar`, as shown in the [Quick Start Guide](quick-start.md). Java 25 is required.
+Download `keycloak-config-cli-<version>.jar` from the [releases page](https://github.com/doriangrelu/keycloak-config-cli/releases) (release candidates such as `7.0.0-rc.1` are marked as pre-releases), and run it with `java -jar keycloak-config-cli-<version>.jar`, as shown in the [Quick Start Guide](first-import.md). Java 25 is required.
 
 #### Verifying the download
 
@@ -85,6 +85,6 @@ Exit code `0` or `10` means the files were read and compared with Keycloak; see 
 
 ## Next Steps
 
-- [Quick Start Guide](quick-start.md) - Get up and running quickly
-- [Configuration Properties](configuration.md) - Learn about all available options
-- [Migrating to 7.0.0](migration-7.md) - Upgrading from 6.x
+- [Quick Start Guide](first-import.md) - Get up and running quickly
+- [Configuration Properties](../reference/configuration.md) - Learn about all available options
+- [Migrating to 7.0.0](../advanced/migration-7.md) - Upgrading from 6.x
