@@ -28,6 +28,7 @@ import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.sdk.Keycloa
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -46,12 +47,14 @@ import org.springframework.core.env.SystemEnvironmentPropertySource;
  * properties of the target first: it sees the defaults and the options given at start-up, and holds its own Keycloak
  * client and the import (see {@link TargetConnectionConfiguration}), with the import options given here. The copy
  * leaves out every {@code keycloak.*} setting of the application, in any form ({@code --keycloak.password},
- * {@code KEYCLOAK_PASSWORD}...): the client of a target only knows what the target gives. The context is not a child of the application context, so its
+ * {@code KEYCLOAK_PASSWORD}...): the client of a target only knows what the target gives, and the proxy of the
+ * application ({@code keycloak.http-proxy}) unless the target has its own. The context is not a child of the application context, so its
  * beans and its events stay apart; closing the connection closes it, and with it the HTTP client.
  */
 public final class ChildContextKeycloakConnector implements KeycloakConnector {
 
     private static final String KEYCLOAK_PREFIX = "keycloak";
+    private static final String HTTP_PROXY = "keycloak.http-proxy";
 
     private final ConfigurableEnvironment mainEnvironment;
     private final TargetImportOptions importOptions;
@@ -104,13 +107,19 @@ public final class ChildContextKeycloakConnector implements KeycloakConnector {
         sources.forEach(source -> sources.remove(source.getName()));
         this.mainEnvironment.getPropertySources().forEach(source -> sources.addLast(withoutKeycloakSettings(source)));
         sources.addFirst(new MapPropertySource(
-                "target '" + target.name() + "'", TargetConnectionConfiguration.propertiesOf(target, secret)));
+                "target '" + target.name() + "'",
+                TargetConnectionConfiguration.propertiesOf(target, secret, applicationProxy())));
         environment.setActiveProfiles(this.mainEnvironment.getActiveProfiles());
         environment.setDefaultProfiles(this.mainEnvironment.getDefaultProfiles());
         environment.setConversionService(this.mainEnvironment.getConversionService());
         // replaces the attached source copied from the application, which wraps the sources of the application
         ConfigurationPropertySources.attach(environment);
         return environment;
+    }
+
+    /** The proxy of the application, given as for the import ({@code --keycloak.http-proxy}, {@code KEYCLOAK_HTTPPROXY}). */
+    private Optional<String> applicationProxy() {
+        return Optional.ofNullable(this.mainEnvironment.getProperty(HTTP_PROXY)).filter(proxy -> !proxy.isBlank());
     }
 
     /** A copy of the source without its {@code keycloak.*} settings; a source that cannot list its names is kept. */

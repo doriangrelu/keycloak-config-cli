@@ -56,6 +56,7 @@ import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -92,7 +93,6 @@ class ChildContextKeycloakConnectorTest {
                         "keycloak.password=main-password",
                         "keycloak.skip-server-info=true",
                         "keycloak.version=99.0.0",
-                        "keycloak.http-proxy=http://localhost:2",
                         "keycloak.read-timeout=1ms",
                         "keycloak.availability-check.enabled=true")
                 .applyTo(main);
@@ -206,7 +206,6 @@ class ChildContextKeycloakConnectorTest {
                         Map.of(
                                 "KEYCLOAK_PASSWORD", "env-password",
                                 "KEYCLOAK_SKIPSERVERINFO", "true",
-                                "KEYCLOAK_HTTPPROXY", "http://localhost:2",
                                 "IMPORT_DRYRUN", "true")));
 
         assertThat(this.mainEnvironment.getProperty("keycloak.skip-server-info"))
@@ -343,6 +342,72 @@ class ChildContextKeycloakConnectorTest {
         assertThat(this.mainEnvironment.getProperty("run.operation")).isEqualTo("SHELL");
         assertThat(this.mainEnvironment.getProperty("keycloak.password")).isEqualTo("main-password");
         assertThat(this.mainEnvironment.getPropertySources().size()).isEqualTo(mainSources);
+    }
+
+    /** A Keycloak host that does not resolve: only a proxy can reach it, the stub answering for it. */
+    private static final String HOST_BEHIND_THE_PROXY = "http://keycloak.example.org";
+
+    private void applicationProxy(final String name, final String proxy) {
+        this.mainEnvironment
+                .getPropertySources()
+                .addFirst(
+                        name.startsWith("KEYCLOAK")
+                                ? new SystemEnvironmentPropertySource(
+                                        "test-proxy-systemEnvironment", Map.of(name, proxy))
+                                : new MapPropertySource("test-proxy", Map.of(name, proxy)));
+    }
+
+    private static Target withProxy(final Target target, final String proxy) {
+        return new Target(
+                target.name(),
+                target.url(),
+                target.loginRealm(),
+                target.clientId(),
+                target.grantType(),
+                target.user(),
+                target.sslVerify(),
+                target.connectTimeout(),
+                Optional.of(proxy));
+    }
+
+    @Test
+    void aTargetGoesThroughTheProxyOfTheApplication() {
+        applicationProxy("keycloak.http-proxy", stubUrl());
+
+        try (Connection connection = connector().connect(target(HOST_BEHIND_THE_PROXY), SECRET)) {
+            assertThat(connection.keycloakVersion()).isEqualTo(SERVER_VERSION);
+        }
+        assertThat(this.keycloak.proxiedHosts()).isNotEmpty().containsOnly("keycloak.example.org");
+    }
+
+    @Test
+    void aTargetGoesThroughTheProxyGivenByAnEnvironmentVariable() {
+        applicationProxy("KEYCLOAK_HTTPPROXY", stubUrl());
+
+        try (Connection connection = connector().connect(target(HOST_BEHIND_THE_PROXY), SECRET)) {
+            assertThat(connection.keycloakVersion()).isEqualTo(SERVER_VERSION);
+        }
+        assertThat(this.keycloak.proxiedHosts()).isNotEmpty().containsOnly("keycloak.example.org");
+    }
+
+    @Test
+    void theProxyOfATargetWinsOverTheOneOfTheApplication() {
+        applicationProxy("keycloak.http-proxy", "http://localhost:2");
+
+        try (Connection connection = connector().connect(withProxy(target(HOST_BEHIND_THE_PROXY), stubUrl()), SECRET)) {
+            assertThat(connection.keycloakVersion()).isEqualTo(SERVER_VERSION);
+        }
+        assertThat(this.keycloak.proxiedHosts()).isNotEmpty().containsOnly("keycloak.example.org");
+    }
+
+    @Test
+    void aTargetWithoutProxyReachesTheServerDirectly() {
+        applicationProxy("keycloak.http-proxy", "http://localhost:2");
+
+        try (Connection connection = connector().connect(withProxy(target(stubUrl()), Target.NO_PROXY), SECRET)) {
+            assertThat(connection.keycloakVersion()).isEqualTo(SERVER_VERSION);
+        }
+        assertThat(this.keycloak.proxiedHosts()).isEmpty();
     }
 
     private ChildContextKeycloakConnector connector() {
