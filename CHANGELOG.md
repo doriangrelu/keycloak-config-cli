@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [7.0.0-rc.7] - 2026-12-09
+
+Seventh release candidate of 7.0.0: the shell proposes the URLs of a client from the variables of the realm, and the documentation is reorganized.
+
 ### Added
 
 - Shell: `client create` of a front-end or web application chooses its URL among the variables of the realm that start a URL, a new variable named after the client (`shop-web` gives `{{shopWebUrl}}`) or a typed value, and proposes from it the root URL, the base URL, the redirect URIs, the post logout redirect URIs and the web origins. New options `--root-url` and `--post-logout-redirect-uris`; with `--url`, a script now also writes the root URL, the base URL (`/`) and the post logout redirect URIs.
