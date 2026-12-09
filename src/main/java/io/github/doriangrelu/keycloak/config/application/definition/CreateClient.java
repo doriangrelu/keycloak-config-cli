@@ -24,18 +24,25 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.Questio
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
+import io.github.doriangrelu.keycloak.config.domain.definition.ClientUrls;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.VariableUse;
+import io.github.doriangrelu.keycloak.config.domain.definition.Variables;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Creates a client by guided questions (ADR-008): the use case chooses the questions and what to propose, the
  * {@link Questions} port asks them, and {@link SaveElement} writes the client under the configuration rules.
  */
 public final class CreateClient {
+
+    private static final TemplatedValue BASE_URL = TemplatedValue.of("/");
 
     private final RealmDefinitions definitions;
     private final SaveElement saveElement;
@@ -80,18 +87,41 @@ public final class CreateClient {
             throw SecretNotAllowedException.forSpa();
         }
         boolean hasUrl = type == ApplicationType.SPA || type == ApplicationType.WEB_APPLICATION;
+        // Without the URIs, the URL is asked to propose them; a script that gives them writes no URL
         Optional<TemplatedValue> url = hasUrl
-                        && (given.redirectUris().isEmpty() || given.webOrigins().isEmpty())
-                ? Optional.of(given.url().orElseGet(() -> questions.askValue("Application URL", Optional.empty())))
+                ? given.url()
+                        .or(() -> given.urls().rootUrl())
+                        .or(() -> given.redirectUris().isEmpty()
+                                        || given.webOrigins().isEmpty()
+                                ? Optional.of(applicationUrl(folder, realm, clientId, questions))
+                                : Optional.empty())
                 : Optional.empty();
+        ClientUrlAnswers givenUrls = given.urls();
+        Optional<TemplatedValue> rootUrl = givenUrls
+                .rootUrl()
+                .or(() -> url.flatMap(value -> questions.askOptionalValue("Root URL", Optional.of(value))));
+        Optional<TemplatedValue> baseUrl = givenUrls
+                .baseUrl()
+                .or(() -> url.flatMap(value -> questions.askOptionalValue("Base URL", Optional.of(BASE_URL))));
         List<TemplatedValue> redirectUris = given.redirectUris()
-                .orElseGet(() -> url.map(value ->
-                                questions.askValues("Redirect URIs", List.of(TemplatedValue.of(value.raw() + "/*"))))
+                .orElseGet(() -> url.map(value -> questions.askValues("Redirect URIs", List.of(everyPath(value))))
+                        .orElse(List.of()));
+        List<TemplatedValue> postLogoutRedirectUris = givenUrls
+                .postLogoutRedirectUris()
+                .orElseGet(() -> url.map(
+                                value -> questions.askValues("Post logout redirect URIs", List.of(everyPath(value))))
                         .orElse(List.of()));
         List<TemplatedValue> webOrigins = given.webOrigins()
                 .orElseGet(() -> url.map(value -> questions.askValues(
                                 "Web origins", type == ApplicationType.SPA ? List.of(value) : List.of()))
                         .orElse(List.of()));
+        ClientUrls urls = new ClientUrls(
+                rootUrl,
+                baseUrl,
+                givenUrls.adminUrl(),
+                postLogoutRedirectUris,
+                givenUrls.frontchannelLogoutUrl(),
+                givenUrls.backchannelLogoutUrl());
         Optional<TemplatedValue> secret = Optional.empty();
         if (type != ApplicationType.SPA) {
             SecretAnswer answer = given.secret()
@@ -100,9 +130,31 @@ public final class CreateClient {
             secret =
                     answer instanceof SecretAnswer.Variable variable ? Optional.of(variable.value()) : Optional.empty();
         }
-        ClientDefinition client =
-                new ClientDefinition(clientId, name, description, type, redirectUris, webOrigins, Map.of(), secret);
+        ClientDefinition client = new ClientDefinition(
+                clientId, name, description, type, redirectUris, webOrigins, Map.of(), secret, urls);
         return this.saveElement.saveNew(folder, realm, client, given.declareType(), questions, warning);
+    }
+
+    /**
+     * The URL of the application, chosen among the variables of the realm, a new variable named after the client, or
+     * another value. Nothing is proposed: a script that gives neither the URL nor the URIs fails, as before.
+     */
+    private TemplatedValue applicationUrl(
+            final String folder,
+            final RealmDefinition realm,
+            final TemplatedValue clientId,
+            final Questions questions) {
+        Set<String> realmVariables = Variables.of(this.definitions.sources(folder)).stream()
+                .map(VariableUse::name)
+                .collect(Collectors.toSet());
+        Optional<TemplatedValue> chosen = questions.choose(
+                "Application URL", ClientUrlChoices.of(realm, realmVariables, clientId), Optional.empty());
+        return chosen.orElseGet(() -> questions.askValue("Application URL", Optional.empty()));
+    }
+
+    /** Every path under the URL: {@code https://shop} gives {@code https://shop/*}. */
+    private static TemplatedValue everyPath(final TemplatedValue url) {
+        return TemplatedValue.of(url.raw() + "/*");
     }
 
     private static TemplatedValue clientId(

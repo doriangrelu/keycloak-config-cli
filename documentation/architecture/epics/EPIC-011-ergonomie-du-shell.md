@@ -1,6 +1,6 @@
 # EPIC-011 — Ergonomie du shell
 
-**Statut :** En cours (US-011-01, US-011-02, US-011-03 et US-011-05 terminées)
+**Statut :** Terminée
 **ADR :** [ADR-013](../ADR-013-ergonomie-du-shell.md), [ADR-014](../ADR-014-sous-dossiers-de-realm.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-010](../ADR-010-shell-mode-connecte.md)
 
 Rendre le shell agréable et clair dès la première session, à partir des retours des essais de la 7.0.0-rc.3 depuis Git Bash : reconnaître seul les dossiers de realm (un dossier par realm, ou un dossier qui est le realm), choisir aux flèches dans une vraie liste, une sortie en couleurs, aérée, avec des défauts et des messages explicites, et des URL de client tirées de variables.
@@ -55,7 +55,7 @@ La palette de l'ADR-013 sur toute la sortie (questions, choix, résultats, invit
 
 ### US-011-04 — Les URL d'un client, avec des variables proposées
 
-**Statut :** À faire
+**Statut :** Terminée
 `client create` (SPA, application avec serveur) : l'URL de l'application choisie parmi les variables d'URL du realm, une nouvelle variable nommée d'après le client, ou une valeur ; `rootUrl`, `baseUrl`, redirect URIs, post logout redirect URIs et web origins en découlent, proposés et modifiables. `client edit` : URL de déconnexion front-channel et back-channel et `adminUrl` ; une API qui a des redirect URIs se voit proposer de les retirer. Règles de durcissement inchangées. Documentation et sample.
 
 ### US-011-05 — Les sous-dossiers d'un dossier de realm
@@ -159,6 +159,27 @@ Mineurs reportés :
 - Les préfixes `Realm '` et `Dry run:` de `ReportColours` dépendent du texte de `DryRunReport`, la section de comparaison est reconnue par son titre exact.
 - L'indication d'un realm absent de la cible s'affiche aussi pour `realm extract` ; la suite d'un rôle client inconnu renvoie aux rôles du realm ; un nom déjà pris ne dit pas d'en choisir un autre.
 - Aucun test ne fixe le chemin du jeu de caractères du terminal (`OK ! X >` sur un terminal US-ASCII) ni les tons de `[advice]`, `[required]` et `Not checked`.
+
+### US-011-04
+
+Branche `feature/US-011-04-client-urls`, plan [2026-12-09-epic-011-url-des-clients](../plans/2026-12-09-epic-011-url-des-clients.md).
+
+- Domaine : `ClientUrls` (`rootUrl`, `baseUrl`, `adminUrl`, post logout redirect URIs, URL de déconnexion front-channel et back-channel), composant de `ClientDefinition` ; `SecretVariableNames.clientUrl` (`shop-web` → `shopWebUrl`).
+- Fichiers : `ClientKeys` lit et écrit ces URL ; les attributs `post.logout.redirect.uris` (séparés par `##`, un `##` dans un placeholder ne coupe pas), `frontchannel.logout.url` et `backchannel.logout.url` ne sont plus dans la map des attributs ; `frontchannelLogout: true` n'est écrit que si l'URL front-channel est nouvelle ou changée, un fichier inchangé reste identique ; un objet `attributes` vidé est retiré.
+- `client create` : liste `Application URL` (`ClientUrlChoices`) — variables qui commencent une URL d'un client du realm, triées, nouvelle variable numérotée si le nom est pris, autre valeur — sans choix proposé, pour qu'un script sans `--url` ni les deux listes échoue comme avant ; valeurs proposées : root URL, base URL `/`, redirect et post logout `<url>/*`, web origins pour un SPA. `--root-url` seul tient lieu d'URL. Options `--root-url`, `--post-logout-redirect-uris` (`ClientUrlAnswers`).
+- `client edit` : root URL, base URL, post logout, front-channel pour un SPA ou une application avec serveur, plus back-channel et `adminUrl` pour cette dernière ; un service ou une API avec redirect URIs ou web origins se voit proposer leur retrait (non par défaut) ; un client personnalisé garde ses URL. Options `--base-url`, `--frontchannel-logout-url`, `--backchannel-logout-url`, `--admin-url`.
+- Documentation (`shell-commands.md`), CHANGELOG, sample : `create-realm.kcc` et scénario `10-shell-create-and-import.sh` (URL proposées et URL front-channel vérifiées dans Keycloak).
+- Revue finale : non prête, trois constats importants corrigés avec un test chacun : un `##` dans la valeur par défaut d'un placeholder rendait le realm illisible, un script sans `--url` écrivait une variable que personne n'avait nommée (contraire à l'ADR-013 §4 : la liste ne propose plus rien), `--root-url` sans `--url` donnait des URL incohérentes.
+- Verify : 1469 tests unitaires, 697 tests d'intégration, seules les 20 erreurs MockServer connues sous Windows ; sample : 226 contrôles.
+
+Mineurs reportés :
+
+- `client edit` normalise `a####b`, `a##` et un attribut de post logout vide.
+- En script, `--admin-url -` (et les autres options d'une URL seule) écrit `-` tel quel : on ne peut pas retirer une URL par option.
+- Une application avec serveur devenue API ou service garde root URL, base URL, post logout et URL front-channel ; des post logout seuls ne déclenchent pas la proposition de retrait.
+- Les options d'URL sur un client personnalisé sont ignorées sans être refusées.
+- Le contrôle de `frontchannelLogout` du sample peut passer par la valeur par défaut de Keycloak.
+- Une API devenue SPA ne se voit pas proposer d'URL ; `{{scheme}}://{{host}}` propose `{{scheme}}`.
 
 ### US-011-05
 

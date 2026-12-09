@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
+import io.github.doriangrelu.keycloak.config.domain.definition.ClientUrls;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
@@ -533,6 +534,136 @@ class SaveTest {
                 ElementKeys.empty());
 
         assertThat(read("20-clients.yaml")).doesNotContain("secret");
+    }
+
+    private static final String CLIENT_WITH_URLS = REALM + """
+            clients:
+              - clientId: shop
+                rootUrl: "{{shopUrl}}"
+                baseUrl: /
+                adminUrl: "{{shopUrl}}/admin"
+                attributes:
+                  custom.key: kept
+                  post.logout.redirect.uris: "{{shopUrl}}/*##https://shop.example.org/bye"
+                  frontchannel.logout.url: "{{shopUrl}}/logout"
+                  backchannel.logout.url: "{{shopUrl}}/backchannel"
+            """;
+
+    private static ClientDefinition withUrls(final ClientDefinition client, final ClientUrls urls) {
+        return new ClientDefinition(
+                client.clientId(),
+                client.name(),
+                client.description(),
+                client.applicationType(),
+                client.redirectUris(),
+                client.webOrigins(),
+                client.attributes(),
+                client.secret(),
+                urls);
+    }
+
+    @Test
+    void theUrlsOfAClientAreRead() throws IOException {
+        write("20-clients.yaml", CLIENT_WITH_URLS);
+
+        ClientDefinition shop = realm().client("shop").orElseThrow().definition();
+
+        assertThat(shop.urls())
+                .isEqualTo(new ClientUrls(
+                        Optional.of(TemplatedValue.of("{{shopUrl}}")),
+                        Optional.of(TemplatedValue.of("/")),
+                        Optional.of(TemplatedValue.of("{{shopUrl}}/admin")),
+                        List.of(TemplatedValue.of("{{shopUrl}}/*"), TemplatedValue.of("https://shop.example.org/bye")),
+                        Optional.of(TemplatedValue.of("{{shopUrl}}/logout")),
+                        Optional.of(TemplatedValue.of("{{shopUrl}}/backchannel"))));
+        assertThat(shop.attributes()).containsOnlyKeys("custom.key");
+    }
+
+    @Test
+    void aSeparatorInsideAPlaceholderDoesNotSplitThePostLogoutRedirectUris() throws IOException {
+        write(
+                "20-clients.yaml",
+                REALM + "clients:\n  - clientId: shop\n    attributes:\n"
+                        + "      post.logout.redirect.uris: \"{{logoutUris:https://a/*##https://b/*}}##https://c/*\"\n");
+
+        ClientDefinition shop = realm().client("shop").orElseThrow().definition();
+
+        assertThat(shop.urls().postLogoutRedirectUris())
+                .containsExactly(
+                        TemplatedValue.of("{{logoutUris:https://a/*##https://b/*}}"), TemplatedValue.of("https://c/*"));
+    }
+
+    @Test
+    void unchangedUrlsAreNotRewritten() throws IOException {
+        write("20-clients.yaml", CLIENT_WITH_URLS);
+        this.files.format("demo");
+        String before = read("20-clients.yaml");
+        Defined<ClientDefinition> shop = realm().client("shop").orElseThrow();
+
+        this.files.save("demo", shop.definition(), Optional.of(shop.origin()), ElementKeys.empty());
+
+        assertThat(read("20-clients.yaml")).isEqualTo(before);
+    }
+
+    @Test
+    void theUrlsOfAClientAreWritten() throws IOException {
+        write("20-clients.yaml", REALM + "clients:\n  - clientId: shop\n");
+        this.files.format("demo");
+        Defined<ClientDefinition> shop = realm().client("shop").orElseThrow();
+        ClientUrls urls = new ClientUrls(
+                Optional.of(TemplatedValue.of("{{shopUrl}}")),
+                Optional.of(TemplatedValue.of("/")),
+                Optional.of(TemplatedValue.of("{{shopUrl}}/admin")),
+                List.of(TemplatedValue.of("{{shopUrl}}/*"), TemplatedValue.of("https://shop.example.org/bye")),
+                Optional.of(TemplatedValue.of("{{shopUrl}}/logout")),
+                Optional.of(TemplatedValue.of("{{shopUrl}}/backchannel")));
+
+        this.files.save("demo", withUrls(shop.definition(), urls), Optional.of(shop.origin()), ElementKeys.empty());
+
+        assertThat(read("20-clients.yaml"))
+                .contains(
+                        "rootUrl: \"{{shopUrl}}\"",
+                        "baseUrl: /",
+                        "adminUrl: \"{{shopUrl}}/admin\"",
+                        "frontchannelLogout: true",
+                        "post.logout.redirect.uris: \"{{shopUrl}}/*##https://shop.example.org/bye\"",
+                        "frontchannel.logout.url: \"{{shopUrl}}/logout\"",
+                        "backchannel.logout.url: \"{{shopUrl}}/backchannel\"");
+        assertThat(realm().client("shop").orElseThrow().definition().urls()).isEqualTo(urls);
+    }
+
+    @Test
+    void removedUrlsLeaveTheOtherKeysAndAttributes() throws IOException {
+        write("20-clients.yaml", CLIENT_WITH_URLS);
+        this.files.format("demo");
+        Defined<ClientDefinition> shop = realm().client("shop").orElseThrow();
+
+        this.files.save(
+                "demo",
+                withUrls(shop.definition(), ClientUrls.none()),
+                Optional.of(shop.origin()),
+                ElementKeys.empty());
+
+        assertThat(read("20-clients.yaml"))
+                .contains("custom.key: kept")
+                .doesNotContain("rootUrl", "baseUrl", "adminUrl", "logout", "post.logout");
+    }
+
+    @Test
+    void removingTheOnlyUrlAttributeRemovesTheAttributes() throws IOException {
+        write(
+                "20-clients.yaml",
+                REALM + "clients:\n  - clientId: shop\n    attributes:\n      frontchannel.logout.url: /logout\n");
+        this.files.format("demo");
+        Defined<ClientDefinition> shop = realm().client("shop").orElseThrow();
+
+        this.files.save(
+                "demo",
+                withUrls(shop.definition(), ClientUrls.none()),
+                Optional.of(shop.origin()),
+                ElementKeys.empty());
+
+        assertThat(read("20-clients.yaml")).doesNotContain("attributes", "logout");
     }
 
     private void subFolderRealm() throws IOException {

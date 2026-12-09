@@ -109,6 +109,79 @@ class ClientCommandsScriptIT {
     }
 
     @Test
+    void theUrlGivesTheRootUrlTheBaseUrlAndThePostLogoutRedirectUris() {
+        contexts().run(context -> {
+            realm(context);
+
+            Outcome outcome =
+                    script(context, "client create --id shop --type spa --url https://shop.example.org --declare-type");
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(clients())
+                    .contains("rootUrl: https://shop.example.org")
+                    .contains("baseUrl: /")
+                    .contains("post.logout.redirect.uris: https://shop.example.org/*");
+        });
+    }
+
+    @Test
+    void withoutUrlNorUrisAScriptFailsWithoutWriting() {
+        contexts().run(context -> {
+            realm(context);
+
+            Outcome outcome = script(context, "client create --id shop --type spa --declare-type");
+
+            assertThat(outcome.exitCode()).isEqualTo(2);
+            assertThat(outcome.output()).contains("Application URL");
+            assertThat(this.root.resolve("demo/20-clients.yaml")).doesNotExist();
+        });
+    }
+
+    @Test
+    void theUrlOptionsOfCreateReplaceTheProposedValues() {
+        contexts().run(context -> {
+            realm(context);
+
+            Outcome outcome = script(
+                    context,
+                    "client create --id shop --type spa --url https://shop.example.org"
+                            + " --root-url https://root.example.org --post-logout-redirect-uris none --declare-type");
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(clients()).contains("rootUrl: https://root.example.org").doesNotContain("post.logout");
+        });
+    }
+
+    @Test
+    void theUrlOptionsOfEditAreWritten() {
+        contexts().run(context -> {
+            realm(context);
+            script(
+                    context,
+                    "client create --id shop --type web-application --url https://shop.example.org --secret none"
+                            + " --declare-type");
+
+            Outcome outcome = script(
+                    context,
+                    "client edit shop --root-url https://new.example.org --base-url /home"
+                            + " --post-logout-redirect-uris \"https://new.example.org/bye, https://new.example.org/*\""
+                            + " --frontchannel-logout-url https://new.example.org/logout"
+                            + " --backchannel-logout-url https://new.example.org/backchannel"
+                            + " --admin-url https://new.example.org/admin");
+
+            assertThat(outcome.exitCode()).isZero();
+            assertThat(clients())
+                    .contains("rootUrl: https://new.example.org")
+                    .contains("baseUrl: /home")
+                    .contains("adminUrl: https://new.example.org/admin")
+                    .contains("frontchannelLogout: true")
+                    .contains("https://new.example.org/bye##https://new.example.org/*")
+                    .contains("frontchannel.logout.url: https://new.example.org/logout")
+                    .contains("backchannel.logout.url: https://new.example.org/backchannel");
+        });
+    }
+
+    @Test
     void editingTheDescriptionChangesOnlyTheDescription() {
         contexts().run(context -> {
             realm(context);

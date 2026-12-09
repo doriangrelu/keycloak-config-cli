@@ -24,6 +24,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.Questio
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
+import io.github.doriangrelu.keycloak.config.domain.definition.ClientUrls;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
@@ -34,9 +35,14 @@ import java.util.Optional;
 /**
  * Edits a client by guided questions (ADR-008): every question proposes the current value, so an empty answer keeps it.
  * The id is never asked, and the attributes are kept. A custom client, whose flows match no application type, is only
- * asked its common fields: its type, flows and secret stay as they are.
+ * asked its common fields: its type, flows, secret and URLs stay as they are. A SPA or a web application is asked
+ * its URLs, and a web application also where Keycloak calls its server; a service or an API is offered the removal of
+ * its redirect URIs and web origins, which it keeps by default.
  */
 public final class EditClient {
+
+    static final String REMOVE_URIS =
+            "Remove its redirect URIs and web origins? A service or an API logs nobody in through a browser";
 
     private final RealmDefinitions definitions;
     private final SaveElement saveElement;
@@ -76,25 +82,68 @@ public final class EditClient {
         if (type == ApplicationType.SPA && given.secret().isPresent()) {
             throw SecretNotAllowedException.forSpa();
         }
-        // The URIs make sense for a browser-facing type; another type is only asked them when it has some to change
-        boolean asksUris = custom
-                || type == ApplicationType.SPA
-                || type == ApplicationType.WEB_APPLICATION
-                || !current.redirectUris().isEmpty()
-                || !current.webOrigins().isEmpty();
-        List<TemplatedValue> redirectUris = given.redirectUris()
-                .orElseGet(() -> asksUris
-                        ? questions.askValues("Redirect URIs", current.redirectUris())
-                        : current.redirectUris());
-        List<TemplatedValue> webOrigins = given.webOrigins()
-                .orElseGet(() ->
-                        asksUris ? questions.askValues("Web origins", current.webOrigins()) : current.webOrigins());
+        boolean browser = type == ApplicationType.SPA || type == ApplicationType.WEB_APPLICATION;
+        boolean server = type == ApplicationType.WEB_APPLICATION;
+        ClientUrls urls = current.urls();
+        ClientUrlAnswers givenUrls = given.urls();
+        Optional<TemplatedValue> rootUrl = browser
+                ? givenUrls.rootUrl().or(() -> questions.askOptionalValue("Root URL", urls.rootUrl()))
+                : urls.rootUrl();
+        Optional<TemplatedValue> baseUrl = browser
+                ? givenUrls.baseUrl().or(() -> questions.askOptionalValue("Base URL", urls.baseUrl()))
+                : urls.baseUrl();
+        List<TemplatedValue> redirectUris;
+        List<TemplatedValue> webOrigins;
+        List<TemplatedValue> postLogoutRedirectUris = urls.postLogoutRedirectUris();
+        if (custom || browser) {
+            redirectUris =
+                    given.redirectUris().orElseGet(() -> questions.askValues("Redirect URIs", current.redirectUris()));
+            if (browser) {
+                postLogoutRedirectUris = givenUrls
+                        .postLogoutRedirectUris()
+                        .orElseGet(
+                                () -> questions.askValues("Post logout redirect URIs", urls.postLogoutRedirectUris()));
+            }
+            webOrigins = given.webOrigins().orElseGet(() -> questions.askValues("Web origins", current.webOrigins()));
+        } else {
+            // A service or an API logs nobody in through a browser: its URIs are offered for removal, kept by default
+            boolean offered = given.redirectUris().isEmpty()
+                    && given.webOrigins().isEmpty()
+                    && (!current.redirectUris().isEmpty()
+                            || !current.webOrigins().isEmpty());
+            boolean remove = offered && questions.confirm(REMOVE_URIS, false);
+            redirectUris = given.redirectUris().orElse(remove ? List.of() : current.redirectUris());
+            webOrigins = given.webOrigins().orElse(remove ? List.of() : current.webOrigins());
+        }
+        Optional<TemplatedValue> frontchannelLogoutUrl = browser
+                ? givenUrls
+                        .frontchannelLogoutUrl()
+                        .or(() -> questions.askOptionalValue("Front-channel logout URL", urls.frontchannelLogoutUrl()))
+                : urls.frontchannelLogoutUrl();
+        Optional<TemplatedValue> backchannelLogoutUrl = server
+                ? givenUrls
+                        .backchannelLogoutUrl()
+                        .or(() -> questions.askOptionalValue("Back-channel logout URL", urls.backchannelLogoutUrl()))
+                : urls.backchannelLogoutUrl();
+        Optional<TemplatedValue> adminUrl = server
+                ? givenUrls.adminUrl().or(() -> questions.askOptionalValue("Admin URL", urls.adminUrl()))
+                : urls.adminUrl();
+        ClientUrls editedUrls = new ClientUrls(
+                rootUrl, baseUrl, adminUrl, postLogoutRedirectUris, frontchannelLogoutUrl, backchannelLogoutUrl);
         Optional<TemplatedValue> secret = current.secret();
         if (!custom) {
             secret = type == ApplicationType.SPA ? Optional.empty() : secretOf(current, given, questions);
         }
         ClientDefinition client = new ClientDefinition(
-                current.clientId(), name, description, type, redirectUris, webOrigins, current.attributes(), secret);
+                current.clientId(),
+                name,
+                description,
+                type,
+                redirectUris,
+                webOrigins,
+                current.attributes(),
+                secret,
+                custom ? current.urls() : editedUrls);
         return this.saveElement.save(folder, client, Optional.of(existing.origin()), true);
     }
 

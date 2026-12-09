@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import io.github.doriangrelu.keycloak.config.application.definition.ClientAnswers;
+import io.github.doriangrelu.keycloak.config.application.definition.ClientUrlAnswers;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateClient;
 import io.github.doriangrelu.keycloak.config.application.definition.EditClient;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
@@ -89,10 +90,20 @@ public class ClientCommands {
                             required = false)
                     final String url,
             @Option(
+                            longName = "root-url",
+                            description = "the root URL, to which relative URLs are resolved",
+                            required = false)
+                    final String rootUrl,
+            @Option(
                             longName = "redirect-uris",
                             description = "the redirect URIs, separated by commas, or none",
                             required = false)
                     final String redirectUris,
+            @Option(
+                            longName = "post-logout-redirect-uris",
+                            description = "the post logout redirect URIs, separated by commas, or none",
+                            required = false)
+                    final String postLogoutRedirectUris,
             @Option(
                             longName = "web-origins",
                             description = "the web origins, separated by commas, or none",
@@ -120,7 +131,14 @@ public class ClientCommands {
                 values(redirectUris),
                 values(webOrigins),
                 secretOf(secret),
-                declareType);
+                declareType,
+                new ClientUrlAnswers(
+                        value(rootUrl),
+                        Optional.empty(),
+                        Optional.empty(),
+                        values(postLogoutRedirectUris),
+                        Optional.empty(),
+                        Optional.empty()));
         Set<String> before = clientIds(folder);
         SaveResult result = this.createClient.create(folder, answers, questions, this.declarationWarning.of(questions));
         String created = value(id).map(TemplatedValue::raw).orElseGet(() -> newClient(folder, before));
@@ -142,10 +160,35 @@ public class ClientCommands {
             @Option(longName = "type", description = "spa, web-application, service or api", required = false)
                     final String type,
             @Option(
+                            longName = "root-url",
+                            description = "the root URL, to which relative URLs are resolved",
+                            required = false)
+                    final String rootUrl,
+            @Option(longName = "base-url", description = "where Keycloak links to the application", required = false)
+                    final String baseUrl,
+            @Option(
+                            longName = "frontchannel-logout-url",
+                            description =
+                                    "the page the browser loads at a logout, which turns the front-channel logout on",
+                            required = false)
+                    final String frontchannelLogoutUrl,
+            @Option(
+                            longName = "backchannel-logout-url",
+                            description = "where Keycloak tells the server of a logout",
+                            required = false)
+                    final String backchannelLogoutUrl,
+            @Option(longName = "admin-url", description = "where Keycloak calls the server", required = false)
+                    final String adminUrl,
+            @Option(
                             longName = "redirect-uris",
                             description = "the redirect URIs, separated by commas, or none",
                             required = false)
                     final String redirectUris,
+            @Option(
+                            longName = "post-logout-redirect-uris",
+                            description = "the post logout redirect URIs, separated by commas, or none",
+                            required = false)
+                    final String postLogoutRedirectUris,
             @Option(
                             longName = "web-origins",
                             description = "the web origins, separated by commas, or none",
@@ -167,7 +210,14 @@ public class ClientCommands {
                 values(redirectUris),
                 values(webOrigins),
                 secretOf(secret),
-                false);
+                false,
+                new ClientUrlAnswers(
+                        value(rootUrl),
+                        value(baseUrl),
+                        value(adminUrl),
+                        values(postLogoutRedirectUris),
+                        value(frontchannelLogoutUrl),
+                        value(backchannelLogoutUrl)));
         SaveResult result = this.editClient.edit(folder, clientId, answers, questions);
         return String.join(
                 System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Client", clientId, result));

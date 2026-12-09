@@ -30,8 +30,9 @@ import java.util.Optional;
  * The answers already given to the questions of a client, such as by the options of a command: a given answer is not
  * asked.
  *
- * @param url the URL of the application, which only serves to propose the redirect URIs and the web origins
+ * @param url the URL of the application, which only serves to propose the URLs of the client
  * @param declareType whether writing the first client of the realm is already confirmed
+ * @param urls the URLs of the client already given
  */
 public record ClientAnswers(
         Optional<TemplatedValue> clientId,
@@ -42,7 +43,8 @@ public record ClientAnswers(
         Optional<List<TemplatedValue>> redirectUris,
         Optional<List<TemplatedValue>> webOrigins,
         Optional<SecretAnswer> secret,
-        boolean declareType) {
+        boolean declareType,
+        ClientUrlAnswers urls) {
 
     public ClientAnswers {
         Objects.requireNonNull(clientId, "clientId");
@@ -53,6 +55,31 @@ public record ClientAnswers(
         Objects.requireNonNull(redirectUris, "redirectUris");
         Objects.requireNonNull(webOrigins, "webOrigins");
         Objects.requireNonNull(secret, "secret");
+        Objects.requireNonNull(urls, "urls");
+    }
+
+    /** Answers without any URL of the client given. */
+    public ClientAnswers(
+            final Optional<TemplatedValue> clientId,
+            final Optional<TemplatedValue> name,
+            final Optional<TemplatedValue> description,
+            final Optional<ApplicationType> type,
+            final Optional<TemplatedValue> url,
+            final Optional<List<TemplatedValue>> redirectUris,
+            final Optional<List<TemplatedValue>> webOrigins,
+            final Optional<SecretAnswer> secret,
+            final boolean declareType) {
+        this(
+                clientId,
+                name,
+                description,
+                type,
+                url,
+                redirectUris,
+                webOrigins,
+                secret,
+                declareType,
+                ClientUrlAnswers.none());
     }
 
     /** Nothing is given: every question is asked. */

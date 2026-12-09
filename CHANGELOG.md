@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Shell: `client create` of a front-end or web application chooses its URL among the variables of the realm that start a URL, a new variable named after the client (`shop-web` gives `{{shopWebUrl}}`) or a typed value, and proposes from it the root URL, the base URL, the redirect URIs, the post logout redirect URIs and the web origins. New options `--root-url` and `--post-logout-redirect-uris`; with `--url`, a script now also writes the root URL, the base URL (`/`) and the post logout redirect URIs.
+- Shell: `client edit` asks the URLs of a client, the front-channel logout URL, and for a web application the back-channel logout URL and the admin URL (options `--base-url`, `--frontchannel-logout-url`, `--backchannel-logout-url`, `--admin-url`). A service or an API with redirect URIs or web origins is offered their removal.
+
 ### Changed
 
 - Documentation reorganized in three parts: Get started (installation, first import, how it works, shell basics), Going further (templating, environment files, protected resources, dry run and CI, normalization, the shell's connected mode, realm layouts and rules, migration from 6.x) and Reference. Pages are shorter, and the old page paths (`documentation/concepts/`, `configuration/`, `examples/`, `shell/`, `getting-started/quick-start.md` and `usage-guide.md`) are gone. See [the documentation index](documentation/README.md).
