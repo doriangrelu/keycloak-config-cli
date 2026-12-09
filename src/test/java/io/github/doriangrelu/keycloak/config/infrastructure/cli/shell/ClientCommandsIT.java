@@ -125,7 +125,7 @@ class ClientCommandsIT {
                             + " --redirect-uris NONE --web-origins none --secret none --declare-type");
 
             assertThat(clients())
-                    .doesNotContain("https://shop")
+                    .doesNotContain("redirectUris", "webOrigins")
                     .doesNotContain("none")
                     .doesNotContain("NONE");
         });

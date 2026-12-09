@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.doriangrelu.keycloak.config.application.common.ApplicationException;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
+import io.github.doriangrelu.keycloak.config.domain.definition.ClientUrls;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
@@ -46,6 +47,11 @@ class CreateClientTest {
     private static final String API = "4";
     private static final String A_VARIABLE = "1";
     private static final String NO_SECRET = "2";
+    /** The URL proposed in a realm without URL variable: the new variable. */
+    private static final String PROPOSED = "";
+    /** Another value, in a realm without URL variable: after the new variable. */
+    private static final String ANOTHER_VALUE = "2";
+
     private static final String NO_DEFAULT_MESSAGE =
             "A secret variable has no default value: a default would be a secret written in the file";
 
@@ -84,9 +90,9 @@ class CreateClientTest {
     }
 
     @Test
-    void aSpaIsAskedItsUrlAndGetsProposedUris() {
+    void aSpaIsProposedANewUrlVariableAndTheUrlsDerivedFromIt() {
         FakeRealmDefinitions definitions = realmWith("other");
-        ScriptedQuestions questions = new ScriptedQuestions("frontend", "", "", SPA, "{{appUrl}}", "", "");
+        ScriptedQuestions questions = new ScriptedQuestions("frontend", "", "", SPA, PROPOSED, "", "", "", "", "");
 
         useCase(definitions).create("demo", ClientAnswers.none(), questions);
 
@@ -95,8 +101,16 @@ class CreateClientTest {
         assertThat(client.applicationType()).isEqualTo(ApplicationType.SPA);
         assertThat(client.name()).isEmpty();
         assertThat(client.description()).isEmpty();
-        assertThat(client.redirectUris()).containsExactly(value("{{appUrl}}/*"));
-        assertThat(client.webOrigins()).containsExactly(value("{{appUrl}}"));
+        assertThat(client.redirectUris()).containsExactly(value("{{frontendUrl}}/*"));
+        assertThat(client.webOrigins()).containsExactly(value("{{frontendUrl}}"));
+        assertThat(client.urls())
+                .isEqualTo(new ClientUrls(
+                        Optional.of(value("{{frontendUrl}}")),
+                        Optional.of(value("/")),
+                        Optional.empty(),
+                        List.of(value("{{frontendUrl}}/*")),
+                        Optional.empty(),
+                        Optional.empty()));
         assertThat(client.secret()).isEmpty();
         assertThat(client.attributes()).isEmpty();
         assertThat(questions.asked())
@@ -106,14 +120,119 @@ class CreateClientTest {
                         "Description",
                         "Application type",
                         "Application URL",
+                        "Root URL",
+                        "Base URL",
                         "Redirect URIs",
+                        "Post logout redirect URIs",
                         "Web origins");
+    }
+
+    @Test
+    void aVariableOfTheRealmCanBeChosen() {
+        ClientDefinition shop = new ClientDefinition(
+                value("shop"),
+                Optional.empty(),
+                Optional.empty(),
+                ApplicationType.SPA,
+                List.of(value("{{shopUrl}}/*")),
+                List.of(),
+                Map.of(),
+                Optional.empty());
+        FakeRealmDefinitions definitions = new FakeRealmDefinitions(new RealmDefinition(
+                "demo",
+                Optional.empty(),
+                List.of(new Defined<>(shop, new Origin("20-clients.yaml", 3))),
+                List.of(),
+                List.of(),
+                Set.of(ElementType.CLIENT),
+                List.of()));
+        ScriptedQuestions questions = new ScriptedQuestions("frontend", "", "", SPA, "1", "", "", "", "", "");
+
+        useCase(definitions).create("demo", ClientAnswers.none(), questions);
+
+        ClientDefinition client = written(definitions);
+        assertThat(client.urls().rootUrl()).contains(value("{{shopUrl}}"));
+        assertThat(client.redirectUris()).containsExactly(value("{{shopUrl}}/*"));
+        assertThat(client.urls().postLogoutRedirectUris()).containsExactly(value("{{shopUrl}}/*"));
+        assertThat(client.webOrigins()).containsExactly(value("{{shopUrl}}"));
+    }
+
+    @Test
+    void theNewVariableIsNumberedWhenItsNameIsAVariableOfTheRealm() {
+        FakeRealmDefinitions definitions = realmWith("other");
+        definitions.sources = Map.of("20-clients.yaml", "description: \"{{frontendUrl}}\"\n");
+        ScriptedQuestions questions = new ScriptedQuestions("frontend", "", "", SPA, PROPOSED, "", "", "", "", "");
+
+        useCase(definitions).create("demo", ClientAnswers.none(), questions);
+
+        assertThat(written(definitions).urls().rootUrl()).contains(value("{{frontendUrl2}}"));
+    }
+
+    @Test
+    void anotherValueIsTyped() {
+        FakeRealmDefinitions definitions = realmWith("other");
+        ScriptedQuestions questions = new ScriptedQuestions(
+                "frontend", "", "", SPA, ANOTHER_VALUE, "https://front.example.org", "", "-", "", "", "");
+
+        useCase(definitions).create("demo", ClientAnswers.none(), questions);
+
+        ClientDefinition client = written(definitions);
+        assertThat(client.urls().rootUrl()).contains(value("https://front.example.org"));
+        assertThat(client.urls().baseUrl()).isEmpty();
+        assertThat(client.redirectUris()).containsExactly(value("https://front.example.org/*"));
+        assertThat(questions.asked()).containsSubsequence("Application URL", "Application URL", "Root URL");
+    }
+
+    @Test
+    void aGivenUrlIsNotAskedAndProposesTheDerivedUrls() {
+        FakeRealmDefinitions definitions = realmWith("other");
+        ClientAnswers given = new ClientAnswers(
+                Optional.of(value("frontend")),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(ApplicationType.SPA),
+                Optional.of(value("https://front.example.org")),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                false);
+        ScriptedQuestions questions = new ScriptedQuestions("", "", "", "", "", "", "");
+
+        useCase(definitions).create("demo", given, questions);
+
+        ClientDefinition client = written(definitions);
+        assertThat(client.urls().rootUrl()).contains(value("https://front.example.org"));
+        assertThat(client.urls().baseUrl()).contains(value("/"));
+        assertThat(client.urls().postLogoutRedirectUris()).containsExactly(value("https://front.example.org/*"));
+        assertThat(questions.asked()).doesNotContain("Application URL");
+    }
+
+    @Test
+    void givenUrisWithoutUrlWriteNoRootUrl() {
+        FakeRealmDefinitions definitions = realmWith("other");
+        ClientAnswers given = new ClientAnswers(
+                Optional.of(value("frontend")),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(ApplicationType.SPA),
+                Optional.empty(),
+                Optional.of(List.of(value("https://front.example.org/*"))),
+                Optional.of(List.of(value("https://front.example.org"))),
+                Optional.empty(),
+                false);
+        ScriptedQuestions questions = new ScriptedQuestions("", "");
+
+        useCase(definitions).create("demo", given, questions);
+
+        assertThat(written(definitions).urls()).isEqualTo(ClientUrls.none());
+        assertThat(questions.asked()).containsExactly("Name", "Description");
     }
 
     @Test
     void theNameAndTheDescriptionAreKeptWhenAnswered() {
         FakeRealmDefinitions definitions = realmWith("other");
-        ScriptedQuestions questions = new ScriptedQuestions("frontend", "Front", "The front", SPA, "https://a", "", "");
+        ScriptedQuestions questions =
+                new ScriptedQuestions("frontend", "Front", "The front", SPA, PROPOSED, "", "", "", "", "");
 
         useCase(definitions).create("demo", ClientAnswers.none(), questions);
 
@@ -124,8 +243,8 @@ class CreateClientTest {
     @Test
     void aWebApplicationIsAskedItsSecret() {
         FakeRealmDefinitions definitions = realmWith("other");
-        ScriptedQuestions questions =
-                new ScriptedQuestions("shop", "", "", WEB, "https://shop", "", "", A_VARIABLE, "");
+        ScriptedQuestions questions = new ScriptedQuestions(
+                "shop", "", "", WEB, ANOTHER_VALUE, "https://shop", "", "", "", "", "", A_VARIABLE, "");
 
         useCase(definitions).create("demo", ClientAnswers.none(), questions);
 
@@ -133,6 +252,7 @@ class CreateClientTest {
         assertThat(client.applicationType()).isEqualTo(ApplicationType.WEB_APPLICATION);
         assertThat(client.redirectUris()).containsExactly(value("https://shop/*"));
         assertThat(client.webOrigins()).isEmpty();
+        assertThat(client.urls().postLogoutRedirectUris()).containsExactly(value("https://shop/*"));
         assertThat(client.secret()).contains(value("{{shopSecret}}"));
         assertThat(questions.asked()).endsWith("Web origins", "Client secret", "Secret variable");
     }
@@ -261,7 +381,14 @@ class CreateClientTest {
                 Optional.of(List.of(value("https://shop/cb"))),
                 Optional.of(List.of()),
                 Optional.of(new SecretAnswer.Variable(value("{{shopSecret}}"))),
-                false);
+                false,
+                new ClientUrlAnswers(
+                        Optional.of(value("{{shopUrl}}")),
+                        Optional.of(value("/home")),
+                        Optional.empty(),
+                        Optional.of(List.of()),
+                        Optional.empty(),
+                        Optional.empty()));
         ScriptedQuestions questions = new ScriptedQuestions();
 
         useCase(definitions).create("demo", given, questions);
@@ -272,6 +399,9 @@ class CreateClientTest {
         assertThat(client.redirectUris()).containsExactly(value("https://shop/cb"));
         assertThat(client.webOrigins()).isEmpty();
         assertThat(client.secret()).contains(value("{{shopSecret}}"));
+        assertThat(client.urls().rootUrl()).contains(value("{{shopUrl}}"));
+        assertThat(client.urls().baseUrl()).contains(value("/home"));
+        assertThat(client.urls().postLogoutRedirectUris()).isEmpty();
         assertThat(questions.asked()).isEmpty();
     }
 
