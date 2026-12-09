@@ -28,6 +28,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -39,6 +40,9 @@ import java.util.function.Supplier;
 /**
  * A few endpoints of Keycloak answered by a plain blocking HTTP/1.1 server, one connection at a time. The JDK
  * {@code HttpServer} is not used: its selector cannot open on some Windows set-ups.
+ *
+ * <p>It also answers as an HTTP proxy: a request whose target is a whole URL ({@code GET http://host/path}) is
+ * routed by its path, and its host is kept in {@link #proxiedHosts()}.
  */
 public final class StubKeycloak implements AutoCloseable {
 
@@ -51,6 +55,7 @@ public final class StubKeycloak implements AutoCloseable {
     private final ServerSocket server;
     private final Map<String, Supplier<Answer>> routes = new ConcurrentHashMap<>();
     private final List<Request> requests = new CopyOnWriteArrayList<>();
+    private final List<String> proxiedHosts = new CopyOnWriteArrayList<>();
 
     public StubKeycloak() throws IOException {
         this.server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
@@ -72,6 +77,11 @@ public final class StubKeycloak implements AutoCloseable {
         return this.requests.stream()
                 .filter(request -> request.path().equals(path))
                 .toList();
+    }
+
+    /** The hosts asked for through the stub used as a proxy, in order. */
+    public List<String> proxiedHosts() {
+        return List.copyOf(this.proxiedHosts);
     }
 
     @Override
@@ -105,7 +115,13 @@ public final class StubKeycloak implements AutoCloseable {
             }
         }
         String body = new String(in.readNBytes(length), StandardCharsets.UTF_8);
-        String path = requestLine[1].split("\\?")[0];
+        String target = requestLine[1];
+        if (target.startsWith("http://") || target.startsWith("https://")) {
+            URI whole = URI.create(target);
+            this.proxiedHosts.add(whole.getHost());
+            target = whole.getRawPath();
+        }
+        String path = target.split("\\?")[0];
         this.requests.add(new Request(requestLine[0], path, authorization, body));
 
         Supplier<Answer> route = this.routes.get(path);

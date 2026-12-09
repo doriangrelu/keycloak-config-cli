@@ -45,6 +45,7 @@ import io.github.doriangrelu.keycloak.config.infrastructure.keycloak.userprofile
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
 
@@ -101,9 +102,18 @@ public class TargetConnectionConfiguration {
      *
      * <p>The context of a target gets no {@code keycloak.*} setting from the application, so the settings that matter
      * are given here: no skipped server info and no fallback version (the first call must reach the server), the
-     * default read timeout, no availability check (one call, failing fast). No proxy: a target has none.
+     * default read timeout, no availability check (one call, failing fast).
      */
     static Map<String, Object> propertiesOf(final Target target, final String secret) {
+        return propertiesOf(target, secret, Optional.empty());
+    }
+
+    /**
+     * The properties of the context of a target, with the proxy of the application ({@code keycloak.http-proxy}):
+     * the proxy of the target wins over it, and {@code none} leaves the target without a proxy.
+     */
+    static Map<String, Object> propertiesOf(
+            final Target target, final String secret, final Optional<String> applicationProxy) {
         boolean password = target.grantType() == GrantType.PASSWORD;
         Map<String, Object> properties = new HashMap<>();
         properties.put("run.operation", "IMPORT");
@@ -120,7 +130,14 @@ public class TargetConnectionConfiguration {
         properties.put("keycloak.skip-server-info", "false");
         properties.put("keycloak.version", "");
         properties.put("keycloak.availability-check.enabled", "false");
+        proxyOf(target, applicationProxy).ifPresent(proxy -> properties.put("keycloak.http-proxy", proxy));
         return properties;
+    }
+
+    private static Optional<String> proxyOf(final Target target, final Optional<String> applicationProxy) {
+        return target.httpProxy().isPresent()
+                ? target.httpProxy().filter(proxy -> !proxy.equals(Target.NO_PROXY))
+                : applicationProxy;
     }
 
     /** The default read timeout, or the connect timeout of the target when that one is larger. */
