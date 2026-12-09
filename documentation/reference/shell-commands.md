@@ -131,8 +131,10 @@ If writing a file fails (a file locked by an editor, for example), the command s
 | `--name` | The name |
 | `--description` | The description |
 | `--type` | `spa`, `web-application`, `service` or `api` |
-| `--url` | The URL of the application (`spa` and `web-application`) |
+| `--url` | The URL of the application (`spa` and `web-application`), from which the other URLs are proposed |
+| `--root-url` | The root URL, to which relative URLs are resolved |
 | `--redirect-uris` | The redirect URIs, separated by commas, or `none` |
+| `--post-logout-redirect-uris` | Where the application may return after a logout, separated by commas, or `none` |
 | `--web-origins` | The web origins, separated by commas, or `none` |
 | `--secret` | The secret as a variable such as `{{shopSecret}}`, or `none` |
 | `--declare-type` | Confirm writing the first client of the realm |
@@ -161,11 +163,24 @@ The application type is the choice that matters: it sets the flows of the client
   3. Service to service (client credentials) — calls other services with its own rights, no user · service account with a secret
   4. API (resource server) — logs nobody in, checks the tokens it receives · secret for introspection
   Number: 1
-? Application URL: https://shop.example.com
-? Redirect URIs (default: https://shop.example.com/*)
+? Application URL
+  1. {{shopApiUrl}} — a variable of the realm
+  2. {{shopWebUrl}} — a new variable, given at import (current)
+  3. Another value — typed now: a URL, or a value with variables
+  Number:
+? Root URL (default: {{shopWebUrl}})
   Enter keeps the default · - for none
   ❯
-? Web origins (default: https://shop.example.com)
+? Base URL (default: /)
+  Enter keeps the default · - for none
+  ❯
+? Redirect URIs (default: {{shopWebUrl}}/*)
+  Enter keeps the default · - for none
+  ❯
+? Post logout redirect URIs (default: {{shopWebUrl}}/*)
+  Enter keeps the default · - for none
+  ❯
+? Web origins (default: {{shopWebUrl}})
   Enter keeps the default · - for none
   ❯
 ✔ Client 'shop-web' written to shop/20-clients.yaml
@@ -174,13 +189,34 @@ The application type is the choice that matters: it sets the flows of the client
   Set by the rules: fullScopeAllowed = false
 ```
 
+The URL of a front-end application or of a web application is chosen from a list:
+
+- the variables that start a URL of a client of the realm (`rootUrl`, `baseUrl`, `redirectUris`, `webOrigins`, post logout redirect URIs): `{{shopUrl}}/callback` and `{{shopUrl:https://shop.example.org}}` both offer `{{shopUrl}}`;
+- a new variable named after the client, proposed by default: `shop-web` gives `{{shopWebUrl}}`, and `{{shopWebUrl2}}` when that name is already a variable of the realm. Its value is given at import, like any variable;
+- another value, typed then: a URL, or a value with variables.
+
+The other URLs are proposed from it, and each one can be changed: the root URL is the URL, the base URL is `/`, the redirect URIs and the post logout redirect URIs are `<url>/*`, and the web origins are the URL for a front-end application, none for a web application. The post logout redirect URIs are written to the attribute `post.logout.redirect.uris`, separated by `##`. The [rules](../advanced/shell-rules.md) judge these URLs as they judge the others.
+
+In a script, `--url` gives the URL and the proposed values are taken; an option such as `--root-url` or `--post-logout-redirect-uris none` replaces one of them. A script that gives `--redirect-uris` and `--web-origins` without `--url` writes no root URL, base URL nor post logout redirect URI, as before. A script that gives neither the URL nor both lists takes the new variable.
+
 A front-end application has no secret: `--secret` with a `spa` is refused (`A front-end application cannot keep a secret`). For the other types the secret is asked: a variable (recommended, the value is given at import) or none, in which case Keycloak generates it. A secret is always a variable without a default value: a value written in the file is refused. In a script, a client that is not a `spa` needs `--secret`.
 
 The first client of a realm asks for a confirmation (`--declare-type` in a script): see [Files](../getting-started/shell-basics.md#the-first-declaration-of-a-type).
 
 ### `client edit <clientId>`
 
-Edits a client: every question proposes the current value. The options are those of `client create`, except `--id`, `--url` and `--declare-type`. Changing the type rewrites the flows of the client, and the defaults of the rules for the new type are applied to the keys the client does not write. This includes every default that applies, such as `fullScopeAllowed: false` and the lightweight access token for a client written by hand without them: the command lists them as `Set by the rules:`. A client whose flows match no type (`custom`) only has its name, description and URIs edited: `--type` and `--secret` are refused for it.
+Edits a client: every question proposes the current value. The options are those of `client create`, except `--id`, `--url` and `--declare-type`, and these:
+
+| Option | Description |
+|--------|-------------|
+| `--base-url` | Where Keycloak links to the application |
+| `--frontchannel-logout-url` | The page the browser loads when the user logs out elsewhere; it turns the front-channel logout on |
+| `--backchannel-logout-url` | Where Keycloak tells the server of the application that a user logged out |
+| `--admin-url` | Where Keycloak calls the server of the application |
+
+The URLs asked depend on the type. A front-end application is asked its root URL, base URL, redirect URIs, post logout redirect URIs, web origins and front-channel logout URL; a web application is also asked its back-channel logout URL and its admin URL. The list of variables is not proposed again: the current values are. `-` removes an optional URL. Writing a front-channel logout URL sets `frontchannelLogout: true`.
+
+A service or an API logs nobody in through a browser: when it has redirect URIs or web origins, the command asks `Remove its redirect URIs and web origins?` instead of asking them, and keeps them unless the answer is yes. In a script nothing is removed without `--redirect-uris none` or `--web-origins none`. Changing the type rewrites the flows of the client, and the defaults of the rules for the new type are applied to the keys the client does not write. This includes every default that applies, such as `fullScopeAllowed: false` and the lightweight access token for a client written by hand without them: the command lists them as `Set by the rules:`. A client whose flows match no type (`custom`) only has its name, description and URIs edited: `--type` and `--secret` are refused for it.
 
 ### `client list`
 

@@ -25,6 +25,20 @@ if kcadm get "clients/$(client_id_of frontend)" -r "$REALM" | grep -qF '"pkce.co
 else
     fail "frontend has no PKCE S256"
 fi
+frontend_json="$(kcadm get "clients/$(client_id_of frontend)" -r "$REALM" | tr -d '\r')"
+if echo "$frontend_json" | grep -qF "\"rootUrl\" : \"$APP_URL\"" \
+    && echo "$frontend_json" | grep -qF "\"post.logout.redirect.uris\" : \"$APP_URL/*\""; then
+    pass "root URL and post logout redirect URIs of frontend proposed from its URL"
+else
+    fail "frontend has not the URLs proposed from its URL"
+fi
+shop_json="$(kcadm get "clients/$(client_id_of shop)" -r "$REALM" | tr -d '\r')"
+if echo "$shop_json" | grep -qF "\"frontchannel.logout.url\" : \"$APP_URL/logout\"" \
+    && echo "$shop_json" | grep -qF '"frontchannelLogout" : true'; then
+    pass "front-channel logout URL of shop set by client edit"
+else
+    fail "shop has no front-channel logout URL"
+fi
 expect_in "$(realm_role_names)" reader "realm role reader created"
 expect_in "$(client_role_names shop)" buyer "role buyer of the client shop created"
 first_id() { tr -d '\r' | grep -o '"id" : "[^"]*"' | head -1 | sed 's/.*: "\(.*\)"/\1/'; }
