@@ -125,6 +125,19 @@ class ClientCommandsScriptIT {
     }
 
     @Test
+    void withoutUrlNorUrisAScriptFailsWithoutWriting() {
+        contexts().run(context -> {
+            realm(context);
+
+            Outcome outcome = script(context, "client create --id shop --type spa --declare-type");
+
+            assertThat(outcome.exitCode()).isEqualTo(2);
+            assertThat(outcome.output()).contains("Application URL");
+            assertThat(this.root.resolve("demo/20-clients.yaml")).doesNotExist();
+        });
+    }
+
+    @Test
     void theUrlOptionsOfCreateReplaceTheProposedValues() {
         contexts().run(context -> {
             realm(context);

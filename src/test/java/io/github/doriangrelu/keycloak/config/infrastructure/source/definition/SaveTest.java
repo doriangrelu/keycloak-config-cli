@@ -580,6 +580,20 @@ class SaveTest {
     }
 
     @Test
+    void aSeparatorInsideAPlaceholderDoesNotSplitThePostLogoutRedirectUris() throws IOException {
+        write(
+                "20-clients.yaml",
+                REALM + "clients:\n  - clientId: shop\n    attributes:\n"
+                        + "      post.logout.redirect.uris: \"{{logoutUris:https://a/*##https://b/*}}##https://c/*\"\n");
+
+        ClientDefinition shop = realm().client("shop").orElseThrow().definition();
+
+        assertThat(shop.urls().postLogoutRedirectUris())
+                .containsExactly(
+                        TemplatedValue.of("{{logoutUris:https://a/*##https://b/*}}"), TemplatedValue.of("https://c/*"));
+    }
+
+    @Test
     void unchangedUrlsAreNotRewritten() throws IOException {
         write("20-clients.yaml", CLIENT_WITH_URLS);
         this.files.format("demo");

@@ -165,9 +165,9 @@ The application type is the choice that matters: it sets the flows of the client
   Number: 1
 ? Application URL
   1. {{shopApiUrl}} — a variable of the realm
-  2. {{shopWebUrl}} — a new variable, given at import (current)
+  2. {{shopWebUrl}} — a new variable, given at import
   3. Another value — typed now: a URL, or a value with variables
-  Number:
+  Number: 2
 ? Root URL (default: {{shopWebUrl}})
   Enter keeps the default · - for none
   ❯
@@ -192,12 +192,12 @@ The application type is the choice that matters: it sets the flows of the client
 The URL of a front-end application or of a web application is chosen from a list:
 
 - the variables that start a URL of a client of the realm (`rootUrl`, `baseUrl`, `redirectUris`, `webOrigins`, post logout redirect URIs): `{{shopUrl}}/callback` and `{{shopUrl:https://shop.example.org}}` both offer `{{shopUrl}}`;
-- a new variable named after the client, proposed by default: `shop-web` gives `{{shopWebUrl}}`, and `{{shopWebUrl2}}` when that name is already a variable of the realm. Its value is given at import, like any variable;
+- a new variable named after the client: `shop-web` gives `{{shopWebUrl}}`, and `{{shopWebUrl2}}` when that name is already a variable of the realm. Its value is given at import, like any variable;
 - another value, typed then: a URL, or a value with variables.
 
 The other URLs are proposed from it, and each one can be changed: the root URL is the URL, the base URL is `/`, the redirect URIs and the post logout redirect URIs are `<url>/*`, and the web origins are the URL for a front-end application, none for a web application. The post logout redirect URIs are written to the attribute `post.logout.redirect.uris`, separated by `##`. The [rules](../advanced/shell-rules.md) judge these URLs as they judge the others.
 
-In a script, `--url` gives the URL and the proposed values are taken; an option such as `--root-url` or `--post-logout-redirect-uris none` replaces one of them. A script that gives `--redirect-uris` and `--web-origins` without `--url` writes no root URL, base URL nor post logout redirect URI, as before. A script that gives neither the URL nor both lists takes the new variable.
+In a script, `--url` gives the URL and the proposed values are taken; an option such as `--root-url` or `--post-logout-redirect-uris none` replaces one of them. A script that gives `--redirect-uris` and `--web-origins` without `--url` writes no root URL, base URL nor post logout redirect URI, as before. Without `--url`, `--root-url` is taken as the URL. A script that gives neither the URL nor both lists fails on the missing `Application URL`, as before.
 
 A front-end application has no secret: `--secret` with a `spa` is refused (`A front-end application cannot keep a secret`). For the other types the secret is asked: a variable (recommended, the value is given at import) or none, in which case Keycloak generates it. A secret is always a variable without a default value: a value written in the file is refused. In a script, a client that is not a `spa` needs `--secret`.
 

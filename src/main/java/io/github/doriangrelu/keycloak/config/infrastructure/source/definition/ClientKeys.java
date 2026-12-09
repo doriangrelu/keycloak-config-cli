@@ -25,8 +25,9 @@ import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientFlows;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientUrls;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -64,7 +65,7 @@ final class ClientKeys {
                 optional(client, "baseUrl"),
                 optional(client, "adminUrl"),
                 Optional.ofNullable(written.get(POST_LOGOUT_REDIRECT_URIS)).stream()
-                        .flatMap(value -> Arrays.stream(value.split(URI_SEPARATOR)))
+                        .flatMap(value -> splitUris(value).stream())
                         .filter(uri -> !uri.isBlank())
                         .map(TemplatedValue::of)
                         .toList(),
@@ -107,6 +108,31 @@ final class ClientKeys {
             client.attributes().forEach(attributes::setText);
         }
         writeUrls(client.urls(), object);
+    }
+
+    /** The post logout redirect URIs of their attribute: a separator inside a placeholder does not split them. */
+    private static List<String> splitUris(final String value) {
+        List<String> uris = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        int i = 0;
+        while (i < value.length()) {
+            if (value.startsWith("{{", i)) {
+                depth++;
+                i += 2;
+            } else if (depth > 0 && value.startsWith("}}", i)) {
+                depth--;
+                i += 2;
+            } else if (depth == 0 && value.startsWith(URI_SEPARATOR, i)) {
+                uris.add(value.substring(start, i));
+                i += URI_SEPARATOR.length();
+                start = i;
+            } else {
+                i++;
+            }
+        }
+        uris.add(value.substring(start));
+        return uris;
     }
 
     /**

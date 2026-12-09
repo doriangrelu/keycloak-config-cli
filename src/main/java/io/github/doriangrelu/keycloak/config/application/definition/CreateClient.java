@@ -90,6 +90,7 @@ public final class CreateClient {
         // Without the URIs, the URL is asked to propose them; a script that gives them writes no URL
         Optional<TemplatedValue> url = hasUrl
                 ? given.url()
+                        .or(() -> given.urls().rootUrl())
                         .or(() -> given.redirectUris().isEmpty()
                                         || given.webOrigins().isEmpty()
                                 ? Optional.of(applicationUrl(folder, realm, clientId, questions))
@@ -136,7 +137,7 @@ public final class CreateClient {
 
     /**
      * The URL of the application, chosen among the variables of the realm, a new variable named after the client, or
-     * another value; the new variable is proposed.
+     * another value. Nothing is proposed: a script that gives neither the URL nor the URIs fails, as before.
      */
     private TemplatedValue applicationUrl(
             final String folder,
@@ -147,9 +148,7 @@ public final class CreateClient {
                 .map(VariableUse::name)
                 .collect(Collectors.toSet());
         Optional<TemplatedValue> chosen = questions.choose(
-                "Application URL",
-                ClientUrlChoices.of(realm, realmVariables, clientId),
-                Optional.of(Optional.of(ClientUrlChoices.newVariable(realmVariables, clientId))));
+                "Application URL", ClientUrlChoices.of(realm, realmVariables, clientId), Optional.empty());
         return chosen.orElseGet(() -> questions.askValue("Application URL", Optional.empty()));
     }
 

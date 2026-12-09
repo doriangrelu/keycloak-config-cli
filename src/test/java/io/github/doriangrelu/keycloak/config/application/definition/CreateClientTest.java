@@ -47,8 +47,8 @@ class CreateClientTest {
     private static final String API = "4";
     private static final String A_VARIABLE = "1";
     private static final String NO_SECRET = "2";
-    /** The URL proposed in a realm without URL variable: the new variable. */
-    private static final String PROPOSED = "";
+    /** The new variable, first choice in a realm without URL variable: nothing is proposed. */
+    private static final String PROPOSED = "1";
     /** Another value, in a realm without URL variable: after the new variable. */
     private static final String ANOTHER_VALUE = "2";
 
@@ -90,7 +90,7 @@ class CreateClientTest {
     }
 
     @Test
-    void aSpaIsProposedANewUrlVariableAndTheUrlsDerivedFromIt() {
+    void aSpaChoosingANewUrlVariableIsProposedTheUrlsDerivedFromIt() {
         FakeRealmDefinitions definitions = realmWith("other");
         ScriptedQuestions questions = new ScriptedQuestions("frontend", "", "", SPA, PROPOSED, "", "", "", "", "");
 
@@ -205,6 +205,38 @@ class CreateClientTest {
         assertThat(client.urls().baseUrl()).contains(value("/"));
         assertThat(client.urls().postLogoutRedirectUris()).containsExactly(value("https://front.example.org/*"));
         assertThat(questions.asked()).doesNotContain("Application URL");
+    }
+
+    @Test
+    void aGivenRootUrlWithoutUrlIsTheUrlOfTheApplication() {
+        FakeRealmDefinitions definitions = realmWith("other");
+        ClientAnswers given = new ClientAnswers(
+                Optional.of(value("frontend")),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(ApplicationType.SPA),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                false,
+                new ClientUrlAnswers(
+                        Optional.of(value("https://front.example.org")),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty()));
+        ScriptedQuestions questions = new ScriptedQuestions("", "", "", "", "", "");
+
+        useCase(definitions).create("demo", given, questions);
+
+        ClientDefinition client = written(definitions);
+        assertThat(client.urls().rootUrl()).contains(value("https://front.example.org"));
+        assertThat(client.redirectUris()).containsExactly(value("https://front.example.org/*"));
+        assertThat(client.urls().postLogoutRedirectUris()).containsExactly(value("https://front.example.org/*"));
+        assertThat(client.webOrigins()).containsExactly(value("https://front.example.org"));
+        assertThat(questions.asked()).doesNotContain("Application URL", "Root URL");
     }
 
     @Test
