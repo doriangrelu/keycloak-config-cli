@@ -6,9 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [7.0.0-rc.6] - 2026-12-09
+
+Sixth release candidate of 7.0.0: the targets of the shell go through the proxy of the application, or a proxy of their own.
+
 ### Added
 
-- Shell: a target of `kcc-targets.yaml` takes `http-proxy`, a proxy of its own (`scheme://hostname:port`) or `none` to reach its server without the proxy of the application.
+- Shell: a target of `kcc-targets.yaml` takes `http-proxy`, a proxy of its own (`scheme://hostname:port`) or `none` to reach its server without the proxy of the application. A proxy with a user or a password is refused.
 
 ### Fixed
 
