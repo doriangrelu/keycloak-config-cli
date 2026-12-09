@@ -179,6 +179,10 @@ public final class TargetsFile implements Targets {
     /** {@code none}, or a URL with a scheme (http or https), a host and a port, as {@code keycloak.http-proxy}. */
     private static Optional<String> httpProxy(final Map<String, Node> fields, final String where) {
         return text(fields, "http-proxy", where).map(value -> {
+            // a user and a password are never sent to the proxy, and the value is not shown: it may hold a password
+            if (value.contains("@")) {
+                throw new InvalidTargetsFileException(where + "'http-proxy' must not hold a user or a password");
+            }
             if (value.equals(Target.NO_PROXY) || isProxyUrl(value)) {
                 return value;
             }

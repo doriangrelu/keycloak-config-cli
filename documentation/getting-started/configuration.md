@@ -14,7 +14,7 @@ This document describes all available configuration properties for Keycloak Conf
 | `keycloak.grant-type` | `KEYCLOAK_GRANTTYPE` | `password` | Grant type for authentication: `password` or `client_credentials` |
 | `keycloak.login-realm` | `KEYCLOAK_LOGINREALM` | `master` | Realm for admin authentication |
 | `keycloak.ssl-verify` | `KEYCLOAK_SSLVERIFY` | `true` | Verify SSL certificates |
-| `keycloak.http-proxy` | `KEYCLOAK_HTTPPROXY` | - | HTTP proxy to reach Keycloak, `scheme://hostname:port` |
+| `keycloak.http-proxy` | `KEYCLOAK_HTTPPROXY` | - | HTTP proxy to reach Keycloak, `scheme://hostname:port`; the targets of the shell use it too, unless their `http-proxy` says otherwise |
 | `keycloak.connect-timeout` | `KEYCLOAK_CONNECTTIMEOUT` | `10s` | Connection timeout |
 | `keycloak.read-timeout` | `KEYCLOAK_READTIMEOUT` | `10s` | Read timeout |
 | `keycloak.availability-check.enabled` | `KEYCLOAK_AVAILABILITYCHECK_ENABLED` | `false` | Wait until Keycloak is available before importing |

@@ -258,4 +258,17 @@ class TargetsFileTest {
                             + " not '" + proxy + "'");
         }
     }
+
+    @Test
+    void aProxyWithCredentialsIsRefusedWithoutShowingThem() throws IOException {
+        for (String proxy :
+                List.of("http://kcc:hunter2@proxy.example.org:3128", "http://kcc:hunter2@proxy.example.org")) {
+            TargetsFile targets = withProxy(proxy);
+
+            assertThatThrownBy(targets::all)
+                    .isInstanceOf(InvalidTargetsFileException.class)
+                    .hasMessage(PREFIX + "'http-proxy' must not hold a user or a password")
+                    .hasMessageNotContaining("hunter2");
+        }
+    }
 }
