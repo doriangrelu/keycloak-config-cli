@@ -36,6 +36,13 @@ class SecretVariableNamesTest {
     }
 
     @Test
+    void theUrlOfAClientIsNamedAfterTheClientId() {
+        assertThat(SecretVariableNames.clientUrl("shop-web")).isEqualTo("shopWebUrl");
+        assertThat(SecretVariableNames.clientUrl("{{env}}-web")).isEqualTo("webUrl");
+        assertThat(SecretVariableNames.clientUrl("{{env}}")).isEqualTo("clientUrl");
+    }
+
+    @Test
     void anIdentityProviderSecretIsNamedAfterTheAlias() {
         assertThat(SecretVariableNames.identityProvider("google")).isEqualTo("googleClientSecret");
     }

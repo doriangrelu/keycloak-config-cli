@@ -94,7 +94,15 @@ public final class EditClient {
             secret = type == ApplicationType.SPA ? Optional.empty() : secretOf(current, given, questions);
         }
         ClientDefinition client = new ClientDefinition(
-                current.clientId(), name, description, type, redirectUris, webOrigins, current.attributes(), secret);
+                current.clientId(),
+                name,
+                description,
+                type,
+                redirectUris,
+                webOrigins,
+                current.attributes(),
+                secret,
+                current.urls());
         return this.saveElement.save(folder, client, Optional.of(existing.origin()), true);
     }
 

@@ -31,6 +31,7 @@ import java.util.Optional;
  *
  * @param attributes the attributes the shell manages, such as {@code pkce.code.challenge.method}
  * @param secret the secret of the client as written, which the model does not validate
+ * @param urls the URLs of the client
  */
 public record ClientDefinition(
         TemplatedValue clientId,
@@ -40,7 +41,8 @@ public record ClientDefinition(
         List<TemplatedValue> redirectUris,
         List<TemplatedValue> webOrigins,
         Map<String, TemplatedValue> attributes,
-        Optional<TemplatedValue> secret)
+        Optional<TemplatedValue> secret,
+        ClientUrls urls)
         implements ElementDefinition {
 
     public ClientDefinition {
@@ -49,9 +51,32 @@ public record ClientDefinition(
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(applicationType, "applicationType");
         Objects.requireNonNull(secret, "secret");
+        Objects.requireNonNull(urls, "urls");
         redirectUris = List.copyOf(redirectUris);
         webOrigins = List.copyOf(webOrigins);
         attributes = Map.copyOf(attributes);
+    }
+
+    /** A client without URLs. */
+    public ClientDefinition(
+            final TemplatedValue clientId,
+            final Optional<TemplatedValue> name,
+            final Optional<TemplatedValue> description,
+            final ApplicationType applicationType,
+            final List<TemplatedValue> redirectUris,
+            final List<TemplatedValue> webOrigins,
+            final Map<String, TemplatedValue> attributes,
+            final Optional<TemplatedValue> secret) {
+        this(
+                clientId,
+                name,
+                description,
+                applicationType,
+                redirectUris,
+                webOrigins,
+                attributes,
+                secret,
+                ClientUrls.none());
     }
 
     @Override

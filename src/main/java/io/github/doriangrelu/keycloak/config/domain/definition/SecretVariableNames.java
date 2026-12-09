@@ -45,6 +45,14 @@ public final class SecretVariableNames {
         return camelCase(clientId, "client") + "Secret";
     }
 
+    /**
+     * The URL of a client: the literal parts of its id followed by {@code Url}, so {@code shop-web} gives {@code
+     * shopWebUrl} and {@code {{env}}-web} gives {@code webUrl}.
+     */
+    public static String clientUrl(final String clientId) {
+        return camelCase(clientId, "client") + "Url";
+    }
+
     /** The secret of an identity provider: {@code google} gives {@code googleClientSecret}. */
     public static String identityProvider(final String alias) {
         return camelCase(alias, "identityProvider") + "ClientSecret";

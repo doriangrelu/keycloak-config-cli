@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.doriangrelu.keycloak.config.application.common.ApplicationException;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
+import io.github.doriangrelu.keycloak.config.domain.definition.ClientUrls;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
@@ -244,6 +245,34 @@ class EditClientTest {
         assertThat(client.applicationType()).isEqualTo(ApplicationType.CUSTOM);
         assertThat(client.secret()).contains(value("{{legacySecret}}"));
         assertThat(client.attributes()).containsEntry("custom.key", value("kept"));
+    }
+
+    @Test
+    void aCustomClientKeepsItsUrls() {
+        ClientUrls urls = new ClientUrls(
+                Optional.of(value("{{legacyUrl}}")),
+                Optional.of(value("/")),
+                Optional.of(value("{{legacyUrl}}/admin")),
+                List.of(value("{{legacyUrl}}/*")),
+                Optional.of(value("{{legacyUrl}}/logout")),
+                Optional.empty());
+        ClientDefinition custom = new ClientDefinition(
+                value("legacy"),
+                Optional.empty(),
+                Optional.empty(),
+                ApplicationType.CUSTOM,
+                List.of(),
+                List.of(),
+                Map.of(),
+                Optional.empty(),
+                urls);
+        FakeRealmDefinitions definitions = realmWith(custom);
+        ScriptedQuestions questions = new ScriptedQuestions("", "New", "", "");
+
+        useCase(definitions).edit("demo", "legacy", ClientAnswers.none(), questions);
+
+        assertThat(questions.asked()).containsExactly("Name", "Description", "Redirect URIs", "Web origins");
+        assertThat(written(definitions).urls()).isEqualTo(urls);
     }
 
     @Test
