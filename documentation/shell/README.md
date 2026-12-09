@@ -88,6 +88,7 @@ targets:
     grant-type: client_credentials
     ssl-verify: true
     connect-timeout: 15s
+    http-proxy: http://proxy.example.org:3128
 ```
 
 | Field | Default | Description |
@@ -99,8 +100,9 @@ targets:
 | `user` | required for `password` | User to log in with |
 | `ssl-verify` | `true` | Whether the certificate of the server is verified |
 | `connect-timeout` | `10s` | How long to wait for the server to accept the connection; a unit is required (`500ms`, `10s`, `1m`). A server that accepts it but does not answer is waited for 10 seconds, or `connect-timeout` when larger |
+| `http-proxy` | `keycloak.http-proxy` | Proxy to reach Keycloak, `scheme://hostname:port`, or `none` to reach it without the proxy given to the application |
 
-A target name holds letters, digits, `-` and `_`. The file is read on every command, so an edit is seen without restarting the shell. An unknown field, a missing `url`, a missing `user` for the `password` grant, an invalid value, or a secret written in the file (`password`, `client-secret`, `secret`) is refused with exit code `2`, and the message names the target and the field. The file is optional: without it there is no target. A target does not use `keycloak.http-proxy`: `connect` reaches the server directly.
+A target name holds letters, digits, `-` and `_`. The file is read on every command, so an edit is seen without restarting the shell. An unknown field, a missing `url`, a missing `user` for the `password` grant, an invalid value, or a secret written in the file (`password`, `client-secret`, `secret`) is refused with exit code `2`, and the message names the target and the field. The file is optional: without it there is no target. A target goes through the proxy given to the application (`--keycloak.http-proxy` or `KEYCLOAK_HTTPPROXY`, as for the import), unless its `http-proxy` names another one or `none`.
 
 ### The password or the secret
 

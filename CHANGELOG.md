@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Shell: a target of `kcc-targets.yaml` takes `http-proxy`, a proxy of its own (`scheme://hostname:port`) or `none` to reach its server without the proxy of the application.
+
+### Fixed
+
+- Shell: `connect` and `shell.target` go through the proxy given to the application (`keycloak.http-proxy`, `KEYCLOAK_HTTPPROXY`), as the import does; a target ignored it.
+
 ## [7.0.0-rc.5] - 2026-12-08
 
 Fifth release candidate of 7.0.0: the shell gets an interactive terminal (arrow-key lists, Ctrl+C cancels the command), realm sub-folders, and colours, clearer messages and a coloured help.
