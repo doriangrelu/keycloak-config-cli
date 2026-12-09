@@ -22,10 +22,10 @@ You will get an acknowledgment as soon as possible, then updates until the issue
 keycloak-config-cli holds administrator credentials of Keycloak and changes its configuration, deletions included. To reduce the risk:
 
 - **Least privilege.** Prefer the `client_credentials` grant with a dedicated client whose service account has only the admin roles the import needs, over the `admin` account.
-- **Secrets outside the files.** Keep passwords and client secrets out of the import files and out of Git: give them as [Mustache variables](documentation/advanced/templating.md), from environment variables or from files read with `SPRING_CONFIG_IMPORT=configtree:...` (see [Configuration](documentation/getting-started/configuration.md#secrets-read-from-files)).
+- **Secrets outside the files.** Keep passwords and client secrets out of the import files and out of Git: give them as [Mustache variables](documentation/advanced/templating.md), from environment variables or from files read with `SPRING_CONFIG_IMPORT=configtree:...` (see [Configuration](documentation/reference/configuration.md#secrets-read-from-files)).
 - **Encrypted connection.** Use an `https://` `keycloak.url` and keep `keycloak.ssl-verify=true` (the default). `keycloak.ssl-verify=false` is meant for local development only.
 - **Logs.** Secrets are not logged at the default levels. `logging.level.realm-config=trace` logs the realm configuration, sensitive values included: never enable it in a shared environment.
-- **Check before applying.** Run a [dry run](documentation/advanced/dry-run.md) to see the changes, deletions included, before an import; the report never shows field values. Protect what must never be deleted with [protected resources](documentation/advanced/protected-resources.md).
+- **Check before applying.** Run a [dry run](documentation/advanced/ci-and-dry-run.md) to see the changes, deletions included, before an import; the report never shows field values. Protect what must never be deleted with [protected resources](documentation/advanced/protected-resources.md).
 - **Interactive shell.** The shell edits files offline; its connected mode is meant for local, development or test Keycloak instances, never production.
 
 ## Dependencies

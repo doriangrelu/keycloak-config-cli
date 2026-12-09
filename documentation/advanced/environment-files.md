@@ -34,7 +34,7 @@ Without `import.environment.variable` nothing changes: every file is imported, w
 
 ## Skipped files
 
-Each file left out is shown, at the import as at the [dry run](dry-run.md), one line per file, with the environment of the run and the one the file expects:
+Each file left out is shown, at the import as at the [dry run](ci-and-dry-run.md), one line per file, with the environment of the run and the one the file expects:
 
 ```text
 Skipped for environment 'prod': 20-clients.qua.yaml (environment 'qua')
@@ -58,7 +58,7 @@ An empty value is no value. An empty `import.mustache.variables.env` is still th
 
 ## In the shell
 
-The [interactive shell](../shell/README.md) reads the same property: start it with `--import.environment.variable=env`. `realm dry-run` and `realm import` then keep only the files of the environment and show the skipped files after their first line:
+The [interactive shell](../getting-started/shell-basics.md) reads the same property: start it with `--import.environment.variable=env`. `realm dry-run` and `realm import` then keep only the files of the environment and show the skipped files after their first line:
 
 ```text
 kcc:shop@dev> realm dry-run --var env=qua
@@ -69,13 +69,13 @@ Realm 'qua-shop': 1 change(s)
 Dry run: 1 change(s) pending.
 ```
 
-The value of the environment comes from `--var <variable>=<value>`, the session, `KCC_VAR_<variable>`, then a question, never from the default value of a placeholder; the session remembers it like the other variables. An empty `--var env=` is no value. In [script mode](../shell/README.md#script-mode), without a value, the command fails with exit code `2`:
+The value of the environment comes from `--var <variable>=<value>`, the session, `KCC_VAR_<variable>`, then a question, never from the default value of a placeholder; the session remembers it like the other variables. An empty `--var env=` is no value. In [script mode](../getting-started/shell-basics.md#script-mode), without a value, the command fails with exit code `2`:
 
 ```text
 Variable 'env' has no value: give it with --var env=… or KCC_VAR_env
 ```
 
-The confirmation of a [first declaration](../shell/commands.md#the-first-declaration-on-a-connected-target) uses the same choice of files when the session already knows the environment. `realm open`, `realm show`, `variables list`, the rules, the editing commands and the `diff` commands see every file of the folder. The shell does not write environment files yet: `client create` and the other editing commands write to the common files.
+The confirmation of a [first declaration](../reference/shell-commands.md#the-first-declaration-on-a-connected-target) uses the same choice of files when the session already knows the environment. `realm open`, `realm show`, `variables list`, the rules, the editing commands and the `diff` commands see every file of the folder. The shell does not write environment files yet: `client create` and the other editing commands write to the common files.
 
 ## What it does not do
 
@@ -86,7 +86,7 @@ The confirmation of a [first declaration](../shell/commands.md#the-first-declara
 
 ## Cleanup
 
-What the files declare is the only truth (see [Managed Resources](../concepts/managed-resources.md)), and a resource type is cleaned only when at least one file declares it. A type declared **only** in environment files is therefore not cleaned in the other environments: in `prod`, where no file declares `clients`, the clients made by hand are kept.
+What the files declare is the only truth (see [How It Works](../getting-started/how-it-works.md)), and a resource type is cleaned only when at least one file declares it. A type declared **only** in environment files is therefore not cleaned in the other environments: in `prod`, where no file declares `clients`, the clients made by hand are kept.
 
 To have a type cleaned everywhere, declare it in a common file, with an empty list if needed:
 

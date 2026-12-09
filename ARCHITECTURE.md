@@ -88,7 +88,7 @@ infrastructure  ──▶  application  ──▶  domain
 
 ## Changements incompatibles de la 7.0.0
 
-Repris dans le [CHANGELOG](CHANGELOG.md) et le [guide de migration](documentation/getting-started/migration-7.md) :
+Repris dans le [CHANGELOG](CHANGELOG.md) et le [guide de migration](documentation/advanced/migration-7.md) :
 
 - fusion des fichiers d'un même realm (le dernier fichier ne l'emporte plus) ;
 - codes de sortie distincts (seul `1` existait) ;

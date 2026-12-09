@@ -1,8 +1,8 @@
 # Shell Commands
 
-Every command is interactive by default: it asks what its options do not give, with numbered choices that explain themselves. The same options make a command usable in [script mode](README.md#script-mode). In a script, a question without an answer takes its proposal, and fails with exit code `2` (`No answer to "...": give it as an option of the command`) when it has none.
+Every command is interactive by default: it asks what its options do not give, with numbered choices that explain themselves. The same options make a command usable in [script mode](../getting-started/shell-basics.md#script-mode). In a script, a question without an answer takes its proposal, and fails with exit code `2` (`No answer to "...": give it as an option of the command`) when it has none.
 
-Prompts follow the same conventions everywhere: a proposal is shown as `(default: <value>)` after the question and Enter keeps it. An optional answer has a help line under its question (`Enter keeps the default · - for none`, or `Enter for none` when there is no default) and is typed on the next line, after `❯`. `-` gives no value to an optional answer or a list, and values or numbers are separated by commas. In a terminal, a numbered list is chosen with the arrow keys instead (see [Keyboard](README.md#keyboard)); the numbers shown in the examples below are what a script or a pipe sees. A yes or no question accepts `y` or `yes`, `n` or `no`; the capital letter of `[Y/n]` or `[y/N]` is the default.
+Prompts follow the same conventions everywhere: a proposal is shown as `(default: <value>)` after the question and Enter keeps it. An optional answer has a help line under its question (`Enter keeps the default · - for none`, or `Enter for none` when there is no default) and is typed on the next line, after `❯`. `-` gives no value to an optional answer or a list, and values or numbers are separated by commas. In a terminal, a numbered list is chosen with the arrow keys instead (see [Keyboard](../getting-started/shell-basics.md#keyboard)); the numbers shown in the examples below are what a script or a pipe sees. A yes or no question accepts `y` or `yes`, `n` or `no`; the capital letter of `[Y/n]` or `[y/N]` is the default.
 
 After an element is written, the shell says where, then what the rules did:
 
@@ -14,12 +14,12 @@ After an element is written, the shell says where, then what the rules did:
   Not checked (placeholders): client.example
 ```
 
-- `Set by the rules`: a default value that a [rule](rules.md) wrote.
+- `Set by the rules`: a default value that a [rule](../advanced/shell-rules.md) wrote.
 - `[advice]`: a rule of severity `advice` is not met; the element is written anyway.
 - `[required] … (still to fix)`: a required rule was already not met before your change; your change did not introduce it, so it does not block.
 - `Not checked (placeholders)`: the rules that could not judge a value containing a placeholder.
 
-The first line starts with `✔` (`OK` when the output is not UTF-8); the other symbols are `⚠` (`!`) for a warning and `✖` (`X`) for an error. In an interactive session they are also coloured, see [Colours](README.md#colours).
+The first line starts with `✔` (`OK` when the output is not UTF-8); the other symbols are `⚠` (`!`) for a warning and `✖` (`X`) for an error. In an interactive session they are also coloured, see [Colours](../getting-started/shell-basics.md#colours).
 
 An error ends with what to do next. In an interactive terminal it is shown as `✖ <message>` in red; in a script or with `shell.command` the message is written as it is, without `Unable to run command`.
 
@@ -34,11 +34,11 @@ The rules refuse this change:
 
 ### `realm list`
 
-Lists the realm folders of the root: the folders that hold a file declaring a `realm` key, see [Two layouts](README.md#two-layouts). When the root is itself the folder of a single realm, it lists the name of that folder alone.
+Lists the realm folders of the root: the folders that hold a file declaring a `realm` key, see [Two layouts](../advanced/shell-realm-layouts.md#two-layouts). When the root is itself the folder of a single realm, it lists the name of that folder alone.
 
 ### `realm create`
 
-Creates the folder of a realm with its `00-realm` file, and opens it. It is refused (exit code `2`) when the root of the shell is the folder of a single realm: start the shell on its parent folder. It also writes the file `30-roles` with the default role of the realm, `default-roles-<realm>` without `offline_access` and `uma_authorization` (see [the default role of the realm](rules.md#the-default-role-of-the-realm)), unless the rule `realm.default-roles.no-offline-access` is switched off or the name of the realm has a placeholder.
+Creates the folder of a realm with its `00-realm` file, and opens it. It is refused (exit code `2`) when the root of the shell is the folder of a single realm: start the shell on its parent folder. It also writes the file `30-roles` with the default role of the realm, `default-roles-<realm>` without `offline_access` and `uma_authorization` (see [the default role of the realm](../advanced/shell-rules.md#the-default-role-of-the-realm)), unless the rule `realm.default-roles.no-offline-access` is switched off or the name of the realm has a placeholder.
 
 Since `30-roles` declares the realm roles, the next import deletes the realm roles of Keycloak that the files do not declare. That suits a new realm. For a realm that already exists in Keycloak, do not use `realm create`: use [`realm extract`](#realm-extract-realm), or check with `realm dry-run` what would be deleted.
 
@@ -74,7 +74,7 @@ Rule findings:
     [required] client.redirect-uris.no-wildcard: A redirect URI '*' lets any site receive the tokens. ...
 ```
 
-A realm with a file that cannot be read before rendering (an unquoted placeholder) is opened read-only: the message gives the file, the line and the reason. See [Files](files.md#placeholders).
+A realm with a file that cannot be read before rendering (an unquoted placeholder) is opened read-only: the message gives the file, the line and the reason. See [Files](../advanced/shell-realm-layouts.md#placeholders).
 
 ### `realm show`
 
@@ -82,13 +82,13 @@ Shows the clients (with their application type), the roles (realm or client) and
 
 ### `realm format`
 
-Writes the files of the opened realm in the layout of the shell, without changing their content. See [Files](files.md#realm-format). It prints `Formatted: <file>` for each file it changed, or `Already formatted`.
+Writes the files of the opened realm in the layout of the shell, without changing their content. See [Files](../advanced/shell-realm-layouts.md#realm-format). It prints `Formatted: <file>` for each file it changed, or `Already formatted`.
 
 ### `realm reorganize`
 
-Moves the elements of the opened realm to the standard files (see [Files](files.md#the-standard-layout)): a monolithic export or a realm split another way ends up in `00-realm`, `20-clients`, `30-roles`, `40-groups` and `50-links`. The realm must be formatted first, otherwise the command stops with `Run 'realm format' first: <file>`: a raw Keycloak export goes through `realm format`, then `realm reorganize`.
+Moves the elements of the opened realm to the standard files (see [Files](../advanced/shell-realm-layouts.md#the-standard-layout)): a monolithic export or a realm split another way ends up in `00-realm`, `20-clients`, `30-roles`, `40-groups` and `50-links`. The realm must be formatted first, otherwise the command stops with `Run 'realm format' first: <file>`: a raw Keycloak export goes through `realm format`, then `realm reorganize`.
 
-When a key is present in several files (for example `clients` in two files), the values are merged: lists are concatenated in the order of the file names, an item already present (the same client written in two files) is kept once, and a merged key loses its comments. A merged or moved value keeps the meaning the import gives it (`yes` stays true, `017` stays 15). The known limit of the layout (`authorizationSettings` that cite later elements) is described in [Files](files.md#the-standard-layout).
+When a key is present in several files (for example `clients` in two files), the values are merged: lists are concatenated in the order of the file names, an item already present (the same client written in two files) is kept once, and a merged key loses its comments. A merged or moved value keeps the meaning the import gives it (`yes` stays true, `017` stays 15). The known limit of the layout (`authorizationSettings` that cite later elements) is described in [Files](../advanced/shell-realm-layouts.md#the-standard-layout).
 
 | Option | Meaning |
 |--------|---------|
@@ -137,7 +137,7 @@ If writing a file fails (a file locked by an editor, for example), the command s
 | `--secret` | The secret as a variable such as `{{shopSecret}}`, or `none` |
 | `--declare-type` | Confirm writing the first client of the realm |
 
-The application type is the choice that matters: it sets the flows of the client, and the [rules](rules.md) can apply to it.
+The application type is the choice that matters: it sets the flows of the client, and the [rules](../advanced/shell-rules.md) can apply to it.
 
 | Type | What it is |
 |------|------------|
@@ -176,7 +176,7 @@ The application type is the choice that matters: it sets the flows of the client
 
 A front-end application has no secret: `--secret` with a `spa` is refused (`A front-end application cannot keep a secret`). For the other types the secret is asked: a variable (recommended, the value is given at import) or none, in which case Keycloak generates it. A secret is always a variable without a default value: a value written in the file is refused. In a script, a client that is not a `spa` needs `--secret`.
 
-The first client of a realm asks for a confirmation (`--declare-type` in a script): see [Files](files.md#the-first-declaration-of-a-type).
+The first client of a realm asks for a confirmation (`--declare-type` in a script): see [Files](../getting-started/shell-basics.md#the-first-declaration-of-a-type).
 
 ### `client edit <clientId>`
 
@@ -298,7 +298,7 @@ shopSecret  no default  20-clients.yaml
 
 ### `rules list`
 
-Lists the rules in force, one per line (identifier, element, severity, message), then the rules the organisation switched off, with their reason. It needs no opened realm. See [Rules](rules.md).
+Lists the rules in force, one per line (identifier, element, severity, message), then the rules the organisation switched off, with their reason. It needs no opened realm. See [Rules](../advanced/shell-rules.md).
 
 ```text
 > rules list
@@ -314,7 +314,7 @@ The last four rules are built into the tool and written in Java: they keep ident
 
 ## Connecting to Keycloak
 
-These commands link the shell to a Keycloak server declared in `kcc-targets.yaml`. They need no opened realm. See [Connecting to Keycloak](README.md#connecting-to-keycloak) for the file and the environment variables.
+These commands link the shell to a Keycloak server declared in `kcc-targets.yaml`. They need no opened realm. See [Connecting to Keycloak](../advanced/shell-connected-mode.md#targets) for the file and the environment variables.
 
 ### `connect <target>`
 
@@ -331,7 +331,7 @@ The shell holds one connection at a time. Connecting to another target opens the
 
 | Failure | Exit code |
 |---------|-----------|
-| Unknown target, invalid `kcc-targets.yaml`, or a secret missing in [script mode](README.md#script-mode) | `2` |
+| Unknown target, invalid `kcc-targets.yaml`, or a secret missing in [script mode](../getting-started/shell-basics.md#script-mode) | `2` |
 | Keycloak cannot be reached (no connection within `connect-timeout`) or does not answer | `3` |
 | Keycloak refuses the login (wrong password or secret, disabled account or client) | `4` |
 
@@ -388,7 +388,7 @@ Dry run: no change pending.
 What is written:
 
 - The whole realm, read with the partial export of the admin API (groups, roles and clients included), then [normalized](../advanced/normalization.md) against the reference realm of the version of the target (or the closest reference version): what Keycloak sets by default is left out, and a type that holds only defaults is not written. The user profile is written when it differs from the one Keycloak gives a new realm. The attributes of the realm (where Keycloak keeps settings such as the frontend URL, OTP reuse, CIBA or PAR) are written whole, because the import replaces them whole; the attributes former versions of keycloak-config-cli kept are left out. Custom key providers are not written: Keycloak owns the keys of a realm.
-- The files of the [standard layout](files.md#the-standard-layout) (`00-realm`, `20-clients`, `30-roles`, `40-groups`, `50-links`), each with the `realm` key, in the chosen format; the folder is written whole or not at all.
+- The files of the [standard layout](../advanced/shell-realm-layouts.md#the-standard-layout) (`00-realm`, `20-clients`, `30-roles`, `40-groups`, `50-links`), each with the `realm` key, in the chosen format; the folder is written whole or not at all.
 - No secret value: each secret becomes a [placeholder](../advanced/templating.md) whose name follows the rule of the shell (camel case, separators removed), with a suffix `2`, `3`… when two secrets would have the same name:
 
 | Secret | Variable |
@@ -408,16 +408,16 @@ The SMTP server, the configuration of an identity provider and the configuration
 
 **Users.** Without `--with-users`, no user is written. With it, the users are read with their `username`, `enabled`, `email`, `emailVerified`, `firstName`, `lastName`, `attributes`, `requiredActions`, realm roles, client roles and groups; never an identifier, a date, a password or any other credential. The users from a directory (`federationLink`) and the service accounts are left out, and the command prints `<n> users from a directory or service accounts not extracted`. Remember that the import never deletes a user.
 
-The normalization warnings are printed too, such as `Default realm role 'offline_access' was deleted in Keycloak: an import may bring it back`. The extraction does not check the [rules](rules.md); opening the realm then reports the findings, as `realm open` does.
+The normalization warnings are printed too, such as `Default realm role 'offline_access' was deleted in Keycloak: an import may bring it back`. The extraction does not check the [rules](../advanced/shell-rules.md); opening the realm then reports the findings, as `realm open` does.
 
-Right after the extraction, on the same target, `realm dry-run` with the listed variables given their current value announces `Dry run: no change pending.`, with the hidden secrets noted as not compared (see [Secrets Keycloak hides](../advanced/dry-run.md#secrets-keycloak-hides)). The known exceptions:
+Right after the extraction, on the same target, `realm dry-run` with the listed variables given their current value announces `Dry run: no change pending.`, with the hidden secrets noted as not compared (see [Secrets Keycloak hides](../advanced/ci-and-dry-run.md#secrets-keycloak-hides)). The known exceptions:
 
 - A realm with a user profile of its own. The import manages the user profile only when the realm declares the attribute `userProfileEnabled`, so the extraction writes it with the other realm attributes; on a realm made by hand, which does not have that attribute, the first dry run shows one change, `~ Realm settings '<realm>' (attributes)`. Once imported, the attribute exists and the next dry runs show no change. On a Keycloak version without a reference user profile (only `26.5.3` has one), the user profile is always written, with the same first change.
 - An identity provider created without a first broker login flow (through the admin API; the admin console sets one): the first dry run shows `~ Identity provider '<alias>' (firstBrokerLoginFlowAlias)`, the import setting the flow of Keycloak, `first broker login`.
-- The secrets Keycloak hides are not compared: see [Secrets Keycloak hides](../advanced/dry-run.md#secrets-keycloak-hides).
-- A client with Authorization Services was once listed as an update, `~ Client authorization '<clientId>'`, without a cause found; usually it is not (see the limits of the [dry run](../advanced/dry-run.md#limits)).
+- The secrets Keycloak hides are not compared: see [Secrets Keycloak hides](../advanced/ci-and-dry-run.md#secrets-keycloak-hides).
+- A client with Authorization Services was once listed as an update, `~ Client authorization '<clientId>'`, without a cause found; usually it is not (see the limits of the [dry run](../advanced/ci-and-dry-run.md#limits)).
 
-These exceptions, and the other limits of the connected mode, are gathered in [Known limits](README.md#known-limits).
+These exceptions, and the other limits of the connected mode, are gathered in [Known limits](../advanced/shell-connected-mode.md#known-limits).
 
 | Failure | Exit code |
 |---------|-----------|
@@ -443,7 +443,7 @@ Each [placeholder](../advanced/templating.md) of the realm takes its value from,
 4. the default value written in the placeholder, `{{name:default}}`, when every placeholder of the variable gives one: a variable used once without a default needs a value, which then applies to every placeholder;
 5. otherwise the question `Value of '<name>'`, asked without echo when the name contains `secret` or `password` (any case).
 
-In [script mode](README.md#script-mode) nothing can be asked: a variable without a value fails with `Variable '<name>' has no value: give it with --var <name>=… or KCC_VAR_<name>` and exit code `2`, before anything is sent to Keycloak.
+In [script mode](../getting-started/shell-basics.md#script-mode) nothing can be asked: a variable without a value fails with `Variable '<name>' has no value: give it with --var <name>=… or KCC_VAR_<name>` and exit code `2`, before anything is sent to Keycloak.
 
 The session remembers the values given with `--var` and the answers to the questions, in memory only, so that `realm import` after `realm dry-run` does not ask again. They are forgotten by `realm open`, `realm create`, `realm extract` (which then keeps the secrets of the clients it read, see [`realm extract`](#realm-extract-realm)), `connect`, `disconnect` and when the shell exits. A value is never printed or written, except in the comparison of a [`diff`](#comparing-with-the-target), which prints the values it compares but never a secret: the plan names the changed fields, never their values, and a script prints `--var <name>=***` when it echoes its commands. It is not logged either, at the default level nor with `DEBUG` or `TRACE` logging: the shell keeps at `INFO` the loggers that would show it (the command parser of Spring Shell, and the logging of the rendered import files and of the compared resources). The HTTP wire log (`logging.level.http=debug`) is the exception: it shows the requests sent to Keycloak, values included, as for the command-line import. A file that is no longer valid once its variables are rendered is named with the line and the column, or the path of the value, never with its content.
 
@@ -453,7 +453,7 @@ When the shell runs with `import.environment.variable` (`--import.environment.va
 
 ### `realm dry-run`
 
-Shows what importing the opened realm would change on the connected target, without writing anything: a realm that does not exist yet is not created. The report is the one of the command-line [dry run](../advanced/dry-run.md): `+` for a creation, `~` for an update with its changed fields, `-` for a deletion.
+Shows what importing the opened realm would change on the connected target, without writing anything: a realm that does not exist yet is not created. The report is the one of the command-line [dry run](../advanced/ci-and-dry-run.md): `+` for a creation, `~` for an update with its changed fields, `-` for a deletion.
 
 ```text
 kcc:shop@dev> realm dry-run --var shopSecret=...
@@ -468,7 +468,7 @@ In script mode the command ends with exit code `10` when changes are pending, `0
 
 ### The first declaration on a connected target
 
-When `client create`, `role create` or `group create` is about to write the first client, realm role, role of a client or group of the realm (see [Files](files.md#the-first-declaration-of-a-type)), a connected shell runs a dry run of the files with the new element on the target, writing nothing, and its confirmation lists what the next import would delete there:
+When `client create`, `role create` or `group create` is about to write the first client, realm role, role of a client or group of the realm (see [Files](../getting-started/shell-basics.md#the-first-declaration-of-a-type)), a connected shell runs a dry run of the files with the new element on the target, writing nothing, and its confirmation lists what the next import would delete there:
 
 ```text
 kcc:shop@dev> group create --name team --realm-roles none --client-roles none
@@ -544,7 +544,7 @@ With nothing to list, the command prints the first line, then `✔ No difference
 
 ### The sections
 
-The keys are written as in the files, with the dotted paths of the [rules](rules.md) (`attributes."post.logout.redirect.uris"`), and sorted in each section; an empty section is not printed. The realm is read once from the target, as two documents: the raw one, Keycloak's defaults included, and the one [`realm extract`](#realm-extract-realm) would write, where they are left out.
+The keys are written as in the files, with the dotted paths of the [rules](../advanced/shell-rules.md) (`attributes."post.logout.redirect.uris"`), and sorted in each section; an empty section is not printed. The realm is read once from the target, as two documents: the raw one, Keycloak's defaults included, and the one [`realm extract`](#realm-extract-realm) would write, where they are left out.
 
 - **In Keycloak, not in the files**: a key Keycloak has, and that `realm extract` would write, missing from the files. Write it in the files to keep it: the import keeps a key the files do not declare, except an attribute of the realm, of a role or of a group (`attributes."x"`) when the files declare attributes for it, since declared attributes replace the current ones whole: such a listed attribute is deleted by the next import unless it is written. The attributes of the realm equal to those Keycloak gives a new realm, the default `protocol` of a client (`openid-connect`), and the default and optional client scopes of a client when they are those the realm gives to the clients of its protocol, are left out, although `realm extract` writes them. A key Keycloak derives is listed: the `webOrigins` it sets from the redirect URIs of a client created without any, for instance.
 - **In the files, not in Keycloak**: a key of the files Keycloak does not have; the next import writes it.

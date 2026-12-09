@@ -1,13 +1,13 @@
 # Migrating to 7.0.0
 
-Version 7.0.0 makes the import files the only source of truth, like `kubectl apply` with manifests. It removes the options that made an import depend on something else than the files (managed modes, remote state, checksum cache), the parallel import and the `$(...)` substitution. This page lists what to change and how to upgrade safely.
+You need this page only when you upgrade from 6.x. Version 7.0.0 makes the import files the only source of truth, like `kubectl apply` with manifests. It removes the options that made an import depend on something else than the files (managed modes, remote state, checksum cache), the parallel import and the `$(...)` substitution. This page lists what to change and how to upgrade safely.
 
 ## In Short
 
 1. Remove the options that no longer exist from your configuration: the tool refuses to start with them (exit code `2`).
 2. Replace `$(...)` placeholders with Mustache variables.
 3. Protect what must survive the clean phase with `protectedResources`.
-4. Run a [dry run](../advanced/dry-run.md) and read the planned deletions before the first real import with 7.0.0.
+4. Run a [dry run](ci-and-dry-run.md) and read the planned deletions before the first real import with 7.0.0.
 
 ## Removed Options
 
@@ -35,7 +35,7 @@ Inside a declared resource, what it omits is removed too: the role mappings of a
 Three guarantees hold whatever the files say, with no option to change them:
 
 - **Users** are never deleted.
-- **Technical resources** created by Keycloak are never deleted: built-in clients, default roles, built-in client scopes, flows and required actions, key providers... See [Protected Resources](../advanced/protected-resources.md#technical-resources).
+- **Technical resources** created by Keycloak are never deleted: built-in clients, default roles, built-in client scopes, flows and required actions, key providers... See [Protected Resources](protected-resources.md#technical-resources).
 - **Protected resources**, matched by a `protectedResources` rule of the files, are never deleted.
 
 With 6.x, the default managed mode of some types was `no-delete`, and the remote state spared the resources keycloak-config-cli had not created. Resources created by hand or by another tool, of a type your files declare, are now deleted unless a rule protects them:
@@ -49,7 +49,7 @@ protectedResources:
     type: CLIENT           # optional: only the client named legacy-app
 ```
 
-See [Protected Resources](../advanced/protected-resources.md) for the rules, their optional `type` and the names they compare.
+See [Protected Resources](protected-resources.md) for the rules, their optional `type` and the names they compare.
 
 ### What the Remote State Used to Spare
 
@@ -64,7 +64,7 @@ Former versions stored their remote state and checksums in realm attributes name
 
 ## Every Run Compares Every File
 
-There is no cache any more: every import compares every file with Keycloak. A change made by hand in Keycloak, on something the files declare, is undone by the next import, and a dry run always shows it. The exception is a secret Keycloak never gives back (SMTP password, secret of an identity provider, bind credential of an LDAP user storage): it cannot be compared, so a change of that secret alone is neither shown nor applied (see [Secrets Keycloak hides](../advanced/dry-run.md#secrets-keycloak-hides)).
+There is no cache any more: every import compares every file with Keycloak. A change made by hand in Keycloak, on something the files declare, is undone by the next import, and a dry run always shows it. The exception is a secret Keycloak never gives back (SMTP password, secret of an identity provider, bind credential of an LDAP user storage): it cannot be compared, so a change of that secret alone is neither shown nor applied (see [Secrets Keycloak hides](ci-and-dry-run.md#secrets-keycloak-hides)).
 
 All the files are read and parsed before anything is changed: an unreadable file, an invalid template or an invalid protection rule fails the import with exit code `2`, and Keycloak is left as it was.
 
@@ -86,7 +86,7 @@ Three behaviors differ from 6.x:
 - Values are escaped as the content of a double-quoted JSON or YAML string: keep the placeholder between double quotes when the value may hold quotes, backslashes or line breaks. HTML is no longer escaped (`&` and `<` stay as they are).
 - `{{{name}}}` inserts a value as it is, for a number, a boolean or a whole JSON object.
 
-See [Templating with Mustache](../advanced/templating.md).
+See [Templating with Mustache](templating.md).
 
 ## Other Changes
 
@@ -94,7 +94,7 @@ See [Templating with Mustache](../advanced/templating.md).
 - **Error messages**: the messages of the errors are unchanged; failures caused by the configuration exit with code `2`.
 - **Excludes on Windows**: `import.files.excludes` and `normalization.files.excludes` now apply on Windows.
 - **Logging groups**: the `keycloak-config-cli` and `kcc` logging groups now cover the import use case, the command line and the Keycloak client.
-- **Normalization**: the normalized files are smaller and may differ from those of 6.x. See [Normalization](../advanced/normalization.md).
+- **Normalization**: the normalized files are smaller and may differ from those of 6.x. See [Normalization](normalization.md).
 
 ## Upgrade Checklist
 

@@ -59,7 +59,7 @@
      ```
      Le shell lit la propriété `import.environment.variable` comme la ligne de commande (`--import.environment.variable=env` au lancement).
   7. `## What it does not do` : pas de surcharge d'une ressource commune (contenu différent → code `2`), contenu jamais filtré, pas de liste d'environnements, le shell n'écrit pas encore dans un fichier d'environnement.
-  8. `## Cleanup` : point de revue 1, avec l'exemple `clients: []`, lien vers [Managed Resources](../concepts/managed-resources.md).
+  8. `## Cleanup` : point de revue 1, avec l'exemple `clients: []`, lien vers [Managed Resources](../../getting-started/how-it-works.md).
 - [ ] **Étape 2 : les liens et paragraphes** des autres fichiers listés ci-dessus, chacun en une à trois phrases qui renvoient vers la page.
 - [ ] **Étape 3 : l'entrée du CHANGELOG**, sous `## [Unreleased]` / `### Added` : `Environment-specific import files: with import.environment.variable=<variable>, a file named <name>.<env>.json (or .yaml, .yml) is imported only when the variable has the value <env> …`, couvrant ligne de commande, shell (`realm dry-run`, `realm import`), message des fichiers écartés, code `2` sans valeur, sans la propriété rien ne change, le piège du nettoyage, lien vers la page.
 - [ ] **Étape 4 : vérifier**

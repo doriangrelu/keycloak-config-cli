@@ -97,4 +97,4 @@ Any argument after `import` is forwarded to the JAR:
 ./kc-config.sh import --import.dry-run=true
 ```
 
-Every run deletes, for each resource type the files declare, what they do not declare (users, technical resources of Keycloak and protected resources excepted): run a dry run first. See the [configuration reference](https://github.com/doriangrelu/keycloak-config-cli/blob/main/documentation/getting-started/configuration.md) for all available options.
+Every run deletes, for each resource type the files declare, what they do not declare (users, technical resources of Keycloak and protected resources excepted): run a dry run first. See the [configuration reference](https://github.com/doriangrelu/keycloak-config-cli/blob/main/documentation/reference/configuration.md) for all available options.

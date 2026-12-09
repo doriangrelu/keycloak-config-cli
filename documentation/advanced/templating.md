@@ -1,10 +1,37 @@
 # Templating with Mustache
 
-The import files can be rendered as [Mustache](https://mustache.github.io/) templates before they are parsed. This lets the same files be imported in every environment: the values that change (host names, redirect URIs, secrets) are given as variables when keycloak-config-cli runs.
+You need this page when the same files must be imported in several environments, or hold secrets. The values that differ (host names, redirect URIs, secrets) become [Mustache](https://mustache.github.io/) placeholders, and get their value when keycloak-config-cli runs, where it runs, never in Keycloak.
 
-Mustache is the only template engine of keycloak-config-cli. The former `$(...)` variable substitution has been removed: see [Migrating from `$(...)`](#migrating-from--variable-substitution).
+```yaml
+realm: shop
+clients:
+  - clientId: shop-web
+    redirectUris:
+      - "{{shopUrl}}/*"
+  - clientId: shop-api
+    secret: "{{shopApiSecret}}"
+    attributes:
+      access.token.lifespan: "{{tokenLifespan:300}}"
+```
 
-## Enabling templating
+```bash
+export KCC_VAR_shopApiSecret="$SHOP_API_SECRET"   # the name as written in the placeholder, case included
+
+java -jar keycloak-config-cli.jar \
+  --import.files.locations='./realms/shop/*' \
+  --import.mustache.enabled=true \
+  --import.mustache.variables.shopUrl=https://shop.example.org
+```
+
+- `{{name}}` takes the value of the variable; `{{name:default}}` falls back to `default`.
+- Put a placeholder inside double quotes, so that any value stays valid YAML or JSON.
+- Templating is **off by default**: existing files may contain `{{`, for example in message bundles or themes, and must not be interpreted unless you ask for it. Without `import.mustache.enabled=true`, `{{shopApiSecret}}` is sent to Keycloak as it is.
+- A variable with neither a value nor a default fails the run with exit code `2`, before anything is changed.
+- **Secrets come from the environment, never from the files**: `KCC_VAR_shopApiSecret` gives `{{shopApiSecret}}` its value, so the secret appears neither in the files nor in the command line. In a CI pipeline, store the secrets in the secret store of the tool, per environment, and expose them as environment variables of the job. The dry run report and the logs never show a value.
+
+Mustache is the only template engine of keycloak-config-cli. The former `$(...)` variable substitution has been removed: see [Migrating from `$(...)`](#migrating-from--variable-substitution). To import a file in one environment only, see [Environment-Specific Files](environment-files.md); the variable named by `import.environment.variable` chooses those files.
+
+## Giving the values
 
 | Property | Environment Variable | Default | Description |
 |----------|---------------------|---------|-------------|
@@ -12,32 +39,19 @@ Mustache is the only template engine of keycloak-config-cli. The former `$(...)`
 | `import.mustache.variables.<name>` | `IMPORT_MUSTACHE_VARIABLES_<NAME>` | - | Value of the variable `{{name}}` |
 | - | `KCC_VAR_<name>` | - | Value of the variable `{{name}}` when `import.mustache.variables.<name>` is not given; the name is matched as written on Linux and macOS (Windows ignores the case of environment names) |
 
-Templating is **disabled by default**: existing files may contain `{{`, for example in message bundles or themes, and must not be interpreted unless you ask for it.
+The order is: `import.mustache.variables.<name>` (arguments, configuration file, `IMPORT_MUSTACHE_VARIABLES_*`), then `KCC_VAR_<name>`, then the default value `{{name:default}}`. An empty value (`KCC_VAR_name=`) is a value. No other environment variable is read: `{{HOME}}` stays undefined. Without `import.mustache.enabled=true`, nothing is read. The interactive shell reads the same variables.
 
-## Defining variables
+**`KCC_VAR_<name>`.** The name is the one written in the placeholder, capitals included: `KCC_VAR_shopSecret` sets `{{shopSecret}}`, while `KCC_VAR_shopsecret` does not on Linux and macOS (on Windows environment variable names ignore case, so it does there). This is the way to pass a camelCase variable, a secret for instance, from the environment. In a CI job:
 
-Variables are Spring properties under `import.mustache.variables`. They can be given in three ways.
-
-As command line arguments:
-
-```bash
-java -jar keycloak-config-cli.jar \
-  --import.mustache.enabled=true \
-  --import.mustache.variables.host=sso.example.com \
-  --import.mustache.variables.realmName=my-realm \
-  --import.files.locations=/config/realm.yaml
+```yaml
+env:
+  IMPORT_MUSTACHE_ENABLED: "true"
+  KCC_VAR_shopSecret: ${{ secrets.SHOP_SECRET }}
 ```
 
-As environment variables (Spring relaxed binding):
+**`IMPORT_MUSTACHE_VARIABLES_<NAME>`.** Environment variable names are upper-case, so the variable is bound lower-cased: `IMPORT_MUSTACHE_VARIABLES_HOST` defines `{{host}}`, and `IMPORT_MUSTACHE_VARIABLES_SHOPAPISECRET` sets `{{shopapisecret}}`, not `{{shopApiSecret}}`. Use it for single-word, lower-case names only; when a name contains capitals, dashes or underscores (`realmName`, `realm-name`), give it as a command line argument, in a configuration file, or as `KCC_VAR_<name>`.
 
-```bash
-export IMPORT_MUSTACHE_ENABLED=true
-export IMPORT_MUSTACHE_VARIABLES_HOST=sso.example.com
-```
-
-Environment variable names are upper-case, so the variable is bound lower-cased: `IMPORT_MUSTACHE_VARIABLES_HOST` defines `{{host}}`. Use single-word, lower-case names with environment variables; when a name contains capitals, dashes or underscores (`realmName`, `realm-name`), give it as a command line argument, in a configuration file, or as `KCC_VAR_<name>` (see below).
-
-In a Spring configuration file (`application.yaml`):
+**In a Spring configuration file** (`application.yaml`):
 
 ```yaml
 import:
@@ -48,7 +62,7 @@ import:
       realmName: my-realm
 ```
 
-A Spring property can itself reference an environment variable, which keeps secrets out of the command line history and lets you choose the variable name:
+**From an environment variable of your choice.** A Spring property can itself reference an environment variable, which keeps secrets out of the command line history and lets you choose the variable name:
 
 ```bash
 java -jar keycloak-config-cli.jar \
@@ -58,24 +72,6 @@ java -jar keycloak-config-cli.jar \
 ```
 
 > **Note**: In a shell, quote `${CLIENT_SECRET}` with single quotes to let Spring resolve it, or leave it unquoted to let the shell expand it. Both give the same value.
-
-### `KCC_VAR_<name>` environment variables
-
-A variable that is not given as `import.mustache.variables.<name>` is read from the environment variable `KCC_VAR_<name>`. The name is the one written in the placeholder, capitals included: `KCC_VAR_shopSecret` sets `{{shopSecret}}`, while `KCC_VAR_shopsecret` does not on Linux and macOS (on Windows environment variable names ignore case, so it does there). This is the way to pass a camelCase variable, a secret for instance, from the environment (the `IMPORT_MUSTACHE_VARIABLES_<NAME>` form binds the name in lower case). The interactive shell reads the same variables.
-
-The order is: `import.mustache.variables.<name>` (arguments, configuration file, `IMPORT_MUSTACHE_VARIABLES_*`), then `KCC_VAR_<name>`, then the default value `{{name:default}}`. An empty value (`KCC_VAR_name=`) is a value. No other environment variable is read: `{{HOME}}` stays undefined. Without `import.mustache.enabled=true`, nothing is read.
-
-In a CI job:
-
-```yaml
-env:
-  IMPORT_MUSTACHE_ENABLED: "true"
-  KCC_VAR_shopSecret: ${{ secrets.SHOP_SECRET }}
-```
-
-The variables are resolved where keycloak-config-cli runs, not in Keycloak.
-
-The variable named by `import.environment.variable` also chooses the files of an environment, such as `20-clients.qua.yaml`: see [Environment-Specific Files](environment-files.md).
 
 ## Using variables
 
@@ -151,36 +147,6 @@ The value must then be valid in the file where it is inserted.
 ### Keycloak placeholders
 
 Keycloak's own placeholders, such as `${role_uma_authorization}` in a description or a display name, are left untouched.
-
-## Full example
-
-`realm.json`:
-
-```json
-{
-  "realm": "{{realmName:my-realm}}",
-  "enabled": true,
-  "notBefore": {{notBefore:0}},
-  "clients": [
-    {
-      "clientId": "my-app",
-      "secret": "{{clientSecret}}",
-      "redirectUris": ["https://{{host}}/*"]
-    }
-  ]
-}
-```
-
-```bash
-java -jar keycloak-config-cli.jar \
-  --keycloak.url=http://localhost:8080 \
-  --keycloak.user=admin \
-  --keycloak.password=admin \
-  --import.mustache.enabled=true \
-  --import.mustache.variables.host=app.example.com \
-  --import.mustache.variables.clientSecret='${CLIENT_SECRET}' \
-  --import.files.locations=realm.json
-```
 
 ## Migrating from `$(...)` variable substitution
 

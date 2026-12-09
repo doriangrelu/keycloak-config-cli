@@ -1,0 +1,267 @@
+# Shell: the Connected Mode
+
+Connected to a local or development Keycloak, the [shell](../getting-started/shell-basics.md) shows what importing the opened realm would change and imports it, extracts a realm made by hand into files, and compares an element of the files with the server. It is meant for development and qualification servers only, never for production: production changes only through the command-line import, in a pipeline.
+
+- [Targets](#targets): declare the servers in `kcc-targets.yaml`, and give their secret.
+- [Dry run and import](#dry-run-and-import), [Extracting a realm](#extracting-a-realm), [Comparing with the target](#comparing-with-the-target).
+- [The connected mode end to end](#the-connected-mode-end-to-end): the whole path, with real outputs.
+- [Known limits](#known-limits).
+
+## Targets
+
+The shell can connect to a Keycloak server, for the commands that work on the server. A server is a named target of the file `kcc-targets.yaml`, in `shell.root` (when the root is the folder of a single realm, the file sits next to the realm files and is never read as one). The file holds no secret.
+
+```yaml
+targets:
+  local:
+    url: http://localhost:8080
+    user: admin
+  dev:
+    url: https://keycloak.dev.example.org
+    login-realm: kcc
+    client-id: kcc-dev
+    grant-type: client_credentials
+    ssl-verify: true
+    connect-timeout: 15s
+    http-proxy: http://proxy.example.org:3128
+```
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `url` | required | Base URL of Keycloak |
+| `login-realm` | `master` | Realm the user or the client logs in to |
+| `client-id` | `admin-cli` | Client used to log in |
+| `grant-type` | `password` | `password` (a user and a password) or `client_credentials` (a client and its secret) |
+| `user` | required for `password` | User to log in with |
+| `ssl-verify` | `true` | Whether the certificate of the server is verified |
+| `connect-timeout` | `10s` | How long to wait for the server to accept the connection; a unit is required (`500ms`, `10s`, `1m`). A server that accepts it but does not answer is waited for 10 seconds, or `connect-timeout` when larger |
+| `http-proxy` | `keycloak.http-proxy` | Proxy to reach Keycloak, `scheme://hostname:port`, or `none` to reach it without the proxy given to the application |
+
+A target name holds letters, digits, `-` and `_`. The file is read on every command, so an edit is seen without restarting the shell. An unknown field, a missing `url`, a missing `user` for the `password` grant, an invalid value, or a secret written in the file (`password`, `client-secret`, `secret`) is refused with exit code `2`, and the message names the target and the field. The file is optional: without it there is no target. A target goes through the proxy given to the application (`--keycloak.http-proxy` or `KEYCLOAK_HTTPPROXY`, as for the import), unless its `http-proxy` names another one or `none`. A proxy that asks for a user and a password is not supported. With `none`, the Java proxy properties (`-Dhttp.proxyHost`, `-Dhttp.proxyPort`) still apply, as for the import.
+
+## The password or the secret
+
+The password (grant `password`) or the secret of the client (grant `client_credentials`) is never read from the file:
+
+| Environment variable | Used for |
+|----------------------|----------|
+| `KCC_<TARGET>_PASSWORD` | The password of the `user`, for the `password` grant |
+| `KCC_<TARGET>_SECRET` | The secret of the client, for the `client_credentials` grant |
+
+`<TARGET>` is the name of the target in upper case, with `-` replaced by `_`: the target `my-dev` reads `KCC_MY_DEV_PASSWORD`. Two names that give the same variable (`my-dev` and `my_dev`) are refused. When the variable is not set, or empty, the shell asks for the secret without echo. In [script mode](../getting-started/shell-basics.md#script-mode) nothing can be asked: a missing variable fails with exit code `2`.
+
+## Connecting
+
+In a session, [`connect <target>`](../reference/shell-commands.md#connect-target) opens the connection, [`disconnect`](../reference/shell-commands.md#disconnect) closes it, and [`target list`](../reference/shell-commands.md#target-list) shows the targets. The prompt shows the opened realm and the connected target: `kcc>`, `kcc:shop>`, `kcc@dev>`, `kcc:shop@dev>`.
+
+For a script, `shell.target` connects before the first command. The secret comes from the environment:
+
+```bash
+KCC_DEV_SECRET=... java -jar keycloak-config-cli.jar --run.operation=SHELL --shell.root=./realms \
+  --shell.target=dev --shell.command="target list"
+```
+
+A target that cannot be connected stops the launch with the exit code of the cause (`2`, `3` or `4`). In an interactive session, the secret of `shell.target` is asked on the console. The connection is closed when the shell exits.
+
+## Dry run and import
+
+Once connected, the shell imports the opened realm: connect, look at the changes, then import them.
+
+```text
+kcc> realm open shop
+✔ Realm 'shop' opened (2 clients, 3 roles, 1 groups)
+kcc:shop> connect dev
+✔ Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
+kcc:shop@dev> realm dry-run
+Dry run of 'shop' on dev (https://keycloak.dev.example.org)
+? Value of 'shopSecret':
+Realm 'shop': 1 change(s)
+  + Client 'shop-web'
+Dry run: 1 change(s) pending.
+kcc:shop@dev> realm import
+Import of 'shop' on dev (https://keycloak.dev.example.org)
+Realm 'shop': 1 change(s)
+  + Client 'shop-web'
+? Apply these 1 change(s) to dev? [y/N]: y
+✔ Realm 'shop' imported on dev: 1 change(s) applied
+kcc:shop@dev> realm dry-run
+Dry run of 'shop' on dev (https://keycloak.dev.example.org)
+Realm 'shop': 0 change(s)
+Dry run: no change pending.
+```
+
+The values of the variables come from `--var <name>=<value>`, the session, `KCC_VAR_<name>`, the default value of the placeholder, or a question; the session remembers them until the realm or the target changes. The files imported, the options and the deletions are the ones of the command-line import. See [`realm dry-run`](../reference/shell-commands.md#realm-dry-run) and [`realm import`](../reference/shell-commands.md#realm-import).
+
+In a script, give the values with `--var` or `KCC_VAR_<name>`, and `--apply` to import:
+
+```bash
+KCC_DEV_SECRET=... KCC_VAR_shopSecret=... java -jar keycloak-config-cli.jar --run.operation=SHELL \
+  --shell.root=./realms --shell.realm=shop --shell.target=dev --shell.command="realm import --apply"
+```
+
+Without `--apply`, a script writes nothing: `Nothing written: run again with --apply`. In script mode (`shell.command` or `shell.script`), `realm dry-run` ends with exit code `10` when changes are pending, as the command-line [dry run](ci-and-dry-run.md) does; in an interactive session, pending changes are not an error.
+
+## Extracting a realm
+
+A realm made by hand in the admin console is brought under the files with [`realm extract`](../reference/shell-commands.md#realm-extract-realm): connect, extract, then check with a dry run that the files match the target.
+
+```text
+kcc> connect dev
+✔ Connected to dev (https://keycloak.dev.example.org, Keycloak 26.5.3)
+kcc@dev> realm extract shop
+✔ Realm 'shop' extracted to shop/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+Variables to give at import: googleClientSecret, smtpPassword
+(client secrets read from dev and kept for this session)
+✔ Realm 'shop' opened (2 clients, 2 roles, 2 groups)
+kcc:shop@dev> realm dry-run --var googleClientSecret=... --var smtpPassword=...
+Dry run of 'shop' on dev (https://keycloak.dev.example.org)
+Realm 'shop': 0 change(s)
+  (not compared: smtpServer.password of Realm settings 'shop', Keycloak hides it)
+  (not compared: config.clientSecret of Identity provider 'google', Keycloak hides it)
+Dry run: no change pending.
+```
+
+The files hold no secret: each one is a placeholder (`{{shopSecret}}`, `{{googleClientSecret}}`, `{{smtpPassword}}`). The current secrets of the confidential clients are read and kept in the memory of the session, never written nor shown; the secrets Keycloak never gives back are listed, to give at import. A few realms show one change on the first dry run, such as a realm with a user profile of its own: see [Known limits](#known-limits). Commit the folder, then change it with the shell.
+
+## Comparing with the target
+
+A setting changed by hand in the admin console is found, and written in the files, with the `diff` commands: [`client diff`, `role diff`, `group diff` and `realm diff`](../reference/shell-commands.md#comparing-with-the-target). Say the files of `shop` write its redirect URI and its web origin, and someone enabled the front-channel logout of `shop` in the console, and added a redirect URI to try something:
+
+```text
+kcc:shop@dev> client diff shop
+Client 'shop' on dev, compared with the files of 'shop':
+In Keycloak, not in the files:
+  frontchannelLogout: true
+Different:
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
+Not compared:
+  secret (a secret)
+```
+
+The key is written as in the files. Keep the setting by writing it in `20-clients.yaml`, with the key shown:
+
+```yaml
+  - clientId: shop
+    frontchannelLogout: true
+    redirectUris:
+      - https://shop.example.org/*
+    webOrigins:
+      - https://shop.example.org
+```
+
+Then compare again:
+
+```text
+kcc:shop@dev> client diff shop
+Client 'shop' on dev, compared with the files of 'shop':
+Different:
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
+Not compared:
+  secret (a secret)
+```
+
+The redirect URI was only a test: the next `realm import` removes it, as it undoes any change made by hand on a key the files declare. The `diff` commands write nothing and end with code `0`; secrets are never compared nor shown, and the variables take their value from `--var`, the session, `KCC_VAR_<name>` or their default, without any question.
+
+## The connected mode end to end
+
+The whole path on the Keycloak of the [sample](../../sample/README.md#the-target-of-the-sample): a realm `handmade` made by hand in the admin console (a confidential client `shop` with its secret, a public client `web`, a realm role, a client role, a group `staff` with both roles, and the login with an email turned off) is brought under the files, a setting changed later in the console is found with `client diff`, and the import brings Keycloak back to the files. The outputs below were captured on the sample: the realm of scenario 14, changed in the console as scenario 15 changes its own; the target `sample` declares `url: http://keycloak:8080` and `user: admin`, and its password comes from `KCC_SAMPLE_PASSWORD`, so `connect` asks nothing.
+
+Connect, extract the realm, and check right away that the files match the target:
+
+```text
+kcc> connect sample
+✔ Connected to sample (http://keycloak:8080, Keycloak 26.5.3)
+kcc@sample> realm extract handmade
+✔ Realm 'handmade' extracted to handmade/: 00-realm.yaml, 20-clients.yaml, 30-roles.yaml, 40-groups.yaml
+(client secrets read from sample and kept for this session)
+✔ Realm 'handmade' opened (2 clients, 2 roles, 1 groups)
+Rule findings:
+  20-clients.yaml:13 web
+    [required] client.spa.pkce: A front-end application must use PKCE with S256: the browser cannot keep a secret.
+kcc:handmade@sample> realm dry-run
+Dry run of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 0 change(s)
+Dry run: no change pending.
+```
+
+- The realm has no identity provider, SMTP server nor LDAP storage, so there is no `Variables to give at import` line: the only secret, the one of `shop`, is written `secret: "{{shopSecret}}"` and its current value is kept in the memory of the session. The dry run asks nothing.
+- Opening the realm reports the rules it does not meet: the public client `web`, made in the console, does not use PKCE. The extraction writes the realm as it is; fix it with [`client edit`](../reference/shell-commands.md#client-edit-clientid) when you are ready.
+- `20-clients.yaml` holds what was configured, without the defaults of Keycloak:
+
+```yaml
+realm: handmade
+clients:
+  - clientId: shop
+    secret: "{{shopSecret}}"
+    redirectUris:
+      - https://shop.example.org/*
+    webOrigins:
+      - https://shop.example.org
+    publicClient: false
+    protocol: openid-connect
+    attributes:
+      client.secret.creation.time: "1796133598"
+  - clientId: web
+    redirectUris:
+      - https://web.example.org/*
+    webOrigins:
+      - https://web.example.org
+    publicClient: true
+    protocol: openid-connect
+```
+
+Commit the folder. Later, someone turns on the front-channel logout of `shop` in the admin console and adds a redirect URI to try something. `client diff` shows both changes, and the dry run shows what the import would undo:
+
+```text
+kcc:handmade@sample> client diff shop
+Client 'shop' on sample, compared with the files of 'handmade':
+In Keycloak, not in the files:
+  frontchannelLogout: true
+Different:
+  redirectUris: files [https://shop.example.org/*] | Keycloak [http://localhost:3000/*, https://shop.example.org/*]
+Not compared:
+  secret (a secret)
+kcc:handmade@sample> realm dry-run
+Dry run of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 1 change(s)
+  ~ Client 'shop' (redirectUris)
+Dry run: 1 change(s) pending.
+```
+
+The files declare the redirect URIs of `shop`, so the import brings them back. They do not declare `frontchannelLogout`, so the import keeps the value set in the console, and the dry run does not list it. Import, then compare again:
+
+```text
+kcc:handmade@sample> realm import --apply
+Import of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 1 change(s)
+  ~ Client 'shop' (redirectUris)
+✔ Realm 'handmade' imported on sample: 1 change(s) applied
+kcc:handmade@sample> client diff shop
+Client 'shop' on sample, compared with the files of 'handmade':
+In Keycloak, not in the files:
+  frontchannelLogout: true
+Not compared:
+  secret (a secret)
+kcc:handmade@sample> realm dry-run
+Dry run of 'handmade' on sample (http://keycloak:8080)
+Realm 'handmade': 0 change(s)
+Dry run: no change pending.
+```
+
+Without `--apply`, `realm import` asks `Apply these 1 change(s) to sample? [y/N]` first. The front-channel logout is still listed: decide whether to keep it. To keep it, write `frontchannelLogout: true` in the client `shop` of `20-clients.yaml`; `client diff shop` then lists only the secret, under `Not compared`. To undo it, write `frontchannelLogout: false` and import. Commit the change.
+
+The secret of `shop` stays in the memory of the session until the realm or the target changes. In a new session, give it with `--var shopSecret=...` or `KCC_VAR_shopSecret`, or answer the question of `realm dry-run` and `realm import`; `client diff` does not need it.
+
+## Known limits
+
+What the connected mode does not do, or not exactly:
+
+- **Secrets Keycloak hides are not compared.** Keycloak answers `**********` for the SMTP password, the secrets of an identity provider or the bind credential of an LDAP storage. The import cannot compare them: a change of such a secret alone is neither announced by `realm dry-run` nor applied by `realm import`; it is sent when its element is updated for another reason. The dry run notes each one, `(not compared: smtpServer.password of Realm settings 'shop', Keycloak hides it)`. See [Secrets Keycloak hides](../advanced/ci-and-dry-run.md#secrets-keycloak-hides).
+- **A realm with a user profile of its own** shows one change on the first dry run after `realm extract`, `~ Realm settings '<realm>' (attributes)`: the import adds the attribute `userProfileEnabled`, once. The next dry runs show no change.
+- **An identity provider without a first broker login flow** (created through the admin API; the admin console sets one) shows `~ Identity provider '<alias>' (firstBrokerLoginFlowAlias)` once: the import sets the flow of Keycloak, `first broker login`.
+- **A client with Authorization Services** was once listed as an update right after its extraction, `~ Client authorization '<clientId>'`, without a cause found; usually it is not. See the limits of the [dry run](../advanced/ci-and-dry-run.md#limits).
+- **The secrets found by `realm extract` follow a rule, not a certainty.** A secret becomes a variable by its place (the secret of a client, the SMTP server, the configuration of an identity provider or of an authenticator, an LDAP bind credential, the private keys of a SAML client) and, inside those configurations, by its name (`secret`, `password`, `privateKey`, `apiKey`) or because Keycloak hides it. A secret Keycloak gives in clear under another name, elsewhere, is written as it is: read the extracted files before committing them. See [`realm extract`](../reference/shell-commands.md#realm-extract-realm).
+- **Service accounts are not extracted**, even with `--with-users`, and neither are the users of a directory; the roles given to the service account of a client are not in the files.
+- **`diff` compares the objects of a list on what the files write in them.** A field Keycloak fills on its own (`consentRequired` of a protocol mapper, `trustEmail` of an identity provider...) is not compared when the files do not write it, so a change made in the console to such a field is not reported. See [The sections](../reference/shell-commands.md#the-sections).
+- **A key the files do not declare stays as set in the console** after an import: the import keeps what the files do not write. `client diff` lists it under `In Keycloak, not in the files` until it is written in the files, as `frontchannelLogout` above.
+- **The roles and clients of Keycloak read from the reference realm** when the target cannot be read: the warning `Keycloak built-in roles and clients read from the reference realm: <reason>` is shown only by a command that prints its output (`realm open`, `realm extract`, `role create`, `group create`, `group edit`); another command uses the reference realm without saying it, and the next of those commands says it. See [Where the roles and clients of Keycloak come from](../reference/shell-commands.md#where-the-roles-and-clients-of-keycloak-come-from).
