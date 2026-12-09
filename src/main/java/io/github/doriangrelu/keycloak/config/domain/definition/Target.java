@@ -36,6 +36,8 @@ import java.util.Optional;
  * @param user the user to log in with, for the {@code password} grant
  * @param sslVerify whether the certificate of the server is verified
  * @param connectTimeout how long to wait for the server before giving up
+ * @param httpProxy the proxy of this target, {@link #NO_PROXY} to reach the server without the proxy of the
+ *     application, or empty to go through the proxy of the application ({@code keycloak.http-proxy}) if there is one
  */
 public record Target(
         String name,
@@ -45,7 +47,24 @@ public record Target(
         GrantType grantType,
         Optional<String> user,
         boolean sslVerify,
-        Duration connectTimeout) {
+        Duration connectTimeout,
+        Optional<String> httpProxy) {
+
+    /** The {@code http-proxy} of a target that reaches its server without the proxy of the application. */
+    public static final String NO_PROXY = "none";
+
+    /** A target without a proxy of its own: it goes through the proxy of the application, if there is one. */
+    public Target(
+            final String name,
+            final String url,
+            final String loginRealm,
+            final String clientId,
+            final GrantType grantType,
+            final Optional<String> user,
+            final boolean sslVerify,
+            final Duration connectTimeout) {
+        this(name, url, loginRealm, clientId, grantType, user, sslVerify, connectTimeout, Optional.empty());
+    }
 
     /**
      * What the name of a target gives in an environment variable: upper case, {@code -} replaced by {@code _}. Two

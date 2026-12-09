@@ -217,4 +217,45 @@ class TargetsFileTest {
                 .hasMessageContaining("'dev'")
                 .hasMessageContaining("'DEV'");
     }
+
+    private TargetsFile withProxy(final String proxy) throws IOException {
+        String field = proxy == null ? "" : "\n    http-proxy: " + proxy;
+        Files.writeString(
+                root.resolve("kcc-targets.yaml"),
+                "targets:\n  dev:\n    url: https://dev.example.org\n    user: admin" + field + "\n");
+        return new TargetsFile(root);
+    }
+
+    @Test
+    void aTargetHasItsOwnProxy() throws IOException {
+        assertThat(withProxy("http://proxy.example.org:3128")
+                        .find("dev")
+                        .orElseThrow()
+                        .httpProxy())
+                .contains("http://proxy.example.org:3128");
+    }
+
+    @Test
+    void noneIsKeptToReachTheServerWithoutTheProxyOfTheApplication() throws IOException {
+        assertThat(withProxy("none").find("dev").orElseThrow().httpProxy()).contains(Target.NO_PROXY);
+    }
+
+    @Test
+    void withoutHttpProxyTheTargetHasNoProxyOfItsOwn() throws IOException {
+        assertThat(withProxy(null).find("dev").orElseThrow().httpProxy()).isEmpty();
+        assertThat(withProxy("").find("dev").orElseThrow().httpProxy()).isEmpty();
+    }
+
+    @Test
+    void anInvalidProxyNamesTheTargetAndTheField() throws IOException {
+        for (String proxy :
+                List.of("proxy.example.org:3128", "http://proxy.example.org", "ftp://proxy.example.org:21")) {
+            TargetsFile targets = withProxy(proxy);
+
+            assertThatThrownBy(targets::all)
+                    .isInstanceOf(InvalidTargetsFileException.class)
+                    .hasMessage(PREFIX + "'http-proxy' must be a URL such as http://proxy.example.org:3128, or none,"
+                            + " not '" + proxy + "'");
+        }
+    }
 }

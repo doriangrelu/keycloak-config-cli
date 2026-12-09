@@ -25,6 +25,8 @@ import io.github.doriangrelu.keycloak.config.domain.definition.GrantType;
 import io.github.doriangrelu.keycloak.config.domain.definition.Target;
 import java.io.IOException;
 import java.io.StringReader;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -58,8 +60,8 @@ public final class TargetsFile implements Targets {
 
     static final String FILE_NAME = "kcc-targets.yaml";
 
-    private static final Set<String> FIELDS =
-            Set.of("url", "login-realm", "client-id", "grant-type", "user", "ssl-verify", "connect-timeout");
+    private static final Set<String> FIELDS = Set.of(
+            "url", "login-realm", "client-id", "grant-type", "user", "ssl-verify", "connect-timeout", "http-proxy");
     private static final Set<String> SECRET_FIELDS = Set.of("password", "client-secret", "secret");
     private static final Pattern UNITLESS = Pattern.compile("[+-]?\\d+");
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
@@ -170,7 +172,30 @@ public final class TargetsFile implements Targets {
                 grantType,
                 user,
                 sslVerify(fields, where),
-                connectTimeout(fields, where));
+                connectTimeout(fields, where),
+                httpProxy(fields, where));
+    }
+
+    /** {@code none}, or a URL with a scheme (http or https), a host and a port, as {@code keycloak.http-proxy}. */
+    private static Optional<String> httpProxy(final Map<String, Node> fields, final String where) {
+        return text(fields, "http-proxy", where).map(value -> {
+            if (value.equals(Target.NO_PROXY) || isProxyUrl(value)) {
+                return value;
+            }
+            throw new InvalidTargetsFileException(where
+                    + "'http-proxy' must be a URL such as http://proxy.example.org:3128, or none, not '" + value + "'");
+        });
+    }
+
+    private static boolean isProxyUrl(final String value) {
+        try {
+            URI uri = new URI(value);
+            return ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
+                    && uri.getHost() != null
+                    && uri.getPort() > 0;
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     private static boolean sslVerify(final Map<String, Node> fields, final String where) {
