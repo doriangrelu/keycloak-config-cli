@@ -465,4 +465,42 @@ class RuleEngineTest {
         assertThat(engine(mustBeTrue("r", Severity.REQUIRED)).examine(RuleElement.CLIENT, flag("true"), CONTEXT))
                 .isEmpty();
     }
+
+    @Test
+    void aRuleThatDoesNotApplyGivesNeitherFindingNorFix() {
+        Rule notApplicable = new Rule() {
+            @Override
+            public String id() {
+                return "elsewhere";
+            }
+
+            @Override
+            public RuleElement element() {
+                return RuleElement.CLIENT;
+            }
+
+            @Override
+            public Severity severity() {
+                return Severity.REQUIRED;
+            }
+
+            @Override
+            public String message() {
+                return "Elsewhere.";
+            }
+
+            @Override
+            public boolean appliesTo(final ElementKeys keys) {
+                return false;
+            }
+
+            @Override
+            public Outcome check(final ElementKeys keys, final RealmContext context) {
+                return Outcome.FAILED;
+            }
+        };
+
+        assertThat(engine(notApplicable).examine(RuleElement.CLIENT, flag("false"), CONTEXT))
+                .isEmpty();
+    }
 }

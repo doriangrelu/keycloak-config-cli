@@ -20,6 +20,7 @@
 
 package io.github.doriangrelu.keycloak.config.infrastructure.cli;
 
+import io.github.doriangrelu.keycloak.config.application.definition.CheckRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.ConnectTarget;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateClient;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateGroup;
@@ -198,6 +199,11 @@ public class ShellAdaptersConfiguration {
     @Bean
     public ReadRealms readRealms(final RealmDefinitions realmDefinitions, final RuleBook ruleBook) {
         return new ReadRealms(realmDefinitions, ruleBook);
+    }
+
+    @Bean
+    public CheckRealm checkRealm(final RealmDefinitions realmDefinitions, final RuleBook ruleBook) {
+        return new CheckRealm(realmDefinitions, ruleBook);
     }
 
     @Bean

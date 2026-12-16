@@ -219,7 +219,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
 
     @Override
     public Map<Origin, ElementKeys> elementKeys(final String folder) {
-        return Map.copyOf(this.elementKeys);
+        return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(this.elementKeys));
     }
 
     @Override
