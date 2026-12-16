@@ -93,8 +93,8 @@ final class ValueLines {
     private static String scalar(final Object value) {
         return switch (value) {
             case null -> "null";
-            // a list in a list, rare in a realm file: on one line
             case Map<?, ?> map -> map.isEmpty() ? "{}" : map.toString();
+            // a list in a list, rare in a realm file: on one line
             case List<?> list -> list.isEmpty() ? "[]" : list.toString();
             default -> String.valueOf(value);
         };

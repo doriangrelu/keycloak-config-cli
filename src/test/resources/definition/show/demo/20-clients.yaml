@@ -14,6 +14,7 @@ clients:
       pkce.code.challenge.method: S256
       client.use.lightweight.access.token.enabled: "true"
       client.secret: hard-coded-value
+      custom-flag: "on"
     protocolMappers:
       - name: audience
         protocol: openid-connect
@@ -27,3 +28,14 @@ clients:
         config:
           claim.name: sig
           client.secret: another-hard-coded-value
+  - clientId: shop-api
+    publicClient: false
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true
+    authorizationSettings:
+      policies:
+        - name: managers
+          type: role
+          config:
+            roles: '[{"id":"shop-web/manager","required":true}]'

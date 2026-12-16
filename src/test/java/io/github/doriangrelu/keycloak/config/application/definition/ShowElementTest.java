@@ -254,12 +254,14 @@ class ShowElementTest {
 
         assertThat(detail.otherKeys())
                 .containsExactly(
-                        new ElementDetail.Shown(
-                                "attributes.\"pkce.code.challenge.method\"", new WrittenValue.Text("S256")),
-                        new ElementDetail.Shown(
-                                "attributes.\"client.secret\"", new WrittenValue.Text(ShownValues.HIDDEN)),
-                        new ElementDetail.Shown(
-                                "protocolMappers",
+                        new ElementDetail.OtherKey(
+                                KeyPath.parse("attributes.\"pkce.code.challenge.method\""),
+                                new WrittenValue.Text("S256")),
+                        new ElementDetail.OtherKey(
+                                KeyPath.parse("attributes.\"client.secret\""),
+                                new WrittenValue.Text(ShownValues.HIDDEN)),
+                        new ElementDetail.OtherKey(
+                                KeyPath.parse("protocolMappers"),
                                 new WrittenValue.Items(
                                         List.of(Map.of("config", Map.of("clientSecret", ShownValues.HIDDEN))))));
     }
@@ -311,7 +313,8 @@ class ShowElementTest {
                         new ElementDetail.Shown("Owner", new WrittenValue.Text("client shop")),
                         new ElementDetail.Shown("Description", new WrittenValue.Text("Administers the shop")),
                         new ElementDetail.Shown("Composites", texts("reader", "billing/view", "billing/pay")));
-        assertThat(detail.otherKeys()).containsExactly(new ElementDetail.Shown("attributes.team", texts("sales")));
+        assertThat(detail.otherKeys())
+                .containsExactly(new ElementDetail.OtherKey(KeyPath.parse("attributes.team"), texts("sales")));
         assertThat(detail.usedBy()).containsExactly(GROUP_GIVES_ADMIN);
     }
 
@@ -336,7 +339,8 @@ class ShowElementTest {
                         new ElementDetail.Shown("Realm roles", texts("reader")),
                         new ElementDetail.Shown("Client roles", texts("shop/admin")),
                         new ElementDetail.Shown("Sub-groups", texts("/a/b")));
-        assertThat(detail.otherKeys()).containsExactly(new ElementDetail.Shown("attributes.color", texts("blue")));
+        assertThat(detail.otherKeys())
+                .containsExactly(new ElementDetail.OtherKey(KeyPath.parse("attributes.color"), texts("blue")));
         assertThat(detail.usedBy()).containsExactly(DEFAULT_GROUP_A);
     }
 

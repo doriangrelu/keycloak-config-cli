@@ -289,10 +289,10 @@ public final class ShowElement {
             final List<ElementRef> cited,
             final Citations citations,
             final List<Mention> mentions) {
-        List<ElementDetail.Shown> otherKeys = new ArrayList<>();
+        List<ElementDetail.OtherKey> otherKeys = new ArrayList<>();
         written(folder, chosen.origin()).values().forEach((key, value) -> {
             if (!shownAsField.test(key)) {
-                otherKeys.add(new ElementDetail.Shown(key.toString(), ShownValues.masked(key, value)));
+                otherKeys.add(new ElementDetail.OtherKey(key, ShownValues.masked(key, value)));
             }
         });
         List<Finding> findings = List.of();

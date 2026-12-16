@@ -26,6 +26,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citation
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Mention;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Finding;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,7 +36,7 @@ import java.util.Objects;
  * @param element the element, with its identifiers as written
  * @param origins every position where it is written, in the order of the files
  * @param fields its fields in the words of the shell, the absent ones left out
- * @param otherKeys the keys written that no field shows, in the order of the file
+ * @param otherKeys the keys written that no field shows, in the order of the file, their secrets masked
  * @param usedBy the citations of the element (and, for a client, of its roles)
  * @param possiblyUsedBy the citations that may cite it, a placeholder standing for any text
  * @param mentions the free texts of {@code authorizationSettings} that may name it
@@ -46,7 +47,7 @@ public record ElementDetail(
         ElementRef element,
         List<Origin> origins,
         List<Shown> fields,
-        List<Shown> otherKeys,
+        List<OtherKey> otherKeys,
         List<Citation> usedBy,
         List<Citation> possiblyUsedBy,
         List<Mention> mentions,
@@ -62,6 +63,19 @@ public record ElementDetail(
     public record Shown(String label, WrittenValue value) {
         public Shown {
             Objects.requireNonNull(label, "label");
+            Objects.requireNonNull(value, "value");
+        }
+    }
+
+    /**
+     * A key written that no field shows, with its value.
+     *
+     * @param key the key, its segments as written
+     * @param value the value as written, its secrets masked
+     */
+    public record OtherKey(KeyPath key, WrittenValue value) {
+        public OtherKey {
+            Objects.requireNonNull(key, "key");
             Objects.requireNonNull(value, "value");
         }
     }

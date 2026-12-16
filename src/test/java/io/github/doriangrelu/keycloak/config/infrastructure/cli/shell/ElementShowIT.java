@@ -68,25 +68,35 @@ class ElementShowIT {
             String shown = send(opened(context), "client show shop-web");
 
             assertThat(shown)
-                    .startsWith("shop-web  20-clients.yaml:3")
-                    .contains("\n  Type  Single-page app (SPA)\n")
-                    .contains("\n  Root URL  {{shopUrl}}\n")
-                    .contains("\n  Redirect URIs  {{shopUrl}}/*\n")
-                    .contains("\n  Web origins  +\n")
-                    .contains("\nOther keys:\n")
-                    .contains("\n  attributes.\"pkce.code.challenge.method\"  S256\n")
-                    .contains("\n  attributes.\"client.secret\"  (hidden)\n")
-                    .contains("\n  protocolMappers  2 items (--full to show them)\n")
-                    .contains("\nUsed by:\n")
-                    .contains("\n  group /team  clientRoles.\"shop-web\": manager  40-groups.yaml:4\n")
-                    .contains("\n  user bob  clientRoles.\"{{app}}\": manager  50-users.yaml:6"
-                            + " (placeholder: may cite it)\n")
-                    .contains("\nRule findings:\n")
-                    .contains("\n    [advice] client.full-scope.off: ")
+                    .startsWith("shop-web  20-clients.yaml:3\n"
+                            + "  Type           Single-page app (SPA)\n"
+                            + "  Root URL       {{shopUrl}}\n"
+                            + "  Redirect URIs  {{shopUrl}}/*\n"
+                            + "  Web origins    +\n"
+                            + "Other keys:\n"
+                            + "  fullScopeAllowed                                          true\n"
+                            + "  attributes.\"pkce.code.challenge.method\"                   S256\n"
+                            + "  attributes.\"client.use.lightweight.access.token.enabled\"  true\n"
+                            + "  attributes.\"client.secret\"                                (hidden)\n"
+                            + "  attributes.\"custom-flag\"                                  on\n"
+                            + "  protocolMappers                                           2 items (--full to show them)\n"
+                            + "Used by:\n"
+                            + "  group /team  clientRoles.\"shop-web\": manager  40-groups.yaml:4\n"
+                            + "  user bob     clientRoles.\"{{app}}\": manager   50-users.yaml:6"
+                            + " (placeholder: may cite it)\n"
+                            + "Rule findings:\n"
+                            + "    [advice] client.full-scope.off: ")
+                    .contains("\n  Not checked (placeholders): client.redirect-uris.no-wildcard")
                     .doesNotContain("hard-coded-value");
-            assertThat(shown.indexOf("Type")).isLessThan(shown.indexOf("Other keys:"));
-            assertThat(shown.indexOf("Other keys:")).isLessThan(shown.indexOf("Used by:"));
-            assertThat(shown.indexOf("Used by:")).isLessThan(shown.indexOf("Rule findings:"));
+        });
+    }
+
+    @Test
+    void aClientInTwoFilesShowsBothPositions() {
+        this.contexts.run(context -> {
+            String shown = send(opened(context), "client show shop-api");
+
+            assertThat(shown).startsWith("shop-api  20-clients.qua.yaml:3, 20-clients.yaml:31\n");
         });
     }
 
@@ -111,17 +121,21 @@ class ElementShowIT {
     }
 
     @Test
-    void aClientRoleShowsItsOwnerAndWhoGivesIt() {
+    void aClientRoleShowsItsOwnerWhoGivesItAndWhoMentionsIt() {
         this.contexts.run(context -> {
             String shown = send(opened(context), "role show manager --client shop-web");
 
             assertThat(shown)
-                    .startsWith("manager  30-roles.yaml:5")
-                    .contains("\n  Owner  client shop-web\n")
-                    .contains("\n  Description  Manages the shop\n")
-                    .contains("\n  group /team  clientRoles.\"shop-web\": manager  40-groups.yaml:4\n")
-                    .contains("\n  user bob  clientRoles.\"{{app}}\": manager  50-users.yaml:6"
-                            + " (placeholder: may cite it)");
+                    .isEqualTo("manager  30-roles.yaml:5\n"
+                            + "  Owner        client shop-web\n"
+                            + "  Description  Manages the shop\n"
+                            + "Used by:\n"
+                            + "  group /team      clientRoles.\"shop-web\": manager"
+                            + "                           40-groups.yaml:4\n"
+                            + "  user bob         clientRoles.\"{{app}}\": manager"
+                            + "                            50-users.yaml:6 (placeholder: may cite it)\n"
+                            + "  client shop-api  authorizationSettings.policies.config.roles  mentions it"
+                            + "  20-clients.yaml:31");
         });
     }
 
@@ -131,12 +145,12 @@ class ElementShowIT {
             String shown = send(opened(context), "group show /team");
 
             assertThat(shown)
-                    .startsWith("/team  40-groups.yaml:4")
-                    .contains("\n  Path  /team\n")
-                    .contains("\n  Client roles  shop-web/manager\n")
-                    .contains("\n  Sub-groups  /team/leads\n")
-                    .contains("\nUsed by:\n")
-                    .contains("\n  user alice  groups: /team  50-users.yaml:3");
+                    .isEqualTo("/team  40-groups.yaml:4\n"
+                            + "  Path          /team\n"
+                            + "  Client roles  shop-web/manager\n"
+                            + "  Sub-groups    /team/leads\n"
+                            + "Used by:\n"
+                            + "  user alice  groups: /team  50-users.yaml:3");
         });
     }
 

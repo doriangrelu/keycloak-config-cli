@@ -1,0 +1,4 @@
+realm: demo
+clients:
+  - clientId: shop-api
+    description: The API on the quality environment
