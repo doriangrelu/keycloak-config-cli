@@ -126,7 +126,7 @@ public final class DeleteElement {
         }
         // the warnings were told with the plan
         DeletionPlan current = plan(folder, plan.element(), warning -> {});
-        if (!current.removals().equals(plan.removals()) || !current.files().equals(plan.files())) {
+        if (!current.equals(plan)) {
             throw new RealmFilesChangedException(folder);
         }
         return this.definitions.remove(folder, plan.removals());
