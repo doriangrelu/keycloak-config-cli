@@ -266,6 +266,34 @@ class FixRealmTest {
     }
 
     @Test
+    void aPlaceholderInAnotherFileMakesTheRealmFixByHand() {
+        FakeRealmDefinitions definitions = definitions(realm());
+        definitions.realmKeysByFile.put(REALM_FILE_QUA, Rules.keys("sslRequired", "none"));
+        definitions.realmKeysByFile.put(REALM_FILE, Rules.keys("realm", "demo", "sslRequired", "{{ssl}}"));
+        definitions.realmKeys = Rules.keys("realm", "demo", "sslRequired", "none");
+
+        FixPlan plan = fixRealm(definitions, Rules.of(SSL)).plan("demo", FixFilter.all());
+
+        assertThat(plan.fixes()).isEmpty();
+        assertThat(plan.byHand())
+                .extracting(byHand -> byHand.finding().ruleId())
+                .containsExactly("realm.ssl");
+    }
+
+    @Test
+    void aDifferentValueInAnotherFileMakesTheRealmFixByHand() {
+        FakeRealmDefinitions definitions = definitions(realm());
+        definitions.realmKeysByFile.put(REALM_FILE_QUA, Rules.keys("sslRequired", "none"));
+        definitions.realmKeysByFile.put(REALM_FILE, Rules.keys("realm", "demo", "sslRequired", "all"));
+        definitions.realmKeys = Rules.keys("realm", "demo", "sslRequired", "none");
+
+        FixPlan plan = fixRealm(definitions, Rules.of(SSL)).plan("demo", FixFilter.all());
+
+        assertThat(plan.fixes()).isEmpty();
+        assertThat(plan.byHand()).extracting(ByHand::identifier).containsExactly("realm");
+    }
+
+    @Test
     void identicalFixesOfTwoCopiesAreMerged() {
         FakeRealmDefinitions definitions = definitions(realm(CLIENT_ORIGIN, CLIENT_ORIGIN_QUA));
         definitions.elementKeys.put(CLIENT_ORIGIN, implicitClient("true"));

@@ -29,6 +29,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Fix;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyChange;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Outcome;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Rule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement;
@@ -219,10 +220,11 @@ public final class FixRealm {
     }
 
     /**
-     * Each change goes to every file whose top-level keys hold its key, environment files included; a key set that no
+     * Each change goes to every file whose top-level keys hold its key, environment files included, each holding the
+     * value the change replaces (absent for a key held through its top-level object) and no placeholder; a key set that no
      * file without environment holds also goes to the realm file, so that every environment gets it. A nested key goes
-     * to the files of its top-level object rather than create a second one in the realm file. Empty when a change has
-     * no file to go to.
+     * to the files of its top-level object rather than create a second one in the realm file. Empty, the finding fixed by hand,
+     * when a change has no file to go to or a file holds another value or a placeholder.
      */
     private static Optional<Map<KeyTarget, List<KeyChange>>> realmWrites(
             final List<KeyChange> changes,
@@ -231,11 +233,18 @@ public final class FixRealm {
         Map<KeyTarget, List<KeyChange>> writes = new LinkedHashMap<>();
         for (KeyChange change : changes) {
             Set<String> files = new LinkedHashSet<>();
-            realmKeysByFile.forEach((file, keys) -> {
-                if (holds(keys, change.key())) {
-                    files.add(file);
+            for (Map.Entry<String, ElementKeys> entry : realmKeysByFile.entrySet()) {
+                if (!holds(entry.getValue(), change.key())) {
+                    continue;
                 }
-            });
+                // the change is shown with the value of the merged view: a file that holds another value, or a
+                // placeholder, would be overwritten unseen
+                Optional<KeyValue> own = entry.getValue().get(change.key());
+                if (own.map(KeyValue::isTemplated).orElse(false) || !own.equals(change.before())) {
+                    return Optional.empty();
+                }
+                files.add(entry.getKey());
+            }
             boolean heldOutsideEnvironments = files.stream()
                     .anyMatch(file -> EnvironmentSelection.environmentOf(file).isEmpty());
             if (change.after().isPresent() && !heldOutsideEnvironments) {
