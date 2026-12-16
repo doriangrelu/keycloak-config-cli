@@ -85,8 +85,9 @@ public class ShellCommandConfiguration {
             final FormatRealm formatRealm,
             final CreateRealm createRealm,
             final ReorganizeRealm reorganizeRealm,
+            final ShowElement showElement,
             final ShellSession shellSession) {
-        return new RealmCommands(readRealms, formatRealm, createRealm, reorganizeRealm, shellSession);
+        return new RealmCommands(readRealms, formatRealm, createRealm, reorganizeRealm, showElement, shellSession);
     }
 
     @Bean

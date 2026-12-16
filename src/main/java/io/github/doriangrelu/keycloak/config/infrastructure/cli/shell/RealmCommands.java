@@ -28,7 +28,9 @@ import io.github.doriangrelu.keycloak.config.application.definition.InvalidRealm
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmCheck;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmFolderExistsException;
+import io.github.doriangrelu.keycloak.config.application.definition.RealmSettings;
 import io.github.doriangrelu.keycloak.config.application.definition.ReorganizeRealm;
+import io.github.doriangrelu.keycloak.config.application.definition.ShowElement;
 import io.github.doriangrelu.keycloak.config.application.definition.UnknownFormatException;
 import io.github.doriangrelu.keycloak.config.application.definition.port.Questions;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
@@ -64,6 +66,7 @@ public class RealmCommands {
     private final FormatRealm formatRealm;
     private final CreateRealm createRealm;
     private final ReorganizeRealm reorganizeRealm;
+    private final ShowElement showElement;
     private final ShellSession session;
 
     public RealmCommands(
@@ -71,7 +74,9 @@ public class RealmCommands {
             final FormatRealm formatRealm,
             final CreateRealm createRealm,
             final ReorganizeRealm reorganizeRealm,
+            final ShowElement showElement,
             final ShellSession session) {
+        this.showElement = Objects.requireNonNull(showElement, "showElement");
         this.reorganizeRealm = Objects.requireNonNull(reorganizeRealm, "reorganizeRealm");
         this.readRealms = Objects.requireNonNull(readRealms, "readRealms");
         this.formatRealm = Objects.requireNonNull(formatRealm, "formatRealm");
@@ -318,8 +323,14 @@ public class RealmCommands {
     @Command(
             name = {"realm", "show"},
             group = "Realms",
-            description = "Show the elements of the opened realm")
-    public String show() {
+            description = "Show the elements and the settings of the opened realm")
+    public String show(
+            @Option(
+                            longName = "full",
+                            description = "show the lists of objects in full rather than their count",
+                            required = false,
+                            defaultValue = "false")
+                    final boolean full) {
         RealmDefinition realm = this.readRealms.open(this.session.requireOpenedRealm());
         ShellStyle style = this.session.style();
         StringJoiner lines = new StringJoiner(System.lineSeparator());
@@ -345,7 +356,47 @@ public class RealmCommands {
             lines.add("  " + style.paint(Tone.NAME, group.definition().path())
                     + style.paint(Tone.MUTED, " — " + where(group.origin())));
         }
+        settings(lines, style, this.showElement.realm(realm.folder()), full);
         return lines.toString();
+    }
+
+    /** {@code Settings:}, then the findings of the rules of the realm; an empty section is left out. */
+    private static void settings(
+            final StringJoiner lines, final ShellStyle style, final RealmSettings realm, final boolean full) {
+        if (!realm.settings().isEmpty()) {
+            lines.add(style.paint(Tone.TITLE, "Settings:"));
+            int width = realm.settings().stream()
+                    .mapToInt(setting -> DetailLines.key(setting.key()).length())
+                    .max()
+                    .orElse(0);
+            for (RealmSettings.Setting setting : realm.settings()) {
+                String key = DetailLines.key(setting.key());
+                String files = realm.varies(setting.key())
+                        ? style.paint(Tone.MUTED, "  (" + String.join(", ", setting.files()) + ")")
+                        : "";
+                List<String> value = ValueLines.of(setting.value(), full);
+                if (value.size() == 1) {
+                    lines.add("  " + key + " ".repeat(width - key.length()) + "  " + value.getFirst() + files);
+                } else {
+                    lines.add("  " + key + files);
+                    value.forEach(line -> lines.add("    " + line));
+                }
+            }
+        }
+        if (!realm.findings().isEmpty() || !realm.unverifiable().isEmpty()) {
+            lines.add(style.paint(Tone.TITLE, "Rule findings:"));
+            realm.findings().forEach(finding -> lines.add(FindingLines.finding(style, finding, Optional.empty())));
+            if (!realm.unverifiable().isEmpty()) {
+                lines.add("      "
+                        + style.paint(
+                                Tone.MUTED,
+                                "Not checked (placeholders): "
+                                        + realm.unverifiable().stream()
+                                                .map(Finding::ruleId)
+                                                .distinct()
+                                                .collect(Collectors.joining(", "))));
+            }
+        }
     }
 
     private static String where(final Origin origin) {

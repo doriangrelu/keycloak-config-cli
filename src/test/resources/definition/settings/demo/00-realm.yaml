@@ -1,0 +1,19 @@
+realm: demo
+displayName: Shop
+sslRequired: external
+defaultDefaultClientScopes: []
+smtpServer:
+  host: smtp.example.org
+  user: noreply
+  password: not-a-real-secret
+clientScopes:
+  - name: profile
+    protocol: openid-connect
+    protocolMappers:
+      - name: hardcoded
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config:
+          secret: not-a-real-secret
+          claim.name: team
+  - name: email
+    protocol: openid-connect

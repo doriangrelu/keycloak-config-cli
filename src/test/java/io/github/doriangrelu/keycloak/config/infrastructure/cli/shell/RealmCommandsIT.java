@@ -29,6 +29,7 @@ import io.github.doriangrelu.keycloak.config.infrastructure.cli.ShellAdaptersCon
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.shell.core.autoconfigure.SpringShellAutoConfiguration;
 import org.springframework.shell.core.command.CommandParser;
@@ -206,6 +207,66 @@ class RealmCommandsIT {
                             .contains(style.paint(Tone.TITLE, "Disabled rules:"))
                             .contains("  " + style.paint(Tone.NAME, "client.spa.pkce")
                                     + style.paint(Tone.MUTED, " (legacy-portal): Legacy portal without PKCE support."));
+                });
+    }
+
+    private static String shown(final AssertableApplicationContext context, final String command) throws Exception {
+        ShellTestClient shell =
+                new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+        shell.sendCommand("realm open demo");
+        return String.join("\n", shell.sendCommand(command).lines());
+    }
+
+    @Test
+    void showListsTheSettingsOfTheRealmAfterTheGroups() {
+        this.contexts
+                .withPropertyValues("shell.root=src/test/resources/definition/settings")
+                .run(context -> {
+                    String text = shown(context, "realm show");
+
+                    assertThat(text.indexOf("Groups:")).isLessThan(text.indexOf("Settings:"));
+                    assertThat(text)
+                            .contains("Settings:")
+                            .containsPattern("displayName\\s+Shop")
+                            .containsPattern("smtpServer\\.password\\s+\\(hidden\\)")
+                            .containsPattern("smtpServer\\.user\\s+noreply")
+                            .containsPattern("clientScopes\\s+2 items \\(--full to show them\\)")
+                            .containsPattern("defaultDefaultClientScopes\\s+\\[\\]")
+                            .doesNotContain("not-a-real-secret")
+                            .doesNotContainPattern("\\n  clients\\s")
+                            .contains("Rule findings:")
+                            .contains("[required] realm.brute-force");
+                });
+    }
+
+    @Test
+    void aSettingWrittenDifferentlyInTwoFilesShowsOneLinePerValueWithItsFile() {
+        this.contexts
+                .withPropertyValues("shell.root=src/test/resources/definition/settings")
+                .run(context -> {
+                    String text = shown(context, "realm show");
+
+                    assertThat(text)
+                            .containsPattern("sslRequired\\s+external\\s+\\(00-realm\\.yaml\\)")
+                            .containsPattern("sslRequired\\s+none\\s+\\(00-realm\\.qua\\.yaml\\)")
+                            .doesNotContainPattern("displayName\\s+Shop\\s+\\(");
+                });
+    }
+
+    @Test
+    void fullShowsTheListsOfObjectsWithTheirSecretsHidden() {
+        this.contexts
+                .withPropertyValues("shell.root=src/test/resources/definition/settings")
+                .run(context -> {
+                    String text = shown(context, "realm show --full");
+
+                    assertThat(text)
+                            .contains("name: profile")
+                            .contains("name: email")
+                            .contains("secret: (hidden)")
+                            .contains("claim.name: team")
+                            .doesNotContain("not-a-real-secret")
+                            .doesNotContain("items (--full");
                 });
     }
 }

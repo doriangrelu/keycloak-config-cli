@@ -1,0 +1,3 @@
+realm: demo
+clients:
+  - clientId: shop-web
