@@ -10,6 +10,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
@@ -40,6 +41,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     final List<Optional<DefaultRole>> createdDefaultRoles = new ArrayList<>();
     final Map<Origin, ElementKeys> elementKeys = new LinkedHashMap<>();
     ElementKeys realmKeys = ElementKeys.empty();
+    Citations citations = Citations.none();
     /** The view of each element in the files. */
     final Map<ElementRef, ComparableKeys> comparableInFiles = new LinkedHashMap<>();
     /** The view of each element in each document. */
@@ -208,6 +210,11 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     @Override
     public Map<Origin, ElementKeys> elementKeys(final String folder) {
         return Map.copyOf(this.elementKeys);
+    }
+
+    @Override
+    public Citations citations(final String folder) {
+        return this.citations;
     }
 
     @Override

@@ -1,0 +1,11 @@
+realm: demo
+clients:
+  - clientId: shop-web
+    authorizationSettings:
+      policies:
+        - name: managers
+          type: role
+          config:
+            roles: '[{"id":"shop-web/manager","required":true}]'
+  - clientId: shop-api
+    serviceAccountsEnabled: true

@@ -44,6 +44,9 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.StandardLayout;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.UnreadableFile;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citation;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Mention;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
@@ -501,6 +504,31 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             }
         }
         return keys;
+    }
+
+    @Override
+    public Citations citations(final String folder) {
+        Path directory = directoryOf(folder);
+        Map<String, TreeObject> documents = new LinkedHashMap<>();
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
+            try {
+                documents.put(name, DocumentTrees.parse(name, readFile(file)).root());
+            } catch (UnreadableDocumentException e) {
+                // A file that cannot be read cites nothing the shell can see
+            }
+        }
+        // The role of a mapper names its client by its identifier: every client of the folder is known first
+        Set<String> clientIds = new LinkedHashSet<>();
+        documents.values().forEach(document -> clientIds.addAll(CitationKeys.clientIds(document)));
+        List<Citation> citations = new ArrayList<>();
+        List<Mention> mentions = new ArrayList<>();
+        documents.forEach((name, document) -> {
+            Citations read = CitationKeys.read(name, document, clientIds);
+            citations.addAll(read.citations());
+            mentions.addAll(read.mentions());
+        });
+        return new Citations(citations, mentions);
     }
 
     @Override

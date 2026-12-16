@@ -1,0 +1,31 @@
+realm: demo
+users:
+  - username: alice
+    realmRoles:
+      - admin
+    clientRoles:
+      shop-web:
+        - manager
+    groups:
+      - /staff/leads
+  - username: service-account-shop-api
+    serviceAccountClientId: shop-api
+scopeMappings:
+  - client: shop-web
+    roles:
+      - viewer
+clientScopeMappings:
+  shop-web:
+    - client: shop-api
+      roles:
+        - manager
+identityProviderMappers:
+  - name: to-manager
+    identityProviderAlias: corp
+    config:
+      role: shop-web.manager
+  - name: to-staff
+    identityProviderAlias: corp
+    config:
+      role: viewer
+      group: /staff

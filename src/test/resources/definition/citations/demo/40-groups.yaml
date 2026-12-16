@@ -1,0 +1,12 @@
+realm: demo
+groups:
+  - name: staff
+    realmRoles:
+      - viewer
+    clientRoles:
+      shop-web:
+        - manager
+    subGroups:
+      - name: leads
+        realmRoles:
+          - admin

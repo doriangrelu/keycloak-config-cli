@@ -1,0 +1,5 @@
+realm: demo
+users:
+  - username: bob
+    groups:
+      - /staff

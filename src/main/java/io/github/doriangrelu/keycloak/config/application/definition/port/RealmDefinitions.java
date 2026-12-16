@@ -31,6 +31,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
@@ -104,6 +105,12 @@ public interface RealmDefinitions {
 
     /** The keys of each element read, by origin: the same origins as {@link #load}. */
     Map<Origin, ElementKeys> elementKeys(String folder);
+
+    /**
+     * Every citation of the elements of a realm in its files, as written, before rendering: the files that cannot be
+     * read are left out. In the order of the files, then of the objects in each file.
+     */
+    Citations citations(String folder);
 
     /**
      * The top-level keys of all the files of a realm, without the elements ({@code clients}, {@code roles},
