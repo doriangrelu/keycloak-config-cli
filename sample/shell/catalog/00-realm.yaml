@@ -1,2 +1,7 @@
 realm: catalog
 enabled: true
+displayName: Catalog
+smtpServer:
+  host: smtp.example.org
+  from: noreply@example.org
+  password: "{{smtpPassword}}"

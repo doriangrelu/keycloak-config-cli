@@ -25,7 +25,7 @@ expect_output "Client 'shop-web' deleted: 4 files written" "the client is delete
 if grep -q "shop-web" "$WORK"/catalog/*.yaml; then fail "shop-web is still written in a file"; else pass "no file cites shop-web any more"; fi
 expect_equal "$(grep -c 'clients: \[\]' "$WORK/catalog/20-clients.yaml")" 1 "the list of clients stays declared, empty"
 
-shell_cli_connected --shell.realm=catalog --shell.command="realm dry-run"
+shell_cli_connected --shell.realm=catalog --shell.command="realm dry-run --var smtpPassword=change-me"
 expect_exit 10 "realm dry-run after the deletion"
 expect_output "shop-web" "the deletion of shop-web is announced"
 kcadm_login

@@ -36,6 +36,15 @@ shell_cli --shell.script=/shell/show.kcc
 expect_exit 0 "the show script ran"
 expect_output "shop-web  20-clients.yaml:3" "the client is shown"
 expect_output "/team  40-groups.yaml:3" "the group is shown"
+expect_output "Settings:" "the settings of the realm are shown"
+
+scenario "realm show lists the settings of the realm, without a secret in clear"
+shell_cli --shell.realm=catalog --shell.command="realm show"
+expect_exit 0 "realm show"
+expect_output "Settings:" "the settings section is shown"
+expect_output "displayName" "a setting written in the file is shown"
+expect_output "smtpServer.host" "an object is flattened to its keys"
+expect_output "{{smtpPassword}}" "the placeholder of the password is shown as written"
 
 scenario "an unknown client is refused"
 shell_cli --shell.realm=catalog --shell.command="client show nope"

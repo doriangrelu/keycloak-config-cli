@@ -58,7 +58,7 @@ realms/
 | To ... | Command |
 |---|---|
 | list, open, create a realm | `realm list`, `realm open <folder>`, `realm create` |
-| see what the realm holds | `realm show` |
+| see what the realm holds, its settings and what breaks a rule | `realm show` |
 | add, change, list, show clients | `client create`, `client edit <clientId>`, `client list`, `client show <clientId>` |
 | the same for roles and groups | `role create/edit <name>/list/show <name>`, `group create/edit <path>/list/show <path>` |
 | list the placeholders to give at import | `variables list` |

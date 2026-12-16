@@ -76,9 +76,38 @@ Rule findings:
 
 A realm with a file that cannot be read before rendering (an unquoted placeholder) is opened read-only: the message gives the file, the line and the reason. See [Files](../advanced/shell-realm-layouts.md#placeholders).
 
-### `realm show`
+### `realm show [--full]`
 
-Shows the clients (with their application type), the roles (realm or client) and the groups of the opened realm, each with its file and line.
+Shows the clients (with their application type), the roles (realm or client) and the groups of the opened realm, each with its file and line, then its settings and how they stand against the rules. It reads the files only, even when the shell is connected, and shows the values as written: a placeholder is not replaced.
+
+```text
+> realm show
+Clients:
+  shop-web (WEB_APPLICATION) — 20-clients.yaml:3
+Roles:
+  customer (realm) — 30-roles.yaml:4
+  manager (client shop-web) — 30-roles.yaml:8
+Groups:
+  /team — 40-groups.yaml:3
+  /team/leads — 40-groups.yaml:10
+Settings:
+  realm                catalog
+  enabled              true
+  displayName          Catalog
+  smtpServer.host      smtp.example.org
+  smtpServer.from      noreply@example.org
+  smtpServer.password  {{smtpPassword}}
+  users                1 item (--full to show them)
+Rule findings:
+    [required] realm.brute-force: Turn the brute force protection on: without it, passwords can be guessed.
+    [advice] realm.events: Record login and admin events, to investigate an incident.
+```
+
+- `Settings:` lists every top-level key of the files of the realm except `clients`, `roles` and `groups` (which have their own lists above). An object is flattened to its keys (`smtpServer.host`). A list of objects, such as `users` or `clientScopes`, is summarised as `N items (--full to show them)`; `--full` shows it whole. An empty list is shown as `[]`.
+- A secret written in a file is shown as `(hidden)`, found by the name of its key (`password`, `secret`...), also inside a list of objects with `--full`. A placeholder (`{{smtpPassword}}`) is not a secret and is shown as written.
+- A key written in several files with the same value is shown once. With different values (typically an [environment file](../advanced/environment-files.md) such as `00-realm.qua.yaml`), there is one line per value, followed by the files that carry it: `sslRequired  external  (00-realm.yaml)`, `sslRequired  none  (00-realm.qua.yaml)`.
+- `Rule findings:` lists the [rules](#rules) the settings of the realm do not meet, then `Not checked (placeholders): <rules>` for the rules that a placeholder prevents from checking. A section with nothing to show is left out.
+- A file that cannot be read is ignored: the realm can still be shown.
 
 ### `realm format`
 
