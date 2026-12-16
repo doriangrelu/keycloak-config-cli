@@ -470,4 +470,76 @@ class DeclarationDeletionsTest {
                 .isEqualTo(generic(client("{{appId}}"), "variable 'appId' has no value"));
         assertThat(this.simulated).isEmpty();
     }
+
+    private static final io.github.doriangrelu.keycloak.config.domain.definition.DeletionPlan PLAN =
+            new io.github.doriangrelu.keycloak.config.domain.definition.DeletionPlan(
+                    io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef.client("shop"),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    Optional.empty());
+
+    private String afterDeletion() {
+        return deletions().afterDeletion("demo", PLAN, this.connection, this.remembered);
+    }
+
+    @Test
+    void afterADeletionTheDeletionsOfTheNextImportAreListed() {
+        plans(
+                delete(ResourceType.CLIENT, "shop"),
+                delete(ResourceType.CLIENT_ROLE, RoleKey.client("shop", "buyer")),
+                delete(ResourceType.GROUP, "/staff"),
+                new PlannedChange(ResourceType.CLIENT, "kept", Kind.UPDATE, null, null));
+
+        assertThat(afterDeletion())
+                .isEqualTo("At the next import, these elements of Keycloak will be deleted on dev (3):"
+                        + " client shop, client role buyer, group /staff");
+        assertThat(this.definitions.importedWithout).hasSize(1);
+    }
+
+    @Test
+    void afterADeletionTenAreListedThenAndMore() {
+        List<PlannedChange> changes = new ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            changes.add(delete(ResourceType.REALM_ROLE, RoleKey.realm("r" + i)));
+        }
+        plans(changes.toArray(PlannedChange[]::new));
+
+        assertThat(afterDeletion()).endsWith("realm role r10 and 2 more").contains("(12)");
+    }
+
+    @Test
+    void afterADeletionNothingMayBeDeleted() {
+        plans();
+
+        assertThat(afterDeletion()).isEqualTo("Nothing of Keycloak would be deleted on dev by the next import.");
+    }
+
+    @Test
+    void afterADeletionAVariableWithoutValueIsNamedWithoutAnyValue() {
+        this.definitions.sources = Map.of("00-realm.yaml", "url: {{shopUrl}}");
+
+        assertThat(afterDeletion())
+                .isEqualTo("What the next import deletes on dev is not known"
+                        + " (dry run not possible: variable 'shopUrl' has no value)");
+        assertThat(this.simulated).isEmpty();
+    }
+
+    @Test
+    void afterADeletionAnUnreachableKeycloakIsReportedWithoutItsMessage() {
+        fails(new KeycloakUnreachableException(DEV, "Connection refused: secret-detail", null));
+
+        assertThat(afterDeletion())
+                .isEqualTo("What the next import deletes on dev is not known"
+                        + " (dry run not possible: Keycloak unreachable)");
+    }
+
+    @Test
+    void afterADeletionAFailureNeverShowsItsMessage() {
+        fails(new IllegalStateException("marker-value"));
+
+        assertThat(afterDeletion()).contains("the dry run failed").doesNotContain("marker-value");
+    }
 }

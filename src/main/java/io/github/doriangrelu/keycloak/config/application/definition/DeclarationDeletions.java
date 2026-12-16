@@ -24,6 +24,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDe
 import io.github.doriangrelu.keycloak.config.application.importation.ImportReport;
 import io.github.doriangrelu.keycloak.config.application.importation.InvalidImportException;
 import io.github.doriangrelu.keycloak.config.application.reconcile.PlannedChange;
+import io.github.doriangrelu.keycloak.config.domain.definition.DeletionPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
@@ -32,6 +33,7 @@ import io.github.doriangrelu.keycloak.config.domain.reconcile.ResourceType;
 import io.github.doriangrelu.keycloak.config.domain.role.model.RoleKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -106,19 +108,66 @@ public final class DeclarationDeletions {
             ImportReport report =
                     connection.dryRun(this.definitions.importFilesWith(folder, element, values, selection));
             return deletions(element, values, report, target, ending);
-        } catch (MissingVariableException e) {
-            reason = "variable '" + e.variable() + "' has no value";
-        } catch (KeycloakUnreachableException e) {
-            reason = "Keycloak unreachable";
-        } catch (KeycloakAuthenticationException e) {
-            reason = "Keycloak refused the dry run";
-        } catch (InvalidImportException e) {
-            reason = "a file is invalid";
         } catch (RuntimeException e) {
-            // advisory: whatever fails, the message of the failure may quote a value and is never shown
-            reason = "the dry run failed";
+            reason = reasonOf(e);
         }
         return FirstDeclarationException.warning(element) + " (dry run on " + target + " not possible: " + reason + ")";
+    }
+
+    /**
+     * What the next import deletes on the target once the deletion of an element is written: the files without the
+     * removals are simulated (a dry run, nothing is written) and every deletion of the plan is listed. Only the values
+     * of the variables already known are used; nothing is asked, nothing is remembered, no value is shown. When the
+     * simulation cannot be made, the text says why and the command goes on.
+     */
+    public String afterDeletion(
+            final String folder,
+            final DeletionPlan plan,
+            final Connection connection,
+            final VariableValues remembered) {
+        Objects.requireNonNull(plan, "plan");
+        String target = connection.target().name();
+        String reason;
+        try {
+            Optional<EnvironmentSelection> selection = this.variables.knownSelection(remembered);
+            Map<String, String> values = this.variables.resolveKnown(folder, remembered);
+            ImportReport report =
+                    connection.dryRun(this.definitions.importFilesWithout(folder, plan.removals(), values, selection));
+            return nextImport(report, target);
+        } catch (RuntimeException e) {
+            reason = reasonOf(e);
+        }
+        return "What the next import deletes on " + target + " is not known (dry run not possible: " + reason + ")";
+    }
+
+    private static String nextImport(final ImportReport report, final String target) {
+        List<String> names = new ArrayList<>();
+        for (List<PlannedChange> plan : report.plans().values()) {
+            for (PlannedChange change : plan) {
+                if (change.kind() == PlannedChange.Kind.DELETE) {
+                    names.add(change.type().name().toLowerCase(Locale.ROOT).replace('_', ' ') + " "
+                            + nameOf(change.key()));
+                }
+            }
+        }
+        if (names.isEmpty()) {
+            return "Nothing of Keycloak would be deleted on " + target + " by the next import.";
+        }
+        String listed = names.stream().limit(LISTED).collect(Collectors.joining(", "));
+        String more = names.size() > LISTED ? " and " + (names.size() - LISTED) + " more" : "";
+        return "At the next import, these elements of Keycloak will be deleted on " + target + " (" + names.size()
+                + "): " + listed + more;
+    }
+
+    private static String reasonOf(final RuntimeException e) {
+        return switch (e) {
+            case MissingVariableException missing -> "variable '" + missing.variable() + "' has no value";
+            case KeycloakUnreachableException unreachable -> "Keycloak unreachable";
+            case KeycloakAuthenticationException refused -> "Keycloak refused the dry run";
+            case InvalidImportException invalid -> "a file is invalid";
+            // advisory: whatever fails, the message of the failure may quote a value and is never shown
+            default -> "the dry run failed";
+        };
     }
 
     private static String deletions(

@@ -22,7 +22,9 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import io.github.doriangrelu.keycloak.config.application.definition.DeclarationDeletions;
 import io.github.doriangrelu.keycloak.config.application.definition.DeclarationWarning;
 import io.github.doriangrelu.keycloak.config.application.definition.port.Questions;
+import io.github.doriangrelu.keycloak.config.domain.definition.DeletionPlan;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -47,5 +49,14 @@ public final class SessionDeclarationWarning {
                 .connection()
                 .map(connection -> this.deletions.apply(questions).on(connection, this.session.variables()))
                 .orElse(DeclarationWarning.OFFLINE);
+    }
+
+    /** What the next import deletes on the target once a deletion is written; empty offline. */
+    public Optional<String> afterDeletion(final Questions questions, final String folder, final DeletionPlan plan) {
+        return this.session
+                .connection()
+                .map(connection -> this.deletions
+                        .apply(questions)
+                        .afterDeletion(folder, plan, connection, this.session.variables()));
     }
 }
