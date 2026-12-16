@@ -44,8 +44,9 @@ import java.util.stream.Stream;
  * @param manual the citations that cannot be removed, such as a mapper of an identity provider
  * @param uncertain the citations written with a placeholder that may name the element
  * @param mentions the free texts of {@code authorizationSettings} that may name the element
- * @param keptDeclaration when the element is the last of its type in the realm, what tells that the type stays
- *     declared, its list left empty
+ * @param keptDeclaration when the element is the last of its type in the realm, the whole message telling that the
+ *     type stays declared, its list left empty, such as {@code The groups stay declared (groups: []): ...}: printed
+ *     as is
  */
 public record DeletionPlan(
         ElementRef element,

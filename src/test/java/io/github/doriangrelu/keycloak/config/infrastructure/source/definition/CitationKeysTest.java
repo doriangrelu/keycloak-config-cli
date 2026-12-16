@@ -247,4 +247,94 @@ class CitationKeysTest {
                 .extracting(citation -> cited(citation.cited()))
                 .containsExactly("CLIENT_ROLE a.b/c");
     }
+
+    @Test
+    void anEmptyListUnderTheKeyOfAClientCitesTheClientAndGoesWithIt() {
+        String yaml = """
+                realm: demo
+                roles:
+                  realm:
+                    - name: admin
+                      composites:
+                        client:
+                          shop-web: []
+                  client:
+                    shop-web: []
+                groups:
+                  - name: staff
+                    clientRoles:
+                      shop-web: []
+                users:
+                  - username: alice
+                    clientRoles:
+                      shop-web: []
+                """;
+        String json = """
+                {
+                  "realm": "demo",
+                  "roles": {
+                    "realm": [
+                      {
+                        "name": "admin",
+                        "composites": {
+                          "client": {
+                            "shop-web": []
+                          }
+                        }
+                      }
+                    ],
+                    "client": {
+                      "shop-web": []
+                    }
+                  },
+                  "groups": [
+                    {
+                      "name": "staff",
+                      "clientRoles": {
+                        "shop-web": []
+                      }
+                    }
+                  ],
+                  "users": [
+                    {
+                      "username": "alice",
+                      "clientRoles": {
+                        "shop-web": []
+                      }
+                    }
+                  ]
+                }
+                """;
+
+        assertThat(CitationKeys.read(
+                                "30-roles.yaml",
+                                DocumentTrees.parse("30-roles.yaml", yaml).root(),
+                                Set.of("shop-web"))
+                        .citations())
+                .extracting(CitationKeysTest::row)
+                .containsExactly(
+                        "30-roles.yaml:4 role admin composites.client.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.yaml:4 composites.client.shop-web",
+                        "30-roles.yaml role shop-web roles.client.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.yaml roles.client.shop-web",
+                        "30-roles.yaml:11 group /staff clientRoles.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.yaml:11 clientRoles.shop-web",
+                        "30-roles.yaml:15 user alice clientRoles.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.yaml:15 clientRoles.shop-web");
+        assertThat(CitationKeys.read(
+                                "30-roles.json",
+                                DocumentTrees.parse("30-roles.json", json).root(),
+                                Set.of("shop-web"))
+                        .citations())
+                .extracting(CitationKeysTest::row)
+                .containsExactly(
+                        "30-roles.json:5 role admin composites.client.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.json:5 composites.client.shop-web",
+                        "30-roles.json role shop-web roles.client.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.json roles.client.shop-web",
+                        "30-roles.json:19 group /staff clientRoles.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.json:19 clientRoles.shop-web",
+                        "30-roles.json:27 user alice clientRoles.shop-web=[] -> CLIENT shop-web"
+                                + " | key 30-roles.json:27 clientRoles.shop-web");
+    }
 }

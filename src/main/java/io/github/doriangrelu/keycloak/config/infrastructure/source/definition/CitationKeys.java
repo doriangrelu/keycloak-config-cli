@@ -134,6 +134,13 @@ final class CitationKeys {
         }
         roles.object("client")
                 .ifPresent(clients -> clients.objectLists().forEach((clientId, list) -> {
+                    if (list.isEmpty()) {
+                        emptyList(
+                                new Citing(CitingKind.ROLE, clientId, new Origin(this.file, 0)),
+                                Optional.empty(),
+                                path("roles", "client", clientId),
+                                clientId);
+                    }
                     for (TreeObject role : list) {
                         composites(
                                 citing(
@@ -150,12 +157,8 @@ final class CitationKeys {
             values(citing, role, path("composites", "realm"), composites.texts("realm"), ElementRef::realmRole);
             composites
                     .textLists("client")
-                    .forEach((clientId, names) -> values(
-                            citing,
-                            role,
-                            path("composites", "client", clientId),
-                            names,
-                            name -> ElementRef.clientRole(clientId, name)));
+                    .forEach((clientId, names) ->
+                            clientList(citing, role, path("composites", "client", clientId), clientId, names));
         });
     }
 
@@ -179,12 +182,31 @@ final class CitationKeys {
 
     private void clientRoles(final Citing citing, final TreeObject holder) {
         holder.textLists("clientRoles")
-                .forEach((clientId, names) -> values(
-                        citing,
-                        holder,
-                        path("clientRoles", clientId),
-                        names,
-                        name -> ElementRef.clientRole(clientId, name)));
+                .forEach((clientId, names) ->
+                        clientList(citing, holder, path("clientRoles", clientId), clientId, names));
+    }
+
+    /** The roles of a client under its key: each role, or the client itself when the list is empty. */
+    private void clientList(
+            final Citing citing,
+            final TreeObject holder,
+            final KeyPath key,
+            final String clientId,
+            final List<String> names) {
+        if (names.isEmpty()) {
+            emptyList(citing, Optional.of(origin(holder)), key, clientId);
+        }
+        values(citing, holder, key, names, name -> ElementRef.clientRole(clientId, name));
+    }
+
+    /**
+     * An empty list under the key of a client ({@code roles.client}, {@code clientRoles}, {@code composites.client}):
+     * no role cites the client, the key does; it goes with the client.
+     */
+    private void emptyList(
+            final Citing citing, final Optional<Origin> holder, final KeyPath key, final String clientId) {
+        this.citations.add(new Citation(
+                ElementRef.client(clientId), citing, key, "[]", Optional.of(new Removal.Key(this.file, holder, key))));
     }
 
     /** An entry of {@code scopeMappings}: realm roles given to a client or a client scope. */

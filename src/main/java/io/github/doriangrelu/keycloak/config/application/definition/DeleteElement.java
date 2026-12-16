@@ -251,17 +251,18 @@ public final class DeleteElement {
         List<Citation> safe = citedBy(citations, cascade.cited(), citations::of);
 
         // the service account of a client goes with it, and its own citations with it
-        String serviceAccountOf = element.kind() == ElementRef.Kind.CLIENT ? element.id() : null;
+        Optional<String> serviceAccountOf =
+                element.kind() == ElementRef.Kind.CLIENT ? Optional.of(element.id()) : Optional.empty();
         Set<Origin> serviceAccounts = new LinkedHashSet<>();
         List<Citation> others = new ArrayList<>();
         for (Citation citation : safe) {
-            if (serviceAccountOf != null
+            if (serviceAccountOf.isPresent()
                     && citation.citing().kind() == CitingKind.USER
                     && citation.key().equals(new KeyPath(List.of(SERVICE_ACCOUNT_KEY)))
                     && citation.removal().isPresent()) {
                 if (serviceAccounts.add(citation.citing().origin())) {
                     deleted.add(new DeletionPlan.Deleted(
-                            "user " + citation.citing().name() + " (service account of " + serviceAccountOf + ")",
+                            "user " + citation.citing().name() + " (service account of " + serviceAccountOf.get() + ")",
                             citation.citing().origin(),
                             citation.removal()));
                 }
@@ -285,7 +286,13 @@ public final class DeleteElement {
                 withRemovedObject(citation, removedObjects) || underRemovedClientScopeMappings(citation, removedKeys);
 
         List<Citation> kept = others.stream().filter(goesWithItsHolder.negate()).toList();
-        List<Citation> removed = kept.stream().filter(Citation::removable).toList();
+        // a key the cascade removes already, such as roles.client.<clientId> read empty, is not listed twice
+        Set<Optional<Removal>> cascaded =
+                deleted.stream().map(DeletionPlan.Deleted::removal).collect(Collectors.toSet());
+        List<Citation> removed = kept.stream()
+                .filter(Citation::removable)
+                .filter(citation -> !cascaded.contains(citation.removal()))
+                .toList();
         List<Citation> manual =
                 kept.stream().filter(citation -> !citation.removable()).toList();
         Set<Citation> known = new HashSet<>(safe);

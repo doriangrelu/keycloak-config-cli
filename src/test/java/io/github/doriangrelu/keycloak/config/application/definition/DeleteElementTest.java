@@ -506,4 +506,64 @@ class DeleteElementTest {
                         DEFAULT_GROUP_A.removal().orElseThrow(),
                         ALICE_IN_AB.removal().orElseThrow());
     }
+
+    private static Citation emptyKey(
+            final String clientId, final CitingKind kind, final String name, final Origin origin, final String key) {
+        KeyPath path = KeyPath.parse(key);
+        Optional<Origin> holder = origin.line() == 0 ? Optional.empty() : Optional.of(origin);
+        return new Citation(
+                ElementRef.client(clientId),
+                new Citing(kind, name, origin),
+                path,
+                "[]",
+                Optional.of(new Removal.Key(origin.file(), holder, path)));
+    }
+
+    @Test
+    void theEmptyListsOfAClientGoWithIt() {
+        Citation emptyRoles = emptyKey(
+                "billing", CitingKind.ROLE, "billing", new Origin("30-roles.qua.yaml", 0), "roles.client.billing");
+        Citation emptyGroupRoles = emptyKey("billing", CitingKind.GROUP, "/z", GROUP_Z, "clientRoles.billing");
+        this.definitions.citations = new Citations(List.of(emptyRoles, emptyGroupRoles), List.of());
+
+        DeletionPlan plan = plan(ElementRef.client("billing"));
+
+        assertThat(plan.citations()).containsExactly(emptyRoles, emptyGroupRoles);
+        assertThat(plan.removals())
+                .contains(
+                        emptyRoles.removal().orElseThrow(),
+                        emptyGroupRoles.removal().orElseThrow());
+        assertThat(plan.files()).contains("30-roles.qua.yaml", "40-groups.yaml");
+    }
+
+    @Test
+    void theKeyOfTheRolesOfAClientIsListedOnce() {
+        // the same key, read empty in a file where the realm still knows roles of the client
+        Citation sameKey =
+                emptyKey("billing", CitingKind.ROLE, "billing", new Origin("30-roles.yaml", 0), "roles.client.billing");
+        this.definitions.citations = new Citations(List.of(sameKey), List.of());
+
+        DeletionPlan plan = plan(ElementRef.client("billing"));
+
+        assertThat(plan.citations()).isEmpty();
+        assertThat(plan.deleted()).extracting(DeletionPlan.Deleted::removal).containsOnlyOnce(sameKey.removal());
+    }
+
+    @Test
+    void anElementCreatedByKeycloakIsReportedBeforeItsCitationsByHand() {
+        Citation mapper = new Citation(
+                ElementRef.realmRole("offline_access"),
+                new Citing(CitingKind.IDENTITY_PROVIDER_MAPPER, "offline", new Origin("00-realm.yaml", 30)),
+                KeyPath.parse("config.role"),
+                "offline_access",
+                Optional.empty());
+        this.definitions = definitions(
+                realm(clients(), List.of(role("offline_access", Optional.empty(), ADMIN)), groups(), List.of()));
+        this.definitions.citations = new Citations(List.of(mapper), List.of());
+        DeleteElement deleteElement = new DeleteElement(
+                this.definitions, Rules.withBuiltIns(new BuiltIns(Set.of(), Set.of("offline_access"), Map.of())));
+
+        assertThatThrownBy(() -> deleteElement.plan("demo", ElementRef.realmRole("offline_access"), this.warnings::add))
+                .isInstanceOf(BuiltInElementException.class);
+    }
 }
