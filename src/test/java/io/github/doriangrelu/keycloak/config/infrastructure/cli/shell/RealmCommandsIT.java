@@ -210,6 +210,23 @@ class RealmCommandsIT {
                 });
     }
 
+    @Test
+    void theUncheckedRulesSitAtTheSameIndentAsInClientShow() {
+        this.contexts
+                .withPropertyValues("shell.root=src/test/resources/definition/settings")
+                .run(context -> {
+                    ShellTestClient shell = new ShellTestClient(
+                            context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+                    shell.sendCommand("realm open pending");
+                    String text =
+                            String.join("\n", shell.sendCommand("realm show").lines());
+
+                    assertThat(text)
+                            .contains("\n    Not checked (placeholders): realm.ssl-required")
+                            .doesNotContain("\n      Not checked");
+                });
+    }
+
     private static String shown(final AssertableApplicationContext context, final String command) throws Exception {
         ShellTestClient shell =
                 new ShellTestClient(context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));

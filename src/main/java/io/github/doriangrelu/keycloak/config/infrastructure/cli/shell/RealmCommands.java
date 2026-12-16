@@ -387,14 +387,7 @@ public class RealmCommands {
             lines.add(style.paint(Tone.TITLE, "Rule findings:"));
             realm.findings().forEach(finding -> lines.add(FindingLines.finding(style, finding, Optional.empty())));
             if (!realm.unverifiable().isEmpty()) {
-                lines.add("      "
-                        + style.paint(
-                                Tone.MUTED,
-                                "Not checked (placeholders): "
-                                        + realm.unverifiable().stream()
-                                                .map(Finding::ruleId)
-                                                .distinct()
-                                                .collect(Collectors.joining(", "))));
+                lines.add(DetailLines.unchecked(style, realm.unverifiable()));
             }
         }
     }

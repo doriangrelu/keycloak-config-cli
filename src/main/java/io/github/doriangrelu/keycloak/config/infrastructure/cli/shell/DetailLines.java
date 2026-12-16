@@ -173,15 +173,20 @@ final class DetailLines {
         lines.add(style.paint(Tone.TITLE, "Rule findings:"));
         detail.findings().forEach(finding -> lines.add(FindingLines.finding(style, finding, Optional.empty())));
         if (!detail.unverifiable().isEmpty()) {
-            lines.add(INDENT
-                    + style.paint(
-                            Tone.MUTED,
-                            "  Not checked (placeholders): "
-                                    + detail.unverifiable().stream()
-                                            .map(Finding::ruleId)
-                                            .distinct()
-                                            .collect(Collectors.joining(", "))));
+            lines.add(unchecked(style, detail.unverifiable()));
         }
+    }
+
+    /** The "Not checked" line under the rule findings, shared by every show. */
+    static String unchecked(final ShellStyle style, final List<Finding> unverifiable) {
+        return INDENT
+                + style.paint(
+                        Tone.MUTED,
+                        "  Not checked (placeholders): "
+                                + unverifiable.stream()
+                                        .map(Finding::ruleId)
+                                        .distinct()
+                                        .collect(Collectors.joining(", ")));
     }
 
     /** {@code <file>:<line>}, or the file alone for its root (line 0). */
