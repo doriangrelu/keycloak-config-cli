@@ -52,6 +52,29 @@ class ShownValuesTest {
     }
 
     @Test
+    void aTokenIsHiddenButASettingAboutOneIsShown() {
+        assertThat(ShownValues.masked(KeyPath.parse("registrationAccessToken"), new WrittenValue.Text("abc")))
+                .isEqualTo(new WrittenValue.Text(ShownValues.HIDDEN));
+        assertThat(ShownValues.masked(
+                        KeyPath.parse("attributes.\"client.use.lightweight.access.token.enabled\""),
+                        new WrittenValue.Text("true")))
+                .isEqualTo(new WrittenValue.Text("true"));
+        assertThat(ShownValues.masked(KeyPath.parse("accessTokenLifespan"), new WrittenValue.Text("300")))
+                .isEqualTo(new WrittenValue.Text("300"));
+    }
+
+    @Test
+    void aSecretIsShownOnlyWhenItIsEntirelyAPlaceholder() {
+        assertThat(ShownValues.masked(KeyPath.parse("secret"), new WrittenValue.Text("abc{{x}}")))
+                .isEqualTo(new WrittenValue.Text(ShownValues.HIDDEN));
+        assertThat(ShownValues.masked(KeyPath.parse("secret"), new WrittenValue.Text("{{x}}")))
+                .isEqualTo(new WrittenValue.Text("{{x}}"));
+        assertThat(ShownValues.masked(
+                        KeyPath.parse("config"), new WrittenValue.Items(List.of(Map.of("clientSecret", "abc{{x}}")))))
+                .isEqualTo(new WrittenValue.Items(List.of(Map.of("clientSecret", ShownValues.HIDDEN))));
+    }
+
+    @Test
     void aKeyThatIsNoSecretIsShownAsItIs() {
         assertThat(ShownValues.masked(KeyPath.parse("description"), new WrittenValue.Text("abc")))
                 .isEqualTo(new WrittenValue.Text("abc"));

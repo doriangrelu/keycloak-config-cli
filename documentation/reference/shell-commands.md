@@ -247,7 +247,7 @@ Rule findings:
 - `Rule findings:` lists the [rules](#rules) the client does not meet. A section with nothing to show is left out.
 - A client that does not exist is refused with exit code `2`.
 
-**Secrets.** A key whose last segment is a secret (`secret`, `client.secret`, `password`, `token`...) shows its value only when it is a placeholder such as `{{shopWebSecret}}`; a value written in the file is shown as `(hidden)`. This holds for the fields, for `Other keys:` and inside the lists shown by `--full`.
+**Secrets.** A key whose last segment ends with secret, password, private key, API key or token (`secret`, `client.secret`, `password`, `registrationAccessToken`) shows its value only when it is entirely a placeholder such as `{{shopWebSecret}}` (`abc{{x}}` is hidden); a value written in the file is shown as `(hidden)`. This holds for the fields, for `Other keys:` and inside the lists shown by `--full`.
 
 ### `client list`
 

@@ -86,7 +86,7 @@ class ElementShowIT {
                             + " (placeholder: may cite it)\n"
                             + "Rule findings:\n"
                             + "    [advice] client.full-scope.off: ")
-                    .contains("\n  Not checked (placeholders): client.redirect-uris.no-wildcard")
+                    .contains("\n    Not checked (placeholders): client.redirect-uris.no-wildcard")
                     .doesNotContain("hard-coded-value");
         });
     }

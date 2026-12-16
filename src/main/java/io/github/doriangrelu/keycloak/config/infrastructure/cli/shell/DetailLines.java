@@ -176,7 +176,7 @@ final class DetailLines {
             lines.add(INDENT
                     + style.paint(
                             Tone.MUTED,
-                            "Not checked (placeholders): "
+                            "  Not checked (placeholders): "
                                     + detail.unverifiable().stream()
                                             .map(Finding::ruleId)
                                             .distinct()

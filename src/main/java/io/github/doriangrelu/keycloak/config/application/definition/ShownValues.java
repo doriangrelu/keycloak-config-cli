@@ -26,6 +26,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.WrittenValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -40,12 +41,12 @@ public final class ShownValues {
     private ShownValues() {}
 
     /**
-     * The value of a key as it may be shown: when the last segment of the key tells a secret ({@link
+     * The value of a key as it may be shown: when the last segment of the key tells a secret or a token ({@link
      * SecretKeyNames#isSecretKey}), each text that is no placeholder is replaced by {@link #HIDDEN}; inside a list of
      * objects, the same goes for every value under a key that tells a secret, at any depth.
      */
     public static WrittenValue masked(final KeyPath key, final WrittenValue value) {
-        boolean secret = SecretKeyNames.isSecretKey(key.segments().getLast());
+        boolean secret = tellsASecret(key.segments().getLast());
         return switch (value) {
             case WrittenValue.Text text -> new WrittenValue.Text(secret ? masked(text.raw()) : text.raw());
             case WrittenValue.Texts texts ->
@@ -58,14 +59,19 @@ public final class ShownValues {
     }
 
     private static String masked(final String raw) {
-        return new TemplatedValue(raw).isTemplated() ? raw : HIDDEN;
+        return new TemplatedValue(raw).isFullyVariable() ? raw : HIDDEN;
+    }
+
+    /** A secret by {@link SecretKeyNames#isSecretKey}, or a key whose name ends with token. */
+    private static boolean tellsASecret(final String key) {
+        return SecretKeyNames.isSecretKey(key)
+                || key.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "").endsWith("token");
     }
 
     private static Object masked(final Object value, final boolean secret) {
         if (value instanceof Map<?, ?> map) {
             Map<Object, Object> shown = new LinkedHashMap<>();
-            map.forEach((name, inner) ->
-                    shown.put(name, masked(inner, secret || SecretKeyNames.isSecretKey(String.valueOf(name)))));
+            map.forEach((name, inner) -> shown.put(name, masked(inner, secret || tellsASecret(String.valueOf(name)))));
             return shown;
         }
         if (value instanceof List<?> list) {
