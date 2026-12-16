@@ -17,7 +17,7 @@
 | [EPIC-009](documentation/architecture/epics/EPIC-009-regles-de-durcissement.md) | Règles de durcissement intégrées : clients, realm, rôle par défaut, défauts posés à la création | Terminé |
 | [EPIC-010](documentation/architecture/epics/EPIC-010-fichiers-par-environnement.md) | Fichiers propres à un environnement : sélection à l'import et dans le shell (lot A, 7.0.0-rc.3), écriture par le shell (lot B) | En cours (lot A terminé, US-010-04 à cadrer) |
 | [EPIC-011](documentation/architecture/epics/EPIC-011-ergonomie-du-shell.md) | Ergonomie du shell : dossiers de realm reconnus seuls et leurs sous-dossiers, sélection aux flèches, couleurs et messages, URL des clients avec variables | Terminée |
-| [EPIC-012](documentation/architecture/epics/EPIC-012-consulter-supprimer-durcir.md) | Consulter, supprimer et durcir depuis le shell : détail des éléments et du realm, suppression en cascade, `rules check` et `rules fix` | En cours (US-012-01 à US-012-04 terminées) |
+| [EPIC-012](documentation/architecture/epics/EPIC-012-consulter-supprimer-durcir.md) | Consulter, supprimer et durcir depuis le shell : détail des éléments et du realm, suppression en cascade, `rules check` et `rules fix` | Terminé |
 
 ## Après la refonte
 

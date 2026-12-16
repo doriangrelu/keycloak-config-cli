@@ -1,6 +1,6 @@
 # EPIC-012 — Consulter, supprimer et durcir depuis le shell
 
-**Statut :** En cours
+**Statut :** Terminé
 **ADR :** [ADR-015](../ADR-015-consulter-supprimer-durcir.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-009](../ADR-009-regles-de-configuration.md), [ADR-011](../ADR-011-regles-de-durcissement.md)
 
 Compléter le shell pour qu'un développeur n'ait plus besoin d'ouvrir les fichiers d'un realm : voir le détail d'un client, d'un rôle, d'un groupe et des réglages du realm ; supprimer un élément avec tout ce qui le cite, sans casser l'import ni cesser de déclarer un type ; mettre un realm extrait ou écrit à la main au niveau des règles de durcissement, en une commande, avec confirmation.
@@ -76,7 +76,7 @@ L'US-012-01 pose l'index des citations, dont l'US-012-03 a besoin. L'US-012-02 e
 
 ### US-012-05 — Appliquer les corrections : `rules fix`
 
-**Statut :** À faire
+**Statut :** Terminée
 `rules fix` : liste à cocher des corrections (élément, clé, avant → après, règle), toutes cochées, Espace pour décocher ; choix numérotés hors terminal ; puis les écarts `by hand`. `--severity`, `--rule` (répétable) ; `--apply` en script, sinon plan seul, code `0`. Changement de type annoncé (`type: custom -> spa`), sans valeurs par défaut du nouveau type dans la même passe. Clés du realm écrites dans le fichier qui les porte, sinon celui de la clé `realm`. Réévaluation et reste à corriger après écriture. Écriture de clés du port (élément et realm). Mêmes refus qu'une modification. Documentation (`shell-commands.md`, `shell-rules.md`, `hardening` du shell), CHANGELOG, scénario du sample sur un realm extrait.
 
 ## Hors périmètre
@@ -171,3 +171,31 @@ Mineurs reportés :
 - Les règles `not-one-of` sur une valeur simple (`device-and-ciba-grants.off`, `realm.registration.off`, `realm.duplicate-emails.off`, `realm.ssl-required`) restent `by hand` : une correction qui retire la clé ou pose une valeur permise serait à décider.
 - La ligne d'un élément sous « Not checked » n'a pas les couleurs de `FindingLines.element` ; pas de test moteur d'une liste mêlant valeur interdite et placeholder.
 - Une clé posée puis retirée dans une même règle donne un `KeyChange` sans effet (écarté par la réévaluation).
+
+### US-012-05
+
+Branche `feature/US-012-05-rules-fix` (empilée sur l'US-012-04), plan [2026-12-16-epic-012-rules-fix](../plans/2026-12-16-epic-012-rules-fix.md).
+
+- Domaine `KeyTarget` ; port `changeKeys` (tous les fichiers calculés avant d'en écrire un), `realmKeysByFile`, `realmFile` ; `KeyViews.objectAt` (recherche par position de l'US-012-03) et `KeyViews.change`.
+- Application `FixRealm` (plan, filtres, refus, application, réévaluation) et ses objets (`FixFilter`, `PlannedFix`, `ByHand`, `FixPlan`, `FixResult`, `TypeChange`), `UnknownRuleException`, `UnknownSeverityException` ; `ShownValues.shownText`.
+- Shell : `rules fix [--severity] [--rule]... [--apply]`, liste à cocher `Fixes to apply`, `FixLines`, `ConsoleQuestions.canAnswer`.
+- Documentation `shell-commands.md`, « Fixing a realm » de `shell-rules.md`, `shell-basics.md`, CHANGELOG ; sample : realm `to-harden`, `rules-fix.kcc`, scénario `23-shell-rules-fix.sh` (deux passes, `rules check`, import et contrôle sur Keycloak).
+- Décisions :
+  - une clé du realm posée va dans chaque fichier qui la porte (une clé imbriquée : le fichier qui porte son objet de premier niveau), fichiers d'environnement compris, et aussi dans le fichier du realm quand aucun fichier commun ne la porte ; une correction du realm n'est gardée que si la valeur de chaque fichier qui porte la clé est celle du plan : un placeholder ou une autre valeur dans un autre fichier la rend `by hand` ;
+  - avant d'écrire, le plan est recalculé ; une correction choisie qui n'y est plus telle quelle : refus code `2`, rien n'est écrit (comme `client delete`) ; un changement sans effet (avant = après) est écarté ;
+  - les valeurs d'une ligne de correction sont masquées comme dans `show` (placeholders et booléens montrés) ;
+  - `1 fix written` au singulier, fichiers de `in …` dans l'ordre des noms, titre `Fixes:` en script, objet affiché `(object)` ; `in <fichier>` aussi quand deux lignes d'un même identifiant écrivent des fichiers différents ; deux copies aux corrections identiques mais au changement de type différent restent deux lignes ;
+  - une chaîne à zéro initial (`"0755"`) est écrite comme du texte, plus comme un nombre.
+- Revue finale : prête avec corrections ; corrigés ensuite les valeurs d'autres fichiers écrasées, le zéro initial, le fichier des copies.
+- Verify : 1710 tests unitaires, 744 tests d'intégration, seules les 2 erreurs MockServer connues sous Windows ; `run-all.sh` complet vert (302 vérifications, avant la dernière vague de corrections, couverte par ses tests ciblés et `RulesFixIT`).
+
+Mineurs reportés :
+
+- `written` compte aussi une clé laissée parce que son parent n'est pas un objet (la réévaluation la montre) ; `--severity` n'accepte que les minuscules ; deux corrections choisies sur une même clé : la dernière l'emporte.
+- Une écriture interrompue au milieu (erreur d'entrée-sortie) laisse les premiers fichiers écrits, comme `client delete`.
+- Non testés : un retrait qui ne va qu'aux fichiers qui portent la clé, un changement du realm sans fichier cible (`by hand`), un écart « by hand » identique sur deux copies montré une fois.
+
+Suites proposées :
+
+- Examiner le realm par environnement (fichiers communs, puis chacun recouvert d'un fichier d'environnement) : `realm open`, `rules check` et `rules fix` ne masqueraient plus une valeur non conforme du fichier commun.
+- `UniqueIdentifierRule` signale comme doublon un élément recopié dans un fichier d'environnement.
