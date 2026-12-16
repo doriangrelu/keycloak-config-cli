@@ -278,6 +278,8 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     final List<Map<KeyTarget, List<KeyChange>>> changed = new ArrayList<>();
     /** The files {@code changeKeys} reports written; when null, the files of the targets, sorted. */
     List<String> changedFiles;
+    /** What happens to the files when {@code changeKeys} writes them; nothing by default. */
+    Runnable onChangeKeys = () -> {};
     /** The top-level keys of each file, by name. */
     final Map<String, ElementKeys> realmKeysByFile = new LinkedHashMap<>();
     /** The file that holds the keys of the realm not written yet. */
@@ -288,6 +290,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
         Map<KeyTarget, List<KeyChange>> copy = new LinkedHashMap<>();
         changes.forEach((target, keys) -> copy.put(target, List.copyOf(keys)));
         this.changed.add(copy);
+        this.onChangeKeys.run();
         if (this.changedFiles != null) {
             return this.changedFiles;
         }
