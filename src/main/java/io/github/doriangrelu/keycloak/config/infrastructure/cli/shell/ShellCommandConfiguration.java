@@ -38,6 +38,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.ReorganizeRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.ResolveVariables;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
+import io.github.doriangrelu.keycloak.config.application.definition.ShowElement;
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
 import java.io.OutputStreamWriter;
 import java.io.PrintStream;
@@ -109,8 +110,10 @@ public class ShellCommandConfiguration {
             final EditClient editClient,
             final ReadRealms readRealms,
             final ShellSession shellSession,
-            final SessionDeclarationWarning sessionDeclarationWarning) {
-        return new ClientCommands(createClient, editClient, readRealms, shellSession, sessionDeclarationWarning);
+            final SessionDeclarationWarning sessionDeclarationWarning,
+            final ShowElement showElement) {
+        return new ClientCommands(
+                createClient, editClient, readRealms, shellSession, sessionDeclarationWarning, showElement);
     }
 
     @Bean
@@ -119,8 +122,9 @@ public class ShellCommandConfiguration {
             final EditRole editRole,
             final ReadRealms readRealms,
             final ShellSession shellSession,
-            final SessionDeclarationWarning sessionDeclarationWarning) {
-        return new RoleCommands(createRole, editRole, readRealms, shellSession, sessionDeclarationWarning);
+            final SessionDeclarationWarning sessionDeclarationWarning,
+            final ShowElement showElement) {
+        return new RoleCommands(createRole, editRole, readRealms, shellSession, sessionDeclarationWarning, showElement);
     }
 
     @Bean
@@ -129,8 +133,10 @@ public class ShellCommandConfiguration {
             final EditGroup editGroup,
             final ReadRealms readRealms,
             final ShellSession shellSession,
-            final SessionDeclarationWarning sessionDeclarationWarning) {
-        return new GroupCommands(createGroup, editGroup, readRealms, shellSession, sessionDeclarationWarning);
+            final SessionDeclarationWarning sessionDeclarationWarning,
+            final ShowElement showElement) {
+        return new GroupCommands(
+                createGroup, editGroup, readRealms, shellSession, sessionDeclarationWarning, showElement);
     }
 
     @Bean

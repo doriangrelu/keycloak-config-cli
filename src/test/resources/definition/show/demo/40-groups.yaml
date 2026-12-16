@@ -1,0 +1,9 @@
+realm: demo
+groups:
+  # the team of the shop
+  - name: team
+    clientRoles:
+      shop-web:
+        - manager
+    subGroups:
+      - name: leads

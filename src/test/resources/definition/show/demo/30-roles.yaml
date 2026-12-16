@@ -1,0 +1,6 @@
+realm: demo
+roles:
+  client:
+    shop-web:
+      - name: manager
+        description: Manages the shop

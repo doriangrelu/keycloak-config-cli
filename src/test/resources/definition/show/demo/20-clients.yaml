@@ -1,0 +1,29 @@
+realm: demo
+clients:
+  - clientId: shop-web
+    publicClient: true
+    standardFlowEnabled: true
+    directAccessGrantsEnabled: false
+    fullScopeAllowed: true
+    rootUrl: "{{shopUrl}}"
+    redirectUris:
+      - "{{shopUrl}}/*"
+    webOrigins:
+      - "+"
+    attributes:
+      pkce.code.challenge.method: S256
+      client.use.lightweight.access.token.enabled: "true"
+      client.secret: hard-coded-value
+    protocolMappers:
+      - name: audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.client.audience: shop-api
+          api.secret: "{{shopSecret}}"
+      - name: signer
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config:
+          claim.name: sig
+          client.secret: another-hard-coded-value

@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.EditClient;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.SaveResult;
 import io.github.doriangrelu.keycloak.config.application.definition.SecretAnswer;
+import io.github.doriangrelu.keycloak.config.application.definition.ShowElement;
 import io.github.doriangrelu.keycloak.config.application.definition.UnknownApplicationTypeException;
 import io.github.doriangrelu.keycloak.config.application.definition.port.Questions;
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
@@ -46,7 +47,10 @@ import org.springframework.shell.core.command.annotation.Argument;
 import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.Option;
 
-/** Creates, edits and lists the clients of the opened realm (ADR-008): the options answer the guided questions. */
+/**
+ * Creates, edits, shows and lists the clients of the opened realm (ADR-008, ADR-015): the options answer the guided
+ * questions.
+ */
 public class ClientCommands {
 
     private static final String NONE = "-";
@@ -56,18 +60,21 @@ public class ClientCommands {
     private final ReadRealms readRealms;
     private final ShellSession session;
     private final SessionDeclarationWarning declarationWarning;
+    private final ShowElement showElement;
 
     public ClientCommands(
             final CreateClient createClient,
             final EditClient editClient,
             final ReadRealms readRealms,
             final ShellSession session,
-            final SessionDeclarationWarning declarationWarning) {
+            final SessionDeclarationWarning declarationWarning,
+            final ShowElement showElement) {
         this.createClient = Objects.requireNonNull(createClient, "createClient");
         this.editClient = Objects.requireNonNull(editClient, "editClient");
         this.readRealms = Objects.requireNonNull(readRealms, "readRealms");
         this.session = Objects.requireNonNull(session, "session");
         this.declarationWarning = Objects.requireNonNull(declarationWarning, "declarationWarning");
+        this.showElement = Objects.requireNonNull(showElement, "showElement");
     }
 
     @Command(
@@ -221,6 +228,24 @@ public class ClientCommands {
         SaveResult result = this.editClient.edit(folder, clientId, answers, questions);
         return String.join(
                 System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Client", clientId, result));
+    }
+
+    @Command(
+            name = {"client", "show"},
+            group = "Clients",
+            description = "Show a client of the opened realm as written in its files, and who uses it")
+    public String show(
+            @Argument(index = 0, description = "the client id") final String clientId,
+            @Option(
+                            longName = "full",
+                            description = "show the lists of objects in full rather than their count",
+                            required = false,
+                            defaultValue = "false")
+                    final boolean full) {
+        ShellStyle style = this.session.style();
+        return String.join(
+                System.lineSeparator(),
+                DetailLines.of(style, this.showElement.client(this.session.requireOpenedRealm(), clientId), full));
     }
 
     @Command(

@@ -42,7 +42,6 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.UnreadableFile;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Finding;
-import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -303,29 +302,17 @@ public class RealmCommands {
                         identifiers.put(group.origin(), group.definition().path()));
         List<String> lines = new ArrayList<>();
         for (Map.Entry<Origin, List<Finding>> entry : check.findings().entrySet()) {
-            lines.add("  " + style.paint(Tone.MUTED, where(entry.getKey())) + " "
-                    + style.paint(Tone.NAME, identifiers.getOrDefault(entry.getKey(), "")));
-            entry.getValue().forEach(finding -> lines.add(line(style, finding)));
+            lines.add(FindingLines.element(style, entry.getKey(), identifiers.getOrDefault(entry.getKey(), "")));
+            entry.getValue().forEach(finding -> lines.add(FindingLines.finding(style, finding, Optional.empty())));
         }
         if (!check.realmFindings().isEmpty()) {
             lines.add("  " + style.paint(Tone.NAME, "realm"));
-            check.realmFindings().forEach(finding -> lines.add(line(style, finding)));
+            check.realmFindings().forEach(finding -> lines.add(FindingLines.finding(style, finding, Optional.empty())));
         }
         if (!lines.isEmpty()) {
             lines.addFirst(style.paint(Tone.TITLE, "Rule findings:"));
         }
         return lines;
-    }
-
-    private static String line(final ShellStyle style, final Finding finding) {
-        Tone tone = finding.severity() == Severity.REQUIRED ? Tone.ERROR : Tone.WARNING;
-        return style.paint(
-                tone,
-                "    [%s] %s: %s"
-                        .formatted(
-                                finding.severity().name().toLowerCase(Locale.ROOT),
-                                finding.ruleId(),
-                                finding.message()));
     }
 
     @Command(

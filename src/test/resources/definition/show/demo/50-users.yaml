@@ -1,0 +1,9 @@
+realm: demo
+users:
+  - username: alice
+    groups:
+      - /team
+  - username: bob
+    clientRoles:
+      "{{app}}":
+        - manager

@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.GroupAnswers
 import io.github.doriangrelu.keycloak.config.application.definition.GroupMovedException;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.SaveResult;
+import io.github.doriangrelu.keycloak.config.application.definition.ShowElement;
 import io.github.doriangrelu.keycloak.config.application.definition.port.Questions;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
@@ -45,7 +46,10 @@ import org.springframework.shell.core.command.annotation.Argument;
 import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.Option;
 
-/** Creates, edits and lists the groups of the opened realm (ADR-008): the options answer the guided questions. */
+/**
+ * Creates, edits, shows and lists the groups of the opened realm (ADR-008, ADR-015): the options answer the guided
+ * questions.
+ */
 public class GroupCommands {
 
     private final CreateGroup createGroup;
@@ -53,18 +57,21 @@ public class GroupCommands {
     private final ReadRealms readRealms;
     private final ShellSession session;
     private final SessionDeclarationWarning declarationWarning;
+    private final ShowElement showElement;
 
     public GroupCommands(
             final CreateGroup createGroup,
             final EditGroup editGroup,
             final ReadRealms readRealms,
             final ShellSession session,
-            final SessionDeclarationWarning declarationWarning) {
+            final SessionDeclarationWarning declarationWarning,
+            final ShowElement showElement) {
         this.createGroup = Objects.requireNonNull(createGroup, "createGroup");
         this.editGroup = Objects.requireNonNull(editGroup, "editGroup");
         this.readRealms = Objects.requireNonNull(readRealms, "readRealms");
         this.session = Objects.requireNonNull(session, "session");
         this.declarationWarning = Objects.requireNonNull(declarationWarning, "declarationWarning");
+        this.showElement = Objects.requireNonNull(showElement, "showElement");
     }
 
     @Command(
@@ -141,6 +148,24 @@ public class GroupCommands {
         SaveResult result = this.editGroup.edit(folder, path, answers, questions);
         return String.join(
                 System.lineSeparator(), SaveResultLines.of(this.session.style(), folder, "Group", path, result));
+    }
+
+    @Command(
+            name = {"group", "show"},
+            group = "Groups",
+            description = "Show a group of the opened realm as written in its files, and who uses it")
+    public String show(
+            @Argument(index = 0, description = "the path of the group, such as /team/admins") final String path,
+            @Option(
+                            longName = "full",
+                            description = "show the lists of objects in full rather than their count",
+                            required = false,
+                            defaultValue = "false")
+                    final boolean full) {
+        ShellStyle style = this.session.style();
+        return String.join(
+                System.lineSeparator(),
+                DetailLines.of(style, this.showElement.group(this.session.requireOpenedRealm(), path), full));
     }
 
     @Command(
