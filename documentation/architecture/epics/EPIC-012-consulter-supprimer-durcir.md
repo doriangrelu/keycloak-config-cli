@@ -61,7 +61,7 @@ L'US-012-01 pose l'index des citations, dont l'US-012-03 a besoin. L'US-012-02 e
 
 ### US-012-02 — Les réglages du realm dans `realm show`
 
-**Statut :** À faire
+**Statut :** Terminée
 `realm show` garde sa liste et gagne « Settings » : les clés de premier niveau de tous les fichiers du realm, hors listes d'éléments, avec leurs valeurs (listes d'objets résumées, `--full`), puis les écarts aux règles du realm. Secrets masqués comme dans l'US-012-01. Documentation, CHANGELOG.
 
 ### US-012-03 — Supprimer un client, un rôle, un groupe
@@ -131,3 +131,22 @@ Mineurs reportés :
 - Les écritures de plusieurs fichiers ne sont pas atomiques (même schéma que `realm reorganize`) : un échec d'écriture au milieu laisse les premiers fichiers écrits.
 - Un parent vidé reste écrit (`clientRoles: {}`, `roles.client: {}`) ; la citation racine `roles.client."<c>": []` est libellée « role <c> » dans « Used by ».
 - `DeletionRefusedException.message()` garde l'ancien format, que le shell n'utilise plus ; le commentaire d'un élément unique de liste YAML est perdu au retrait d'une valeur ; `requireFolder` appelé deux fois.
+
+### US-012-02
+
+Branche `feature/US-012-02-realm-settings` (empilée sur l'US-012-03), plan [2026-12-16-epic-012-reglages-du-realm](../plans/2026-12-16-epic-012-reglages-du-realm.md).
+
+- Port `RealmDefinitions.realmWrittenKeys(folder)` : par fichier, dans l'ordre de lecture, les clés de premier niveau hors `clients`, `roles`, `groups` ; un fichier illisible est ignoré.
+- Application : `RealmSettings`, `ShowElement.realm` (valeurs masquées avant d'être réunies, règles du realm et non vérifiables) ; shell : `realm show [--full]`, section `Settings:` puis `Rule findings:`, `DetailLines.unchecked` partagé avec `client show`, `role show`, `group show`.
+- Documentation `shell-commands.md`, `shell-basics.md`, CHANGELOG ; sample : le realm `catalog` gagne `displayName` et un `smtpServer` à mot de passe `{{smtpPassword}}`, contrôles `Settings:` dans `21-shell-show.sh`.
+- Décisions :
+  - deux secrets en dur différents d'une copie à l'autre donnent une seule ligne `(hidden)` : la différence n'est pas montrée, plutôt que de laisser deviner une valeur ;
+  - un fichier d'environnement n'est lu que s'il déclare `realm:` (comportement existant de la lecture des fichiers d'un realm) ;
+  - masquage à l'affichage étendu (ADR-015 amendé) : clés finissant par `credential` (`bindCredential`) et toute valeur sous `credentials` (mots de passe des utilisateurs), en plus de `token` ; `SecretKeyNames`, l'import et `realm extract` inchangés.
+- Revue finale : prête avec corrections ; corrigé ensuite l'affichage des `credentials` et de `bindCredential` avec `--full`.
+- Verify : 1612 tests unitaires, 721 tests d'intégration, seules les 2 erreurs MockServer connues sous Windows (avant la correction des `credentials`, vérifiée par ses tests ciblés ; le verify complet de l'US-012-04 la couvre) ; sample : 21 et 22 verts après l'ajout de `--var smtpPassword`.
+
+Mineurs reportés :
+
+- `ShowElement.realm` lit les fichiers trois fois ; la largeur de colonne compte aussi les clés affichées sur plusieurs lignes avec `--full`.
+- Sous `credentials`, le `type` (non secret) est aussi masqué.
