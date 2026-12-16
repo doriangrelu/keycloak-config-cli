@@ -241,6 +241,31 @@ class FixRealmTest {
     }
 
     @Test
+    void aNestedRealmKeyGoesToTheFileOfItsTopLevelObject() {
+        FakeRealmDefinitions definitions = definitions(realm());
+        definitions.realmKeysByFile.put(
+                SECURITY_FILE, Rules.keys("browserSecurityHeaders.contentSecurityPolicy", "frame-src 'self'"));
+        definitions.realmKeys =
+                Rules.keys("realm", "demo", "browserSecurityHeaders.contentSecurityPolicy", "frame-src 'self'");
+
+        PlannedFix fix = fixRealm(
+                        definitions,
+                        Rules.of(realmRule(
+                                "realm.frames",
+                                Severity.REQUIRED,
+                                "browserSecurityHeaders.xFrameOptions",
+                                "SAMEORIGIN")))
+                .plan("demo", FixFilter.all())
+                .fixes()
+                .get(0);
+
+        assertThat(fix.writes())
+                .containsExactly(Map.entry(
+                        new KeyTarget.Realm(SECURITY_FILE),
+                        List.of(set("browserSecurityHeaders.xFrameOptions", Optional.empty(), "SAMEORIGIN"))));
+    }
+
+    @Test
     void identicalFixesOfTwoCopiesAreMerged() {
         FakeRealmDefinitions definitions = definitions(realm(CLIENT_ORIGIN, CLIENT_ORIGIN_QUA));
         definitions.elementKeys.put(CLIENT_ORIGIN, implicitClient("true"));

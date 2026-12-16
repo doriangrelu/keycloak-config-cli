@@ -28,6 +28,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.Declarative
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Fix;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyChange;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Outcome;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Rule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement;
@@ -219,8 +220,9 @@ public final class FixRealm {
 
     /**
      * Each change goes to every file whose top-level keys hold its key, environment files included; a key set that no
-     * file without environment holds also goes to the realm file, so that every environment gets it. Empty when a
-     * change has no file to go to.
+     * file without environment holds also goes to the realm file, so that every environment gets it. A nested key goes
+     * to the files of its top-level object rather than create a second one in the realm file. Empty when a change has
+     * no file to go to.
      */
     private static Optional<Map<KeyTarget, List<KeyChange>>> realmWrites(
             final List<KeyChange> changes,
@@ -230,7 +232,7 @@ public final class FixRealm {
         for (KeyChange change : changes) {
             Set<String> files = new LinkedHashSet<>();
             realmKeysByFile.forEach((file, keys) -> {
-                if (keys.get(change.key()).isPresent()) {
+                if (holds(keys, change.key())) {
                     files.add(file);
                 }
             });
@@ -246,6 +248,19 @@ public final class FixRealm {
                     .add(change));
         }
         return Optional.of(writes);
+    }
+
+    /** A file holds a key it writes, and a nested key when it writes any key of the same top-level object. */
+    private static boolean holds(final ElementKeys keys, final KeyPath key) {
+        if (keys.get(key).isPresent()) {
+            return true;
+        }
+        if (key.segments().size() == 1) {
+            return false;
+        }
+        String object = key.segments().getFirst();
+        return keys.values().keySet().stream()
+                .anyMatch(written -> written.segments().getFirst().equals(object));
     }
 
     private static Optional<TypeChange> typeChange(final ElementKeys keys, final List<KeyChange> changes) {
