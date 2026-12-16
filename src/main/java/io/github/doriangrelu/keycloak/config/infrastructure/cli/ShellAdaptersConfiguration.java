@@ -25,6 +25,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.CreateClient
 import io.github.doriangrelu.keycloak.config.application.definition.CreateGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRole;
+import io.github.doriangrelu.keycloak.config.application.definition.DeleteElement;
 import io.github.doriangrelu.keycloak.config.application.definition.EditClient;
 import io.github.doriangrelu.keycloak.config.application.definition.EditGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.EditRole;
@@ -202,6 +203,11 @@ public class ShellAdaptersConfiguration {
     @Bean
     public ShowElement showElement(final RealmDefinitions realmDefinitions, final RuleBook ruleBook) {
         return new ShowElement(realmDefinitions, ruleBook);
+    }
+
+    @Bean
+    public DeleteElement deleteElement(final RealmDefinitions realmDefinitions, final RuleBook ruleBook) {
+        return new DeleteElement(realmDefinitions, ruleBook);
     }
 
     @Bean

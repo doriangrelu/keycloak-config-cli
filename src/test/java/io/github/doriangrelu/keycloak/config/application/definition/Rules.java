@@ -97,6 +97,22 @@ final class Rules {
         return new RuleBook(files, List.of(), builtIns);
     }
 
+    /** Rules without any rule, for a Keycloak that creates these elements. */
+    static RuleBook withBuiltIns(final BuiltIns builtIns) {
+        RuleFiles files = new RuleFiles() {
+            @Override
+            public List<Rule> base() {
+                return List.of();
+            }
+
+            @Override
+            public OrganisationRules organisation() {
+                return OrganisationRules.none();
+            }
+        };
+        return new RuleBook(files, List.of(), () -> builtIns);
+    }
+
     static RuleBook of(final Rule... rules) {
         return book(OrganisationRules.none(), rules);
     }
