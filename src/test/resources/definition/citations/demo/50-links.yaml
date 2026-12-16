@@ -14,6 +14,9 @@ scopeMappings:
   - client: shop-web
     roles:
       - viewer
+  - clientScope: profile
+    roles:
+      - viewer
 clientScopeMappings:
   shop-web:
     - client: shop-api

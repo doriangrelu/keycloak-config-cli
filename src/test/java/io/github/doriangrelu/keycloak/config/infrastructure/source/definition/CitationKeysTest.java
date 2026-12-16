@@ -95,12 +95,18 @@ class CitationKeysTest {
                                 + " | value 30-roles.yaml:4 composites.client.shop-web manager",
                         "30-roles.yaml:14 role shop-web/manager composites.realm=viewer -> REALM_ROLE viewer"
                                 + " | value 30-roles.yaml:14 composites.realm viewer",
+                        "30-roles.yaml:14 role shop-web/manager composites.client.shop-api=reader"
+                                + " -> CLIENT_ROLE shop-api/reader"
+                                + " | value 30-roles.yaml:14 composites.client.shop-api reader",
                         "40-groups.yaml:3 group /staff realmRoles=viewer -> REALM_ROLE viewer"
                                 + " | value 40-groups.yaml:3 realmRoles viewer",
                         "40-groups.yaml:3 group /staff clientRoles.shop-web=manager -> CLIENT_ROLE shop-web/manager"
                                 + " | value 40-groups.yaml:3 clientRoles.shop-web manager",
                         "40-groups.yaml:10 group /staff/leads realmRoles=admin -> REALM_ROLE admin"
                                 + " | value 40-groups.yaml:10 realmRoles admin",
+                        "40-groups.yaml:10 group /staff/leads clientRoles.shop-web=manager"
+                                + " -> CLIENT_ROLE shop-web/manager"
+                                + " | value 40-groups.yaml:10 clientRoles.shop-web manager",
                         "50-links.qua.yaml:3 user bob groups=/staff -> GROUP /staff"
                                 + " | value 50-links.qua.yaml:3 groups /staff",
                         "50-links.yaml:3 user alice realmRoles=admin -> REALM_ROLE admin"
@@ -115,16 +121,18 @@ class CitationKeysTest {
                                 + " | value 50-links.yaml:14 roles viewer",
                         "50-links.yaml:14 scope mapping shop-web client=shop-web -> CLIENT shop-web"
                                 + " | entry 50-links.yaml:14",
+                        "50-links.yaml:17 scope mapping profile roles=viewer -> REALM_ROLE viewer"
+                                + " | value 50-links.yaml:17 roles viewer",
                         "50-links.yaml client scope mapping shop-web clientScopeMappings.shop-web=shop-web"
                                 + " -> CLIENT shop-web | key 50-links.yaml clientScopeMappings.shop-web",
-                        "50-links.yaml:19 client scope mapping shop-api roles=manager -> CLIENT_ROLE shop-web/manager"
-                                + " | value 50-links.yaml:19 roles manager",
-                        "50-links.yaml:19 client scope mapping shop-api client=shop-api -> CLIENT shop-api"
-                                + " | entry 50-links.yaml:19",
-                        "50-links.yaml:23 identity provider mapper to-manager config.role=shop-web.manager"
+                        "50-links.yaml:22 client scope mapping shop-api roles=manager -> CLIENT_ROLE shop-web/manager"
+                                + " | value 50-links.yaml:22 roles manager",
+                        "50-links.yaml:22 client scope mapping shop-api client=shop-api -> CLIENT shop-api"
+                                + " | entry 50-links.yaml:22",
+                        "50-links.yaml:26 identity provider mapper to-manager config.role=shop-web.manager"
                                 + " -> CLIENT_ROLE shop-web/manager | -",
-                        "50-links.yaml:27 identity provider mapper to-staff config.role=viewer -> REALM_ROLE viewer | -",
-                        "50-links.yaml:27 identity provider mapper to-staff config.group=/staff -> GROUP /staff | -");
+                        "50-links.yaml:30 identity provider mapper to-staff config.role=viewer -> REALM_ROLE viewer | -",
+                        "50-links.yaml:30 identity provider mapper to-staff config.group=/staff -> GROUP /staff | -");
         assertThat(citations.mentions())
                 .extracting(CitationKeysTest::mention)
                 .containsExactly(
@@ -160,12 +168,18 @@ class CitationKeysTest {
                                 + " | value 30-roles.json:5 composites.client.shop-web manager",
                         "30-roles.json:24 role shop-web/manager composites.realm=viewer -> REALM_ROLE viewer"
                                 + " | value 30-roles.json:24 composites.realm viewer",
+                        "30-roles.json:24 role shop-web/manager composites.client.shop-api=reader"
+                                + " -> CLIENT_ROLE shop-api/reader"
+                                + " | value 30-roles.json:24 composites.client.shop-api reader",
                         "40-groups.json:4 group /staff realmRoles=viewer -> REALM_ROLE viewer"
                                 + " | value 40-groups.json:4 realmRoles viewer",
                         "40-groups.json:4 group /staff clientRoles.shop-web=manager -> CLIENT_ROLE shop-web/manager"
                                 + " | value 40-groups.json:4 clientRoles.shop-web manager",
                         "40-groups.json:15 group /staff/leads realmRoles=admin -> REALM_ROLE admin"
                                 + " | value 40-groups.json:15 realmRoles admin",
+                        "40-groups.json:15 group /staff/leads clientRoles.shop-web=manager"
+                                + " -> CLIENT_ROLE shop-web/manager"
+                                + " | value 40-groups.json:15 clientRoles.shop-web manager",
                         "50-links.json:4 user alice realmRoles=admin -> REALM_ROLE admin"
                                 + " | value 50-links.json:4 realmRoles admin",
                         "50-links.json:4 user alice clientRoles.shop-web=manager -> CLIENT_ROLE shop-web/manager"
@@ -178,19 +192,27 @@ class CitationKeysTest {
                                 + " | value 50-links.json:24 roles viewer",
                         "50-links.json:24 scope mapping shop-web client=shop-web -> CLIENT shop-web"
                                 + " | entry 50-links.json:24",
+                        "50-links.json:30 scope mapping profile roles=viewer -> REALM_ROLE viewer"
+                                + " | value 50-links.json:30 roles viewer",
                         "50-links.json client scope mapping shop-web clientScopeMappings.shop-web=shop-web"
                                 + " -> CLIENT shop-web | key 50-links.json clientScopeMappings.shop-web",
-                        "50-links.json:33 client scope mapping shop-api roles=manager -> CLIENT_ROLE shop-web/manager"
-                                + " | value 50-links.json:33 roles manager",
-                        "50-links.json:33 client scope mapping shop-api client=shop-api -> CLIENT shop-api"
-                                + " | entry 50-links.json:33",
-                        "50-links.json:42 identity provider mapper to-manager config.role=shop-web.manager"
+                        "50-links.json:39 client scope mapping shop-api roles=manager -> CLIENT_ROLE shop-web/manager"
+                                + " | value 50-links.json:39 roles manager",
+                        "50-links.json:39 client scope mapping shop-api client=shop-api -> CLIENT shop-api"
+                                + " | entry 50-links.json:39",
+                        "50-links.json:48 identity provider mapper to-manager config.role=shop-web.manager"
                                 + " -> CLIENT_ROLE shop-web/manager | -",
-                        "50-links.json:49 identity provider mapper to-staff config.role=viewer -> REALM_ROLE viewer | -",
-                        "50-links.json:49 identity provider mapper to-staff config.group=/staff -> GROUP /staff | -",
+                        "50-links.json:55 identity provider mapper to-staff config.role=viewer -> REALM_ROLE viewer | -",
+                        "50-links.json:55 identity provider mapper to-staff config.group=/staff -> GROUP /staff | -",
                         "50-links.qua.json:4 user bob groups=/staff -> GROUP /staff"
                                 + " | value 50-links.qua.json:4 groups /staff");
-        assertThat(citations.mentions()).extracting(CitationKeysTest::mention).hasSize(3);
+        assertThat(citations.mentions())
+                .extracting(CitationKeysTest::mention)
+                .containsExactly(
+                        "20-clients.json:4 client shop-web authorizationSettings.policies.name=managers",
+                        "20-clients.json:4 client shop-web authorizationSettings.policies.type=role",
+                        "20-clients.json:4 client shop-web authorizationSettings.policies.config.roles="
+                                + "[{\"id\":\"shop-web/manager\",\"required\":true}]");
     }
 
     @Test

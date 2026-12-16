@@ -26,6 +26,12 @@
       "roles": [
         "viewer"
       ]
+    },
+    {
+      "clientScope": "profile",
+      "roles": [
+        "viewer"
+      ]
     }
   ],
   "clientScopeMappings": {

@@ -15,3 +15,6 @@ roles:
         composites:
           realm:
             - viewer
+          client:
+            shop-api:
+              - reader

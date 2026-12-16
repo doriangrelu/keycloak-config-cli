@@ -10,3 +10,6 @@ groups:
       - name: leads
         realmRoles:
           - admin
+        clientRoles:
+          shop-web:
+            - manager
