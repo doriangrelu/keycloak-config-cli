@@ -58,6 +58,20 @@ public final class ShownValues {
         };
     }
 
+    /**
+     * A text written under a key, as it may be shown: {@link #HIDDEN} when the key tells a secret, as {@link #masked}
+     * tells it, or lies under {@code credentials}, unless the text is a placeholder.
+     */
+    public static String shownText(final KeyPath key, final String raw) {
+        boolean secret = tellsASecret(key.segments().getLast())
+                || key.segments().stream().anyMatch(ShownValues::isCredentials);
+        return secret ? masked(raw) : raw;
+    }
+
+    private static boolean isCredentials(final String segment) {
+        return segment.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "").equals("credentials");
+    }
+
     private static String masked(final String raw) {
         return new TemplatedValue(raw).isFullyVariable() ? raw : HIDDEN;
     }

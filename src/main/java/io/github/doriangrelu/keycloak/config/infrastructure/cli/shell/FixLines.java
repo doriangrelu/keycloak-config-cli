@@ -23,25 +23,30 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import io.github.doriangrelu.keycloak.config.application.definition.ByHand;
 import io.github.doriangrelu.keycloak.config.application.definition.FixResult;
 import io.github.doriangrelu.keycloak.config.application.definition.PlannedFix;
+import io.github.doriangrelu.keycloak.config.application.definition.ShownValues;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyChange;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * The lines of {@code rules fix} (ADR-015): a fix {@code <identifier>  <key>: <before> -> <after>  (<rule>)}, the
  * identifiers aligned, then {@code  type: <before> -> <after>} when the fix changes the application type of a client
- * and {@code  in <file>, <file>} when it writes more than one file; the findings to fix by hand; the result.
+ * and {@code  in <file>, <file>} when it writes more than one file; the findings to fix by hand; the result. A secret
+ * written as it is never shows: {@link ShownValues}.
  */
 final class FixLines {
 
     private static final String ABSENT = "(absent)";
     private static final String REMOVED = "(removed)";
+    private static final Set<String> BOOLEANS = Set.of("true", "false");
 
     private FixLines() {}
 
@@ -110,20 +115,27 @@ final class FixLines {
     }
 
     private static String change(final KeyChange change) {
-        return change.key() + ": " + value(change.before(), ABSENT) + " -> " + value(change.after(), REMOVED);
+        return change.key() + ": " + value(change.key(), change.before(), ABSENT) + " -> "
+                + value(change.key(), change.after(), REMOVED);
     }
 
-    private static String value(final Optional<KeyValue> value, final String none) {
-        return value.map(FixLines::shown).orElse(none);
+    private static String value(final KeyPath key, final Optional<KeyValue> value, final String none) {
+        return value.map(written -> shown(key, written)).orElse(none);
     }
 
-    private static String shown(final KeyValue value) {
+    /** A value as {@code show} would show it: a secret written as it is hidden, a boolean always readable. */
+    private static String shown(final KeyPath key, final KeyValue value) {
         return switch (value) {
-            case KeyValue.Scalar scalar -> scalar.value().raw();
+            case KeyValue.Scalar scalar -> text(key, scalar.value());
             case KeyValue.Listed listed ->
-                listed.values().stream().map(TemplatedValue::raw).collect(Collectors.joining(", ", "[", "]"));
+                listed.values().stream().map(text -> text(key, text)).collect(Collectors.joining(", ", "[", "]"));
             case KeyValue.Shapeless shapeless -> "(object)";
         };
+    }
+
+    private static String text(final KeyPath key, final TemplatedValue value) {
+        String raw = value.raw();
+        return BOOLEANS.contains(raw) ? raw : ShownValues.shownText(key, raw);
     }
 
     private static int width(final List<String> identifiers) {

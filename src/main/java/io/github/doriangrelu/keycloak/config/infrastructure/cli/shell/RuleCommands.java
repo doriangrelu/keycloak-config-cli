@@ -53,10 +53,10 @@ import org.springframework.shell.core.command.annotation.Option;
 /** The rules in force (ADR-009), and what they say about the opened realm (ADR-015). */
 public class RuleCommands {
 
-    private final RuleBook ruleBook;
-    private final ShellSession session;
     private static final String RULE = "rule";
 
+    private final RuleBook ruleBook;
+    private final ShellSession session;
     private final CheckRealm checkRealm;
     private final FixRealm fixRealm;
 
@@ -205,6 +205,7 @@ public class RuleCommands {
 
     /** The rules of every {@code --rule}, each one possibly holding several rules separated by commas. */
     private static Set<String> ruleIds(final CommandContext context, final String[] rules) {
+        // the parsed options carry a repeated --rule, the bound array the comma form
         Stream<String> given = context.parsedInput().options().stream()
                 .filter(option -> RULE.equals(option.longName()))
                 .map(CommandOption::value);

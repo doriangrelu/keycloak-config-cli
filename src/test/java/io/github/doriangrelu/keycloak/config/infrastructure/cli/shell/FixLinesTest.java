@@ -105,6 +105,37 @@ class FixLinesTest {
     }
 
     @Test
+    void aSecretValueIsHiddenButAPlaceholderOrABooleanIsShown() {
+        PlannedFix secret = fix(
+                "shop-api",
+                "client.secret.rotated",
+                List.of(
+                        change("secret", scalar("s3cr3t-value"), scalar("{{shopSecret}}")),
+                        change("attributes.\"client.secret\"", Optional.empty(), scalar("an0ther")),
+                        change("credentials.value", listed("pw1", "pw2"), Optional.empty())),
+                Optional.empty(),
+                "20-clients.yaml");
+        PlannedFix token = fix(
+                "realm",
+                "realm.refresh-token-rotation",
+                List.of(change("revokeRefreshToken", Optional.empty(), scalar("true"))),
+                Optional.empty(),
+                "00-realm.yaml");
+
+        List<String> labels = FixLines.labels(List.of(secret, token));
+
+        assertThat(labels.get(0))
+                .isEqualTo("shop-api  secret: (hidden) -> {{shopSecret}},"
+                        + " attributes.\"client.secret\": (absent) -> (hidden),"
+                        + " credentials.value: [(hidden), (hidden)] -> (removed)  (client.secret.rotated)")
+                .doesNotContain("s3cr3t-value")
+                .doesNotContain("an0ther")
+                .doesNotContain("pw1");
+        assertThat(labels.get(1))
+                .isEqualTo("realm     revokeRefreshToken: (absent) -> true  (realm.refresh-token-rotation)");
+    }
+
+    @Test
     void theIdentifiersAreAligned() {
         PlannedFix realm = fix(
                 "realm",

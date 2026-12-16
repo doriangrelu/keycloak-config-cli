@@ -38,6 +38,16 @@ class ShownValuesTest {
     }
 
     @Test
+    void aTextOfAKeyIsShownAsTheKeyAllows() {
+        assertThat(ShownValues.shownText(KeyPath.parse("attributes.\"client.secret\""), "abc"))
+                .isEqualTo(ShownValues.HIDDEN);
+        assertThat(ShownValues.shownText(KeyPath.parse("credentials.value"), "abc"))
+                .isEqualTo(ShownValues.HIDDEN);
+        assertThat(ShownValues.shownText(KeyPath.parse("secret"), "{{s}}")).isEqualTo("{{s}}");
+        assertThat(ShownValues.shownText(KeyPath.parse("sslRequired"), "none")).isEqualTo("none");
+    }
+
+    @Test
     void aSecretWrittenAsAPlaceholderIsShown() {
         assertThat(ShownValues.masked(KeyPath.parse("secret"), new WrittenValue.Text("{{s}}")))
                 .isEqualTo(new WrittenValue.Text("{{s}}"));

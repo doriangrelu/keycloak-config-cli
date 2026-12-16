@@ -323,6 +323,7 @@ class RulesFixIT {
         contexts().run(context -> {
             Path realm = file("00-realm.yaml", MINIMAL);
 
+            // choice 1 is realm.brute-force, by the order of the base rules
             String output = session(context, "1");
 
             assertThat(output)
