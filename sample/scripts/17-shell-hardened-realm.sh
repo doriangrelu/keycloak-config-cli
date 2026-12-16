@@ -20,6 +20,15 @@ expect_output "[required] realm.default-scopes.no-offline-or-web-origins" "the d
 expect_output "[advice] realm.events" "the events are reported"
 sed -n "/^Realm 'legacy' opened/,\$p" <<<"$CLI_OUTPUT" | sed 's/^/        | /'
 
+# rules check lists the same findings, each marked fixable or by hand, and writes nothing
+LEGACY_BEFORE="$(cksum "$WORK/legacy/00-realm.yaml")"
+shell_cli --shell.script=/shell/rules-check.kcc
+expect_exit 0 "rules check on the realm 'legacy'"
+expect_output "[required] realm.brute-force (fixable)" "the brute force protection is fixable"
+expect_output "[required] realm.default-scopes.no-offline-or-web-origins (fixable)" "the default client scopes are fixable"
+expect_output "6 findings: 6 fixable, 0 by hand" "the summary counts the findings"
+if [ "$(cksum "$WORK/legacy/00-realm.yaml")" = "$LEGACY_BEFORE" ]; then pass "rules check wrote nothing"; else fail "rules check changed legacy/00-realm.yaml"; fi
+
 SAVED_REALM=$REALM
 REALM=hardened
 

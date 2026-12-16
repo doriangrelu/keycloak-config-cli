@@ -502,6 +502,25 @@ group.defined-roles  group  required  A group gives a role that is defined neith
 
 The last four rules are built into the tool and written in Java: they keep identifiers unique and the roles of a group defined. They can be disabled like any other rule.
 
+### `rules check`
+
+Lists every rule finding of the opened realm, each marked `(fixable)` when the shell can deduce the correction from the rule, or `(by hand)` when it cannot. It needs an opened realm (exit code `2` without one), reads the files only, writes nothing, and ends with code `0` even when `[required]` findings remain. The disabled rules come first, as in `realm open`; a value written with a placeholder is not judged and is listed under `Not checked (placeholders):`. See [Checking a realm](../advanced/shell-rules.md#checking-a-realm).
+
+```text
+> rules check
+Rule findings:
+  realm
+    [required] realm.brute-force (fixable): Turn the brute force protection on: without it, passwords can be guessed.
+    [required] realm.default-scopes.no-offline-or-web-origins (fixable): Write the default client scopes of the realm without offline_access and web-origins: otherwise Keycloak gives them to every new client.
+    [advice] realm.password-policy (fixable): Require passwords of at least 12 characters with upper and lower case letters, digits and special characters, different from the username, the email and the last 3 passwords.
+    [advice] realm.refresh-token-rotation (fixable): Revoke refresh tokens on use: a stolen refresh token then works at most once.
+    [advice] realm.offline-session-lifespan (fixable): Bound the lifespan of offline sessions: otherwise an offline token never expires.
+    [advice] realm.events (fixable): Record login and admin events, to investigate an incident.
+6 findings: 6 fixable, 0 by hand
+```
+
+An element of a client, role or group is shown as `  <file>:<line> <identifier>`, once per copy when it is written in a common file and in an environment file. The last line counts the findings (`1 finding: ...` for one); `No rule finding` replaces the list when there is none.
+
 ## Connecting to Keycloak
 
 These commands link the shell to a Keycloak server declared in `kcc-targets.yaml`. They need no opened realm. See [Connecting to Keycloak](../advanced/shell-connected-mode.md#targets) for the file and the environment variables.

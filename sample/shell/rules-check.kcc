@@ -1,0 +1,3 @@
+# Lists every rule finding of the realm 'legacy', each marked fixable or by hand; nothing is written
+realm open legacy
+rules check

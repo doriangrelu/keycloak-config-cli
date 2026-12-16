@@ -113,6 +113,40 @@ disable:
 
 The roles and clients "created by Keycloak" are, offline, those of the reference realm of the Keycloak version of the tool; connected with a realm opened, those of that realm on the target that the import never deletes (Keycloak's own clients and their roles, the default roles of the realm, the roles with a translated `${role_…}` description), read once and kept for the session (the reference realm when the target has no such realm yet, or cannot be read, which is said once). Any other role made by hand in the console is not one of them: the rule refuses it until the realm files define it. See [Where the roles and clients of Keycloak come from](../reference/shell-commands.md#where-the-roles-and-clients-of-keycloak-come-from).
 
+### Checking a realm
+
+`rules check` lists every finding of the opened realm and says, for each, whether the shell can deduce its correction. It writes nothing:
+
+```text
+> realm open legacy
+> rules check
+Rule findings:
+  realm
+    [required] realm.brute-force (fixable): Turn the brute force protection on: without it, passwords can be guessed.
+    ...
+6 findings: 6 fixable, 0 by hand
+```
+
+For a check that fails on a declarative rule that applies, the correction is deduced from the check, each check in order on the keys already corrected by the previous ones:
+
+| The check that fails | The correction |
+|---|---|
+| the key is absent and the rule has a default value for it that makes the check pass | write the default value |
+| `equals: v` | write `v` |
+| `absent` | remove the key |
+| `not-one-of` on a list | the list without the forbidden values (the other values keep their order) |
+| anything else: `matches`, `none-matches`, `one-of`, `at-most`, `at-least`, `present` without a default, `not-one-of` on a single value | none |
+
+One check without a correction makes the whole rule `(by hand)`. `realm.default-roles.no-offline-access` is written in Java: it removes `offline_access` and `uma_authorization` from the composites of the default role.
+
+- A default value never replaces a value written in the files: a password policy written as `length(8)` is `(by hand)`, while a missing one is `(fixable)`.
+- A value with a placeholder is never corrected, and not judged: it is listed under `Not checked (placeholders):`. A list that mixes a forbidden value and a placeholder stays unverifiable once corrected, so it is `(by hand)`.
+- A rule that is disabled, for everyone or for the element, is not examined: no finding, no correction.
+- A correction is kept only if the rule passes once applied; otherwise the finding is `(by hand)`.
+- A rule that does not apply yet (`realm.brute-force.failure-factor` while `bruteForceProtected` is not true) has no finding: it appears once the rule it depends on is fixed.
+
+The findings are listed `[required]` before `[advice]`, `realm` first, then each element with its file and line.
+
 ### A hardened realm, end to end
 
 `realm create` writes the values of the rules above into the files, and `client create --type=spa` does the same for a client. The scenario [`17-shell-hardened-realm.sh`](../../sample/scripts/17-shell-hardened-realm.sh) of the sample runs this against a real Keycloak, with the script [`hardened.kcc`](../../sample/shell/hardened.kcc):
@@ -139,6 +173,8 @@ Rule findings:
     [advice] realm.offline-session-lifespan: Bound the lifespan of offline sessions: otherwise an offline token never expires.
     [advice] realm.events: Record login and admin events, to investigate an incident.
 ```
+
+`rules check` lists the same findings and marks which ones the shell can correct, see [Checking a realm](#checking-a-realm).
 
 ## The format of a rules file
 
