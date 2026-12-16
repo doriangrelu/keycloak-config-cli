@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Shell: `client show <clientId>`, `role show <name> [--client <clientId>]` and `group show <path>` show the detail of an element read from the files: its positions, its fields, the keys the shell does not model (`Other keys:`, `--full` for the lists of objects), what cites it (`Used by:`) and its rule findings. A secret written in a file is shown as `(hidden)`; a placeholder is shown as written.
+
 ## [7.0.0-rc.7] - 2026-12-09
 
 Seventh release candidate of 7.0.0: the shell proposes the URLs of a client from the variables of the realm, and the documentation is reorganized.

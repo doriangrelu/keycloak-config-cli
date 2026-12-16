@@ -1,0 +1,10 @@
+realm: catalog
+groups:
+  - name: team
+    realmRoles:
+      - customer
+    clientRoles:
+      shop-web:
+        - manager
+    subGroups:
+      - name: leads

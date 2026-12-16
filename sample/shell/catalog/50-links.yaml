@@ -1,0 +1,8 @@
+realm: catalog
+users:
+  - username: alice
+    groups:
+      - /team
+    clientRoles:
+      shop-web:
+        - manager

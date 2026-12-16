@@ -36,6 +36,10 @@ A session works on one realm at a time. `realm open <folder>` or `realm create` 
 > client list
 shop-api  api  20-clients.yaml:2
 shop-web  spa  20-clients.yaml:9
+> client show shop-web
+shop-web  20-clients.yaml:9
+  Type           Single-page application
+  ...
 > variables list
 env  no default  00-realm.yaml
 ```
@@ -55,8 +59,8 @@ realms/
 |---|---|
 | list, open, create a realm | `realm list`, `realm open <folder>`, `realm create` |
 | see what the realm holds | `realm show` |
-| add, change, list clients | `client create`, `client edit <clientId>`, `client list` |
-| the same for roles and groups | `role create/edit <name>/list`, `group create/edit <path>/list` |
+| add, change, list, show clients | `client create`, `client edit <clientId>`, `client list`, `client show <clientId>` |
+| the same for roles and groups | `role create/edit <name>/list/show <name>`, `group create/edit <path>/list/show <path>` |
 | list the placeholders to give at import | `variables list` |
 | see the rules in force | `rules list` |
 | rewrite the files once in the layout of the shell | `realm format` |

@@ -218,6 +218,37 @@ The URLs asked depend on the type. A front-end application is asked its root URL
 
 A service or an API logs nobody in through a browser: when it has redirect URIs or web origins, the command asks `Remove its redirect URIs and web origins?` instead of asking them, and keeps them unless the answer is yes. In a script nothing is removed without `--redirect-uris none` or `--web-origins none`. Changing the type rewrites the flows of the client, and the defaults of the rules for the new type are applied to the keys the client does not write. This includes every default that applies, such as `fullScopeAllowed: false` and the lightweight access token for a client written by hand without them: the command lists them as `Set by the rules:`. A client whose flows match no type (`custom`) only has its name, description and URIs edited: `--type` and `--secret` are refused for it.
 
+### `client show <clientId> [--full]`
+
+Shows what the files of the realm say about a client: where it is written, its fields, the other keys it writes, who refers to it and how it stands against the rules. It reads the files only, even when the shell is connected, and shows the values as written: a placeholder is not replaced.
+
+```text
+> client show shop-web
+shop-web  20-clients.yaml:3
+  Type           Web application
+  Root URL       {{shopUrl}}
+  Redirect URIs  {{shopUrl}}/*
+  Web origins    +
+  Secret         {{shopWebSecret}}
+Other keys:
+  attributes."pkce.code.challenge.method"  S256
+  attributes."custom-flag"                 on
+  protocolMappers                          2 items (--full to show them)
+Used by:
+  group /team  clientRoles."shop-web": manager  40-groups.yaml:3
+  user alice   clientRoles."shop-web": manager  50-links.yaml:3
+Rule findings:
+    [required] client.lightweight-access-token: Use a lightweight access token: ...
+```
+
+- The first line is the identifier and its position, `file:line`. A client written in several files (`20-clients.yaml` and `20-clients.qua.yaml`) shows every position, separated by commas; the fields come from the first file.
+- `Other keys:` are the keys of the client the shell does not model, with their value. A list of objects, such as `protocolMappers`, is summarised as `N items (--full to show them)`; `--full` shows it whole.
+- `Used by:` lists what cites the client: groups, users, roles. A citation through a placeholder that may be this client is shown as `may cite it`.
+- `Rule findings:` lists the [rules](#rules) the client does not meet. A section with nothing to show is left out.
+- A client that does not exist is refused with exit code `2`.
+
+**Secrets.** A key whose last segment is a secret (`secret`, `client.secret`, `password`, `token`...) shows its value only when it is a placeholder such as `{{shopWebSecret}}`; a value written in the file is shown as `(hidden)`. This holds for the fields, for `Other keys:` and inside the lists shown by `--full`.
+
 ### `client list`
 
 Lists the clients with their type and place: `shop-web  spa  20-clients.yaml:9`.
@@ -253,6 +284,20 @@ When the realm has clients, the question `Role of` offers the realm or each clie
 ### `role edit <name>`
 
 Edits the description of a role; the current one is proposed. Give `--client` for a client role. A role is not renamed (`--name` is refused): create a new role and update the groups.
+
+### `role show <name> [--client <clientId>] [--full]`
+
+Shows a role the same way: its position, its owner (`realm` or `client <clientId>`), its description, the other keys it writes and what cites it. Give `--client` for a client role. The sections, `--full` and the rule for secrets are those of `client show`.
+
+```text
+> role show manager --client shop-web
+manager  30-roles.yaml:8
+  Owner        client shop-web
+  Description  Manages the shop
+Used by:
+  group /team  clientRoles."shop-web": manager  40-groups.yaml:3
+  user alice   clientRoles."shop-web": manager  50-links.yaml:3
+```
 
 ### `role list`
 
@@ -306,6 +351,21 @@ The command goes on. The mark `(Keycloak)` is only shown in the choices; it is n
 ### `group edit <path>`
 
 Edits the roles of a group, given by its path such as `/team/admins`; the current roles are proposed, and `--realm-roles` and `--client-roles` replace the current ones. A group is not renamed or moved (`--name` and `--parent` are refused), because its members would lose it at the next import.
+
+### `group show <path> [--full]`
+
+Shows a group, given by its path such as `/team/leads`: its position, path, roles, sub-groups, the other keys it writes and what cites it. The citations of a sub-group are not those of its parent: `group show /team` does not list the users of `/team/leads`. The sections, `--full` and the rule for secrets are those of `client show`.
+
+```text
+> group show /team
+/team  40-groups.yaml:3
+  Path          /team
+  Realm roles   customer
+  Client roles  shop-web/manager
+  Sub-groups    /team/leads
+Used by:
+  user alice  groups: /team  50-links.yaml:3
+```
 
 ### `group list`
 

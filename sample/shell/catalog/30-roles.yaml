@@ -1,0 +1,9 @@
+realm: catalog
+roles:
+  realm:
+    - name: customer
+      description: A customer of the shop
+  client:
+    shop-web:
+      - name: manager
+        description: Manages the shop

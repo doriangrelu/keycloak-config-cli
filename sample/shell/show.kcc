@@ -1,0 +1,6 @@
+# Shows the detail of a client, a role and a group of the realm 'catalog'
+realm open catalog
+client show shop-web
+client show shop-web --full
+role show manager --client shop-web
+group show /team
