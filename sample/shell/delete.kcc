@@ -1,0 +1,4 @@
+# Imports the realm 'catalog' on the target, then deletes its client shop-web from the files
+realm open catalog
+realm import --apply --var shopUrl=https://shop.example.org --var shopWebSecret=change-me
+client delete shop-web --apply

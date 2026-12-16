@@ -57,4 +57,6 @@ When a user federation component is deleted and recreated:
 - All users created by that federation are deleted
 - Associated data (offline tokens, etc.) is also deleted
 
+Deleting the last client, group or role from the shell with `client delete`, `role delete` or `group delete` keeps the type declared as an empty list (`clients: []`): the import still cleans the type, and deletes on Keycloak every element of it that the files do not declare.
+
 Keep user federations declared in your files, or protect them with a `protectedResources` rule, and check the deletions with a [dry run](../advanced/ci-and-dry-run.md) before applying.

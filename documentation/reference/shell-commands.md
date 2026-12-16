@@ -253,6 +253,38 @@ Rule findings:
 
 Lists the clients with their type and place: `shop-web  spa  20-clients.yaml:9`.
 
+### `client delete <clientId> [--apply]`
+
+Deletes a client from the files of the realm, with everything that belongs to it and every citation that can be removed. The command shows a plan, then asks `Delete these elements?` (default: no) and writes only after a yes. With `--apply` it writes without asking. In a script, where nothing answers, the question takes its default: nothing is written and the command ends with `Nothing written: run again with --apply` and the exit code `0`.
+
+```text
+> client delete shop-web
+Will be deleted:
+  client shop-web                         20-clients.yaml:3
+  roles of shop-web (1): manager          30-roles.yaml:8
+  /team  clientRoles."shop-web": manager  40-groups.yaml:3
+  alice  clientRoles."shop-web": manager  50-links.yaml:3
+⚠ The clients stay declared (clients: []): at the next import, Keycloak keeps no client missing from the files.
+Delete these elements? [y/N]: y
+✔ Client 'shop-web' deleted: 4 files written
+```
+
+- The plan lists, with the file and line of each row in aligned columns, the client, its roles, its service account user, and each citation the command removes: the roles of groups, users and other roles that give a role of the client, and the other places that name it. A citation is removed from its list; the list stays, empty if it was the last value, and a list under a client key (`clientRoles."shop-web"`) that becomes empty is removed with its key.
+- The success line counts the files written (`1 file written`, `3 files written`).
+- **A type key is never removed.** The import deletes what the files no longer declare, for each type the files declare: removing `clients` would stop the cleanup of clients. When the deleted element was the last one of its type in the realm, the key stays with an empty list and a `⚠` line says so (`clients: []`, `groups: []`, `roles.realm: []`, `roles.client."<clientId>": []` for the last role of a client). Deleting a client removes the roles it owns together with their key. A client still declared in another file of the realm, such as `20-clients.qua.yaml`, is not the last one.
+- **Environment files.** A client written in several files, `30-roles.yaml` and `30-roles.qua.yaml` for example, is removed from each of them, and each file is named in the plan.
+- **Connected**, the plan is followed by what the next import will delete on the target, with the values the session already knows: `At the next import, these elements of Keycloak will be deleted on sample (1): client shop-web`. Nothing is asked and no value is shown. When the dry run cannot run, the line gives the reason and the command goes on. Offline, nothing is added.
+
+**A refusal** writes nothing and ends with exit code `2`, even with `--apply`. The command lists what must be handled by hand, laid out like the plan:
+
+```text
+> client delete shop-web --apply
+Client 'shop-web' cannot be deleted: handle these citations by hand first
+  to-manager  config.role: shop-web.manager  50-links.yaml:7
+```
+
+A client is refused when it is cited by an identity provider mapper, by the `authorizationSettings` of another client, or through a placeholder that may designate it (`clientRoles."{{app}}"`, listed with `(placeholder: may cite it)`); when Keycloak creates it (`... is created by Keycloak: the shell does not delete it`); when the realm is read-only; or when a file to write is not formatted (run [`realm format`](#realm-format) first). A client that does not exist is refused with exit code `2`.
+
 ## Roles
 
 ### `role create`
@@ -302,6 +334,23 @@ Used by:
 ### `role list`
 
 Lists the realm roles first, then the roles of each client: `customer  realm  30-roles.yaml:3`.
+
+### `role delete <name> [--client <clientId>] [--apply]`
+
+Deletes a realm role, or with `--client` a role of a client, in the same way as [`client delete`](#client-delete-clientid---apply): the plan, the question `Delete these elements?`, `--apply`, the refusals and the connected dry run are the same. The plan lists the role and each citation removed: groups and users that have it, composite roles that include it.
+
+```text
+> role delete manager --client shop-web
+Will be deleted:
+  role manager of client shop-web         30-roles.yaml:8
+  /team  clientRoles."shop-web": manager  40-groups.yaml:3
+  alice  clientRoles."shop-web": manager  50-links.yaml:3
+⚠ The roles of client 'shop-web' stay declared (roles.client."shop-web": []): at the next import, Keycloak keeps no role of client 'shop-web' missing from the files.
+Delete these elements? [y/N]: y
+✔ Role 'manager' of client 'shop-web' deleted: 3 files written
+```
+
+A role or a client created by Keycloak is refused.
 
 ## Groups
 
@@ -374,6 +423,20 @@ Lists the groups as a tree, with their roles and place:
 ```text
 team  [realm: customer]  40-groups.yaml:2
   admins  [shop-web: manager]  40-groups.yaml:6
+```
+
+### `group delete <path> [--apply]`
+
+Deletes a group given by its path, such as `/team/leads`, with its sub-groups, in the same way as [`client delete`](#client-delete-clientid---apply). The plan lists the group, each sub-group and the citations removed (users that are members, for example).
+
+```text
+> group delete /team --apply
+Will be deleted:
+  group /team            40-groups.yaml:3
+  sub-group /team/leads  40-groups.yaml:10
+  alice  groups: /team   50-links.yaml:3
+⚠ The groups stay declared (groups: []): at the next import, Keycloak keeps no group missing from the files.
+✔ Group '/team' deleted: 2 files written
 ```
 
 ## Variables

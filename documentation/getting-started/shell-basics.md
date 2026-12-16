@@ -91,6 +91,8 @@ So when a command is about to declare a type for the first time, the shell says 
 
 In a script there is no one to ask: the command fails with exit code `2` unless you add `--declare-type`. The same applies to the clients, to the realm roles, and to the roles of each client (the import cleans the roles of each client separately). A realm created by `realm create` declares its realm roles from the start (the default role, in `30-roles`), so `role create` there asks nothing for the realm roles, while the clients, the groups and the roles of each client still ask. For the clients, the groups and the roles of each client, the confirmation is asked for a realm created by the shell too, since the shell cannot know whether the realm already exists in Keycloak. For an existing realm, run a [dry run](first-import.md) before the import. Connected to a target, the confirmation lists what the next import would delete there: see [The first declaration on a connected target](../reference/shell-commands.md#the-first-declaration-on-a-connected-target).
 
+A deletion keeps the type declared too. `client delete`, `role delete` and `group delete` never remove the key of a type (`clients`, `groups`, `roles.realm`): deleting the last element leaves an empty list (`clients: []`) and a `⚠` line says that, at the next import, Keycloak keeps no element of that type missing from the files. See [`client delete`](../reference/shell-commands.md#client-delete-clientid---apply).
+
 ## Keyboard
 
 In a terminal (Windows Terminal, Git Bash, a Linux or macOS terminal), the shell reads the keyboard itself and a choice is made with the arrow keys instead of a number:
