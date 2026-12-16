@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRole;
+import io.github.doriangrelu.keycloak.config.application.definition.DeleteElement;
 import io.github.doriangrelu.keycloak.config.application.definition.EditRole;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.RoleAnswers;
@@ -31,6 +32,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.Questio
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -44,8 +46,8 @@ import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.Option;
 
 /**
- * Creates, edits, shows and lists the roles of the opened realm (ADR-008, ADR-015): the options answer the guided
- * questions.
+ * Creates, edits, shows, lists and deletes the roles of the opened realm (ADR-008, ADR-015): the options answer the
+ * guided questions.
  */
 public class RoleCommands {
 
@@ -63,6 +65,7 @@ public class RoleCommands {
     private final ShellSession session;
     private final SessionDeclarationWarning declarationWarning;
     private final ShowElement showElement;
+    private final ElementDeletion deletion;
 
     public RoleCommands(
             final CreateRole createRole,
@@ -70,13 +73,15 @@ public class RoleCommands {
             final ReadRealms readRealms,
             final ShellSession session,
             final SessionDeclarationWarning declarationWarning,
-            final ShowElement showElement) {
+            final ShowElement showElement,
+            final DeleteElement deleteElement) {
         this.createRole = Objects.requireNonNull(createRole, "createRole");
         this.editRole = Objects.requireNonNull(editRole, "editRole");
         this.readRealms = Objects.requireNonNull(readRealms, "readRealms");
         this.session = Objects.requireNonNull(session, "session");
         this.declarationWarning = Objects.requireNonNull(declarationWarning, "declarationWarning");
         this.showElement = Objects.requireNonNull(showElement, "showElement");
+        this.deletion = new ElementDeletion(deleteElement, session, declarationWarning);
     }
 
     @Command(
@@ -161,6 +166,32 @@ public class RoleCommands {
                         style,
                         this.showElement.role(this.session.requireOpenedRealm(), roleName, given(client)),
                         full));
+    }
+
+    @Command(
+            name = {"role", "delete"},
+            group = "Roles",
+            description = "Delete a role of the opened realm with its citations: the plan is shown, then asked unless"
+                    + " --apply is given")
+    public String delete(
+            final CommandContext context,
+            @Argument(index = 0, description = "the name of the role") final String roleName,
+            @Option(
+                            longName = "client",
+                            description = "the id of the client owning the role; none for a realm role",
+                            required = false)
+                    final String client,
+            @Option(
+                            longName = "apply",
+                            description = "write the deletion without asking",
+                            required = false,
+                            defaultValue = "false")
+                    final boolean apply) {
+        Optional<String> clientId = given(client);
+        ElementRef element = clientId.map(owner -> ElementRef.clientRole(owner, roleName))
+                .orElseGet(() -> ElementRef.realmRole(roleName));
+        String after = clientId.map(owner -> "' of client '" + owner + "'").orElse("'");
+        return this.deletion.delete(context, element, apply, "Role '", roleName, after);
     }
 
     @Command(

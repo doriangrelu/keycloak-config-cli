@@ -359,6 +359,45 @@ class FirstDeclarationConnectedIT {
         });
     }
 
+    @Test
+    void aDeletionTellsWhatTheNextImportDeletesOnTheTarget() {
+        this.changes = List.of(deleted(ResourceType.CLIENT, "old-app"), deleted(ResourceType.CLIENT, "front"));
+        contexts().run(context -> {
+            Outcome outcome = script(
+                    context,
+                    "client create --id front --type spa --url https://front.example.org --declare-type",
+                    "client create --id back --type spa --url https://back.example.org",
+                    "connect local",
+                    "client delete front --apply");
+
+            assertThat(outcome.exitCode()).as(outcome.output()).isZero();
+            String output = outcome.output();
+            assertThat(output)
+                    .contains("Will be deleted:")
+                    .contains("At the next import, these elements of Keycloak will be deleted on local (2): client"
+                            + " old-app, client front")
+                    .contains("✔ Client 'front' deleted: 1 file written");
+            assertThat(output.indexOf("Will be deleted:")).isLessThan(output.indexOf("At the next import"));
+            assertThat(output.indexOf("At the next import")).isLessThan(output.indexOf("✔ Client 'front' deleted"));
+            assertThat(this.dryRuns).hasSize(1);
+            assertThat(sent(this.dryRuns.getFirst())).contains("back").doesNotContain("front");
+        });
+    }
+
+    @Test
+    void offlineADeletionSimulatesNothing() {
+        contexts().run(context -> {
+            Outcome outcome = script(
+                    context,
+                    "client create --id front --type spa --url https://front.example.org --declare-type",
+                    "client delete front --apply");
+
+            assertThat(outcome.exitCode()).as(outcome.output()).isZero();
+            assertThat(outcome.output()).doesNotContain("At the next import").doesNotContain("next import deletes");
+            assertThat(this.dryRuns).isEmpty();
+        });
+    }
+
     /** Records the files of each dry run, and answers the changes of the test for the realm {@code demo}. */
     private final class FakeConnection implements Connection {
 

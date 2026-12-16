@@ -1,0 +1,13 @@
+realm: demo
+roles:
+  realm:
+    - name: shop-admin
+      composites:
+        client:
+          shop-web:
+            - manager
+            - viewer
+  client:
+    shop-web:
+      - name: manager
+      - name: viewer

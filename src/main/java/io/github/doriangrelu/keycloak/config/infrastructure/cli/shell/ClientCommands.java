@@ -23,6 +23,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 import io.github.doriangrelu.keycloak.config.application.definition.ClientAnswers;
 import io.github.doriangrelu.keycloak.config.application.definition.ClientUrlAnswers;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateClient;
+import io.github.doriangrelu.keycloak.config.application.definition.DeleteElement;
 import io.github.doriangrelu.keycloak.config.application.definition.EditClient;
 import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.SaveResult;
@@ -34,6 +35,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
 import io.github.doriangrelu.keycloak.config.domain.definition.ClientDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -48,8 +50,8 @@ import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.Option;
 
 /**
- * Creates, edits, shows and lists the clients of the opened realm (ADR-008, ADR-015): the options answer the guided
- * questions.
+ * Creates, edits, shows, lists and deletes the clients of the opened realm (ADR-008, ADR-015): the options answer the
+ * guided questions.
  */
 public class ClientCommands {
 
@@ -61,6 +63,7 @@ public class ClientCommands {
     private final ShellSession session;
     private final SessionDeclarationWarning declarationWarning;
     private final ShowElement showElement;
+    private final ElementDeletion deletion;
 
     public ClientCommands(
             final CreateClient createClient,
@@ -68,13 +71,15 @@ public class ClientCommands {
             final ReadRealms readRealms,
             final ShellSession session,
             final SessionDeclarationWarning declarationWarning,
-            final ShowElement showElement) {
+            final ShowElement showElement,
+            final DeleteElement deleteElement) {
         this.createClient = Objects.requireNonNull(createClient, "createClient");
         this.editClient = Objects.requireNonNull(editClient, "editClient");
         this.readRealms = Objects.requireNonNull(readRealms, "readRealms");
         this.session = Objects.requireNonNull(session, "session");
         this.declarationWarning = Objects.requireNonNull(declarationWarning, "declarationWarning");
         this.showElement = Objects.requireNonNull(showElement, "showElement");
+        this.deletion = new ElementDeletion(deleteElement, session, declarationWarning);
     }
 
     @Command(
@@ -246,6 +251,23 @@ public class ClientCommands {
         return String.join(
                 System.lineSeparator(),
                 DetailLines.of(style, this.showElement.client(this.session.requireOpenedRealm(), clientId), full));
+    }
+
+    @Command(
+            name = {"client", "delete"},
+            group = "Clients",
+            description = "Delete a client of the opened realm with its roles, its service account and its citations:"
+                    + " the plan is shown, then asked unless --apply is given")
+    public String delete(
+            final CommandContext context,
+            @Argument(index = 0, description = "the client id") final String clientId,
+            @Option(
+                            longName = "apply",
+                            description = "write the deletion without asking",
+                            required = false,
+                            defaultValue = "false")
+                    final boolean apply) {
+        return this.deletion.delete(context, ElementRef.client(clientId), apply, "Client '", clientId, "'");
     }
 
     @Command(

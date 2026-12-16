@@ -22,6 +22,7 @@ package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import io.github.doriangrelu.keycloak.config.application.definition.CreateGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.CreatedGroup;
+import io.github.doriangrelu.keycloak.config.application.definition.DeleteElement;
 import io.github.doriangrelu.keycloak.config.application.definition.EditGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.GroupAnswers;
 import io.github.doriangrelu.keycloak.config.application.definition.GroupMovedException;
@@ -32,6 +33,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.port.Questio
 import io.github.doriangrelu.keycloak.config.domain.definition.Defined;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -47,8 +49,8 @@ import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.Option;
 
 /**
- * Creates, edits, shows and lists the groups of the opened realm (ADR-008, ADR-015): the options answer the guided
- * questions.
+ * Creates, edits, shows, lists and deletes the groups of the opened realm (ADR-008, ADR-015): the options answer the
+ * guided questions.
  */
 public class GroupCommands {
 
@@ -58,6 +60,7 @@ public class GroupCommands {
     private final ShellSession session;
     private final SessionDeclarationWarning declarationWarning;
     private final ShowElement showElement;
+    private final ElementDeletion deletion;
 
     public GroupCommands(
             final CreateGroup createGroup,
@@ -65,13 +68,15 @@ public class GroupCommands {
             final ReadRealms readRealms,
             final ShellSession session,
             final SessionDeclarationWarning declarationWarning,
-            final ShowElement showElement) {
+            final ShowElement showElement,
+            final DeleteElement deleteElement) {
         this.createGroup = Objects.requireNonNull(createGroup, "createGroup");
         this.editGroup = Objects.requireNonNull(editGroup, "editGroup");
         this.readRealms = Objects.requireNonNull(readRealms, "readRealms");
         this.session = Objects.requireNonNull(session, "session");
         this.declarationWarning = Objects.requireNonNull(declarationWarning, "declarationWarning");
         this.showElement = Objects.requireNonNull(showElement, "showElement");
+        this.deletion = new ElementDeletion(deleteElement, session, declarationWarning);
     }
 
     @Command(
@@ -166,6 +171,23 @@ public class GroupCommands {
         return String.join(
                 System.lineSeparator(),
                 DetailLines.of(style, this.showElement.group(this.session.requireOpenedRealm(), path), full));
+    }
+
+    @Command(
+            name = {"group", "delete"},
+            group = "Groups",
+            description = "Delete a group of the opened realm with its sub-groups and its citations: the plan is"
+                    + " shown, then asked unless --apply is given")
+    public String delete(
+            final CommandContext context,
+            @Argument(index = 0, description = "the path of the group, such as /team/admins") final String path,
+            @Option(
+                            longName = "apply",
+                            description = "write the deletion without asking",
+                            required = false,
+                            defaultValue = "false")
+                    final boolean apply) {
+        return this.deletion.delete(context, ElementRef.group(path), apply, "Group '", path, "'");
     }
 
     @Command(

@@ -1,0 +1,6 @@
+realm: demo
+clients:
+  - clientId: shop-web
+    publicClient: true
+  - clientId: shop-api
+    publicClient: false

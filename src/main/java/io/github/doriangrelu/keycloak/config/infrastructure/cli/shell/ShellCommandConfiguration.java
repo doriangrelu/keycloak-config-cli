@@ -26,6 +26,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.CreateGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateRole;
 import io.github.doriangrelu.keycloak.config.application.definition.DeclarationDeletions;
+import io.github.doriangrelu.keycloak.config.application.definition.DeleteElement;
 import io.github.doriangrelu.keycloak.config.application.definition.DiffElement;
 import io.github.doriangrelu.keycloak.config.application.definition.EditClient;
 import io.github.doriangrelu.keycloak.config.application.definition.EditGroup;
@@ -111,9 +112,16 @@ public class ShellCommandConfiguration {
             final ReadRealms readRealms,
             final ShellSession shellSession,
             final SessionDeclarationWarning sessionDeclarationWarning,
-            final ShowElement showElement) {
+            final ShowElement showElement,
+            final DeleteElement deleteElement) {
         return new ClientCommands(
-                createClient, editClient, readRealms, shellSession, sessionDeclarationWarning, showElement);
+                createClient,
+                editClient,
+                readRealms,
+                shellSession,
+                sessionDeclarationWarning,
+                showElement,
+                deleteElement);
     }
 
     @Bean
@@ -123,8 +131,10 @@ public class ShellCommandConfiguration {
             final ReadRealms readRealms,
             final ShellSession shellSession,
             final SessionDeclarationWarning sessionDeclarationWarning,
-            final ShowElement showElement) {
-        return new RoleCommands(createRole, editRole, readRealms, shellSession, sessionDeclarationWarning, showElement);
+            final ShowElement showElement,
+            final DeleteElement deleteElement) {
+        return new RoleCommands(
+                createRole, editRole, readRealms, shellSession, sessionDeclarationWarning, showElement, deleteElement);
     }
 
     @Bean
@@ -134,9 +144,16 @@ public class ShellCommandConfiguration {
             final ReadRealms readRealms,
             final ShellSession shellSession,
             final SessionDeclarationWarning sessionDeclarationWarning,
-            final ShowElement showElement) {
+            final ShowElement showElement,
+            final DeleteElement deleteElement) {
         return new GroupCommands(
-                createGroup, editGroup, readRealms, shellSession, sessionDeclarationWarning, showElement);
+                createGroup,
+                editGroup,
+                readRealms,
+                shellSession,
+                sessionDeclarationWarning,
+                showElement,
+                deleteElement);
     }
 
     @Bean
