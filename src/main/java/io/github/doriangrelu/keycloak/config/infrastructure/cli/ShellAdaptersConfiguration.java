@@ -35,6 +35,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.ReadRealms;
 import io.github.doriangrelu.keycloak.config.application.definition.ReorganizeRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.application.definition.SaveElement;
+import io.github.doriangrelu.keycloak.config.application.definition.ShowElement;
 import io.github.doriangrelu.keycloak.config.application.definition.port.KeycloakBuiltIns;
 import io.github.doriangrelu.keycloak.config.application.definition.port.KeycloakConnector;
 import io.github.doriangrelu.keycloak.config.application.definition.port.RealmDefinitions;
@@ -196,6 +197,11 @@ public class ShellAdaptersConfiguration {
     @Bean
     public ReadRealms readRealms(final RealmDefinitions realmDefinitions, final RuleBook ruleBook) {
         return new ReadRealms(realmDefinitions, ruleBook);
+    }
+
+    @Bean
+    public ShowElement showElement(final RealmDefinitions realmDefinitions, final RuleBook ruleBook) {
+        return new ShowElement(realmDefinitions, ruleBook);
     }
 
     @Bean

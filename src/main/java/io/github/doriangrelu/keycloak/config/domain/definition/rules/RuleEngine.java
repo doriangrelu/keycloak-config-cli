@@ -120,6 +120,20 @@ public final class RuleEngine {
         return List.copyOf(required);
     }
 
+    /**
+     * The active rules that apply to an element as it is but cannot be checked on it, a placeholder standing for a
+     * value they test; in the order of the rule set.
+     */
+    public List<Finding> unverifiable(final RuleElement element, final ElementKeys keys, final RealmContext context) {
+        List<Finding> unverifiable = new ArrayList<>();
+        for (Rule rule : active(element, identifierOf(element, keys))) {
+            if (rule.appliesTo(keys) && rule.check(keys, context) == Outcome.UNVERIFIABLE) {
+                unverifiable.add(new Finding(rule.id(), rule.severity(), rule.message(), Outcome.UNVERIFIABLE));
+            }
+        }
+        return List.copyOf(unverifiable);
+    }
+
     private static boolean failedBefore(
             final Rule rule, final Optional<ElementKeys> before, final RealmContext context) {
         return before.isPresent()

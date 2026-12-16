@@ -282,6 +282,30 @@ class RuleEngineTest {
     }
 
     @Test
+    void unverifiableListsTheActiveRulesAPlaceholderKeepsFromChecking() {
+        RuleEngine engine = engine(noWildcard("first", Severity.ADVICE), noWildcard("second", Severity.REQUIRED));
+
+        List<Finding> unverifiable = engine.unverifiable(RuleElement.CLIENT, uris("{{x}}"), CONTEXT);
+
+        assertThat(unverifiable).extracting(Finding::ruleId).containsExactly("first", "second");
+        assertThat(unverifiable).extracting(Finding::outcome).containsOnly(Outcome.UNVERIFIABLE);
+        assertThat(engine.unverifiable(RuleElement.CLIENT, uris("*"), CONTEXT)).isEmpty();
+        assertThat(engine.unverifiable(RuleElement.ROLE, uris("{{x}}"), CONTEXT))
+                .isEmpty();
+    }
+
+    @Test
+    void unverifiableSkipsADisabledRule() {
+        OrganisationRules organisation =
+                new OrganisationRules(List.of(), List.of(new Disablement("r", Set.of("app"), "Legacy")));
+        RuleEngine engine =
+                new RuleEngine(RuleSet.of(List.of(noWildcard("r", Severity.REQUIRED)), List.of(), organisation));
+
+        assertThat(engine.unverifiable(RuleElement.CLIENT, uris("{{x}}"), CONTEXT))
+                .isEmpty();
+    }
+
+    @Test
     void aRuleOfTheSetIsActive() {
         assertThat(engine(noWildcard("r", Severity.REQUIRED)).isActive("r", "x"))
                 .isTrue();
