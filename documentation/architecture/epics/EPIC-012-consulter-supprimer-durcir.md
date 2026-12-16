@@ -71,7 +71,7 @@ L'US-012-01 pose l'index des citations, dont l'US-012-03 a besoin. L'US-012-02 e
 
 ### US-012-04 — Toutes les violations du realm : `rules check`
 
-**Statut :** À faire
+**Statut :** Terminée
 `rules check` : règles désactivées et raisons, puis écarts du realm et de chaque élément (fichier, ligne, `[required]` avant `[advice]`), valeurs non vérifiables ; chaque écart marqué `fixable` ou `by hand`. Code `0`. Pose `Rule.fixes` dans le domaine : déduction pour les règles déclaratives (valeur par défaut qui rend la vérification vraie, `equals`, `absent`, `not-one-of` sur une liste ; rien sinon), correction de `realm.default-roles.no-offline-access`, aucune pour les règles de cohérence ; une correction n'est retenue que si la règle redevient vraie. Documentation (`shell-commands.md`, `shell-rules.md`), CHANGELOG.
 
 ### US-012-05 — Appliquer les corrections : `rules fix`
@@ -150,3 +150,24 @@ Mineurs reportés :
 
 - `ShowElement.realm` lit les fichiers trois fois ; la largeur de colonne compte aussi les clés affichées sur plusieurs lignes avec `--full`.
 - Sous `credentials`, le `type` (non secret) est aussi masqué.
+
+### US-012-04
+
+Branche `feature/US-012-04-rules-check` (empilée sur l'US-012-02), plan [2026-12-16-epic-012-rules-check](../plans/2026-12-16-epic-012-rules-check.md).
+
+- Domaine : `KeyChange`, `ElementKeys.changed`, `Rule.fixes` (déduite par `DeclarativeRule`, écrite par `DefaultRolesRule`, aucune pour les règles de cohérence), `Fix`, `RuleEngine.examine` (une correction n'est gardée que si la règle passe ensuite ; une règle qui ne s'applique pas ou désactivée ne donne rien).
+- Application `CheckRealm`, `RealmExamination`, `ElementExamination` ; le port précise que `elementKeys` suit l'ordre des fichiers.
+- Shell : `rules check` (realm ouvert requis, rien n'est écrit, code `0`), marque `(fixable)` / `(by hand)` dans `FindingLines` sans changer `realm open` ni les `show`.
+- Documentation `shell-commands.md`, section « Checking a realm » de `shell-rules.md`, `shell-basics.md`, CHANGELOG ; sample `rules-check.kcc` joué par `17-shell-hardened-realm.sh`.
+- Décisions :
+  - `realm.password-policy` est `[advice]` (comme dans `base-rules.yaml`) ; bilan au singulier pour un écart ; sous « Not checked », le realm avant les éléments ; un realm qui n'a que des valeurs non vérifiables finit par `No rule finding` ;
+  - le tableau des corrections de l'ADR-015 liste tous les opérateurs sans correction (`at-most`, `at-least`) ;
+  - le realm reste jugé sur la vue fusionnée de ses fichiers, la première valeur lue l'emportant (comportement existant de `realm open`) : un fichier d'environnement peut masquer une valeur non conforme du fichier commun. Les corrections écrites restent justes (US-012-05 écrit chaque fichier qui porte la clé) ; le risque est un écart non signalé. Suite proposée : examiner le realm par environnement.
+- Revue finale : prête à fusionner.
+- Verify : 1653 tests unitaires ; tests d'intégration : seules les 2 erreurs MockServer connues sous Windows, après relance des 23 classes d'import dont le conteneur Keycloak avait été arrêté par Docker pendant le build (274 tests relancés, tous verts) ; `run-all.sh` complet vert (273 vérifications).
+
+Mineurs reportés :
+
+- Les règles `not-one-of` sur une valeur simple (`device-and-ciba-grants.off`, `realm.registration.off`, `realm.duplicate-emails.off`, `realm.ssl-required`) restent `by hand` : une correction qui retire la clé ou pose une valeur permise serait à décider.
+- La ligne d'un élément sous « Not checked » n'a pas les couleurs de `FindingLines.element` ; pas de test moteur d'une liste mêlant valeur interdite et placeholder.
+- Une clé posée puis retirée dans une même règle donne un `KeyChange` sans effet (écarté par la réévaluation).
