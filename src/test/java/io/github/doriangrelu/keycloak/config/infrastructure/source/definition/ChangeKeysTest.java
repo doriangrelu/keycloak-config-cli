@@ -257,6 +257,28 @@ class ChangeKeysTest {
         assertThat(read("20-clients.yaml")).isEqualTo(clients);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"yaml", "json"})
+    void aNumberIsWrittenAsANumberAndALeadingZeroAsText(final String extension) throws IOException {
+        String name = "00-realm." + extension;
+        write(name, extension.equals("yaml") ? REALM : "{\n  \"realm\": \"demo\"\n}\n");
+
+        change(
+                new KeyTarget.Realm(name),
+                set("accessTokenLifespan", scalar("300")),
+                set("mode", scalar("0755")),
+                set("offset", scalar("-12")));
+
+        String text = read(name);
+        if (extension.equals("yaml")) {
+            assertThat(text).contains("accessTokenLifespan: 300\n", "offset: -12\n");
+            assertThat(text).doesNotContain("mode: 0755");
+            assertThat(tree(name).text("mode")).hasValue("0755");
+        } else {
+            assertThat(text).contains("\"accessTokenLifespan\": 300", "\"mode\": \"0755\"", "\"offset\": -12");
+        }
+    }
+
     @Test
     void aRealmKeyIsWrittenAtTheTopLevel() throws IOException {
         write("00-realm.yaml", REALM + "eventsEnabled: false\n");

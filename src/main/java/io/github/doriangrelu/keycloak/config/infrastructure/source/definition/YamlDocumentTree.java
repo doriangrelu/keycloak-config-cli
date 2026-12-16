@@ -152,7 +152,7 @@ final class YamlDocumentTree implements DocumentTree {
     static final class YamlObject implements TreeObject {
 
         private static final Resolver RESOLVER = new Resolver();
-        private static final Pattern INTEGER = Pattern.compile("-?[0-9]{1,18}");
+        private static final Pattern INTEGER = Pattern.compile("-?(0|[1-9][0-9]{0,17})");
 
         private final MappingNode node;
 

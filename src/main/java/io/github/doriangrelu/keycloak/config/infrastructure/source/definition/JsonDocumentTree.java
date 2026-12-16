@@ -160,7 +160,7 @@ final class JsonDocumentTree implements DocumentTree {
     /** An object of a JSON file. */
     static final class JsonObject implements TreeObject {
 
-        private static final Pattern INTEGER = Pattern.compile("-?[0-9]{1,18}");
+        private static final Pattern INTEGER = Pattern.compile("-?(0|[1-9][0-9]{0,17})");
 
         private final ObjectNode node;
         private final Map<JsonNode, int[]> lines;
