@@ -41,8 +41,15 @@ import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citing;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.CitingKind;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Mention;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Check;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.DeclarativeRule;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Finding;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Operator;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Rule;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -354,5 +361,121 @@ class ShowElementTest {
                 .isInstanceOf(UnknownRoleException.class);
         assertThatThrownBy(() -> show.group("demo", "/nope")).isInstanceOf(UnknownGroupException.class);
         assertThatThrownBy(() -> show.client("other", "shop")).isInstanceOf(UnknownRealmFolderException.class);
+    }
+
+    private static DeclarativeRule realmRule(final String id, final String key, final String expected) {
+        return new DeclarativeRule(
+                id,
+                RuleElement.REALM,
+                Optional.empty(),
+                List.of(),
+                ElementKeys.empty(),
+                List.of(new Check(KeyPath.parse(key), Operator.EQUALS, List.of(expected))),
+                Severity.REQUIRED,
+                "Set " + key + ".");
+    }
+
+    private ShowElement realmShow(final Rule... rules) {
+        return new ShowElement(this.definitions, Rules.of(rules));
+    }
+
+    @Test
+    void aSettingWrittenTheSameInTwoFilesIsOneSettingHeldByBoth() {
+        this.definitions.realmWrittenKeys.put("00-realm.yaml", written("sslRequired", "external", "realm", "demo"));
+        this.definitions.realmWrittenKeys.put("00-realm.qua.yaml", written("sslRequired", "external"));
+
+        RealmSettings settings = realmShow().realm("demo");
+
+        assertThat(settings.settings())
+                .containsExactly(
+                        new RealmSettings.Setting(
+                                KeyPath.parse("sslRequired"),
+                                new WrittenValue.Text("external"),
+                                List.of("00-realm.yaml", "00-realm.qua.yaml")),
+                        new RealmSettings.Setting(
+                                KeyPath.parse("realm"), new WrittenValue.Text("demo"), List.of("00-realm.yaml")));
+        assertThat(settings.varies(KeyPath.parse("sslRequired"))).isFalse();
+    }
+
+    @Test
+    void aSettingWrittenDifferentlyInTwoFilesIsOneSettingPerValue() {
+        this.definitions.realmWrittenKeys.put("00-realm.yaml", written("sslRequired", "external"));
+        this.definitions.realmWrittenKeys.put("00-realm.qua.yaml", written("sslRequired", "none"));
+
+        RealmSettings settings = realmShow().realm("demo");
+
+        assertThat(settings.settings())
+                .containsExactly(
+                        new RealmSettings.Setting(
+                                KeyPath.parse("sslRequired"),
+                                new WrittenValue.Text("external"),
+                                List.of("00-realm.yaml")),
+                        new RealmSettings.Setting(
+                                KeyPath.parse("sslRequired"),
+                                new WrittenValue.Text("none"),
+                                List.of("00-realm.qua.yaml")));
+        assertThat(settings.varies(KeyPath.parse("sslRequired"))).isTrue();
+    }
+
+    @Test
+    void aSecretWrittenAsItIsIsHiddenAndAPlaceholderIsKept() {
+        this.definitions.realmWrittenKeys.put(
+                "00-realm.yaml",
+                written(
+                        "smtpServer.password",
+                        "x",
+                        "smtpServer.user",
+                        "noreply",
+                        "smtpServer.auth",
+                        "{{smtpPassword}}"));
+        this.definitions.realmWrittenKeys.put("00-realm.qua.yaml", written("smtpServer.password", "{{smtpPassword}}"));
+
+        RealmSettings settings = realmShow().realm("demo");
+
+        assertThat(settings.settings())
+                .containsExactly(
+                        new RealmSettings.Setting(
+                                KeyPath.parse("smtpServer.password"),
+                                new WrittenValue.Text(ShownValues.HIDDEN),
+                                List.of("00-realm.yaml")),
+                        new RealmSettings.Setting(
+                                KeyPath.parse("smtpServer.password"),
+                                new WrittenValue.Text("{{smtpPassword}}"),
+                                List.of("00-realm.qua.yaml")),
+                        new RealmSettings.Setting(
+                                KeyPath.parse("smtpServer.user"),
+                                new WrittenValue.Text("noreply"),
+                                List.of("00-realm.yaml")),
+                        new RealmSettings.Setting(
+                                KeyPath.parse("smtpServer.auth"),
+                                new WrittenValue.Text("{{smtpPassword}}"),
+                                List.of("00-realm.yaml")));
+    }
+
+    @Test
+    void theFindingsAndTheUnverifiableChecksAreThoseOfTheRulesOfTheRealm() {
+        this.definitions.realmKeys = Rules.keys("realm", "demo", "sslRequired", "{{ssl}}");
+
+        RealmSettings settings = realmShow(
+                        realmRule("realm.brute-force", "bruteForceProtected", "true"),
+                        realmRule("realm.ssl", "sslRequired", "external"))
+                .realm("demo");
+
+        assertThat(settings.findings()).extracting(Finding::ruleId).containsExactly("realm.brute-force");
+        assertThat(settings.unverifiable()).extracting(Finding::ruleId).containsExactly("realm.ssl");
+    }
+
+    @Test
+    void aRealmWithoutSettingNorFindingIsEmpty() {
+        RealmSettings settings = realmShow().realm("demo");
+
+        assertThat(settings.settings()).isEmpty();
+        assertThat(settings.findings()).isEmpty();
+        assertThat(settings.unverifiable()).isEmpty();
+    }
+
+    @Test
+    void anUnknownFolderHasNoSettings() {
+        assertThatThrownBy(() -> realmShow().realm("other")).isInstanceOf(UnknownRealmFolderException.class);
     }
 }

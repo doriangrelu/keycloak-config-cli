@@ -46,7 +46,9 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleElement
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleEngine;
 import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -271,6 +273,34 @@ public final class ShowElement {
                 List.of(element),
                 citations,
                 citations.mentioning(element));
+    }
+
+    /**
+     * The settings of a realm: the top-level keys of all its files, except the elements, with their values as written
+     * and masked. A value written the same in several files is one setting held by all of them; different values are
+     * different settings. Then the findings of the rules of the realm.
+     *
+     * @throws UnknownRealmFolderException when the folder is not a realm of the shell
+     */
+    public RealmSettings realm(final String folder) {
+        RealmDefinition realm = open(folder);
+        Map<KeyPath, Map<WrittenValue, List<String>>> byKey = new LinkedHashMap<>();
+        this.definitions
+                .realmWrittenKeys(folder)
+                .forEach((file, written) -> written.values()
+                        .forEach((key, value) -> byKey.computeIfAbsent(key, ignored -> new LinkedHashMap<>())
+                                .computeIfAbsent(ShownValues.masked(key, value), ignored -> new ArrayList<>())
+                                .add(file)));
+        List<RealmSettings.Setting> settings = new ArrayList<>();
+        byKey.forEach((key, values) ->
+                values.forEach((value, files) -> settings.add(new RealmSettings.Setting(key, value, files))));
+        ElementKeys keys = this.definitions.realmKeys(folder);
+        RuleEngine engine = this.rules.engine();
+        RealmContext context = new RealmContext(realm, Optional.empty(), this.rules.builtIns());
+        return new RealmSettings(
+                settings,
+                engine.report(RuleElement.REALM, keys, context),
+                engine.unverifiable(RuleElement.REALM, keys, context));
     }
 
     private RealmDefinition open(final String folder) {
