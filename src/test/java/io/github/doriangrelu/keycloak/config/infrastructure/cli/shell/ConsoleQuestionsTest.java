@@ -83,6 +83,13 @@ class ConsoleQuestionsTest {
             new Choice<>("service", "Service to service", "calls other services with its own rights"));
 
     @Test
+    void aReaderCanAnswerButNotTheReaderOfAScript() {
+        assertThat(answering().canAnswer()).isTrue();
+        assertThat(new ConsoleQuestions(NoAnswerReader.INSTANCE, new PrintWriter(this.output, true)).canAnswer())
+                .isFalse();
+    }
+
+    @Test
     void anEmptyAnswerTakesTheProposedValue() {
         assertThat(answering("").ask("Client id", Optional.of("frontend"))).isEqualTo("frontend");
     }

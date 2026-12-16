@@ -21,32 +21,51 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import io.github.doriangrelu.keycloak.config.application.definition.CheckRealm;
+import io.github.doriangrelu.keycloak.config.application.definition.Choice;
 import io.github.doriangrelu.keycloak.config.application.definition.ElementExamination;
+import io.github.doriangrelu.keycloak.config.application.definition.FixFilter;
+import io.github.doriangrelu.keycloak.config.application.definition.FixPlan;
+import io.github.doriangrelu.keycloak.config.application.definition.FixRealm;
+import io.github.doriangrelu.keycloak.config.application.definition.FixResult;
+import io.github.doriangrelu.keycloak.config.application.definition.PlannedFix;
 import io.github.doriangrelu.keycloak.config.application.definition.RealmExamination;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Fix;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Outcome;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Rule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleSet;
+import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.StringJoiner;
+import java.util.stream.Stream;
+import org.springframework.shell.core.command.CommandContext;
+import org.springframework.shell.core.command.CommandOption;
 import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
 
 /** The rules in force (ADR-009), and what they say about the opened realm (ADR-015). */
 public class RuleCommands {
 
     private final RuleBook ruleBook;
     private final ShellSession session;
-    private final CheckRealm checkRealm;
+    private static final String RULE = "rule";
 
-    public RuleCommands(final RuleBook ruleBook, final ShellSession session, final CheckRealm checkRealm) {
+    private final CheckRealm checkRealm;
+    private final FixRealm fixRealm;
+
+    public RuleCommands(
+            final RuleBook ruleBook, final ShellSession session, final CheckRealm checkRealm, final FixRealm fixRealm) {
         this.ruleBook = Objects.requireNonNull(ruleBook, "ruleBook");
         this.session = Objects.requireNonNull(session, "session");
         this.checkRealm = Objects.requireNonNull(checkRealm, "checkRealm");
+        this.fixRealm = Objects.requireNonNull(fixRealm, "fixRealm");
     }
 
     @Command(
@@ -112,6 +131,92 @@ public class RuleCommands {
                             examination.failures() - fixable));
         }
         return String.join(System.lineSeparator(), lines);
+    }
+
+    /**
+     * The fixes are shown, then chosen in a list where all are checked; with {@code --apply}, or nothing to answer them
+     * (a script), they are not asked: {@code --apply} writes them all, without it nothing is written. The findings to fix
+     * by hand follow; once written, the rules are checked again.
+     */
+    @Command(
+            name = {"rules", "fix"},
+            group = "Rules",
+            description =
+                    "Fix the rule findings of the opened realm: the fixes are shown, then chosen unless --apply is"
+                            + " given")
+    public String fix(
+            final CommandContext context,
+            @Option(
+                            longName = "severity",
+                            description = "only the fixes of this severity: required or advice",
+                            required = false)
+                    final String severity,
+            @Option(
+                            longName = RULE,
+                            description = "only the fixes of this rule; repeat it or separate the rules with commas",
+                            required = false)
+                    final String[] rules,
+            @Option(
+                            longName = "apply",
+                            description = "write every fix without asking",
+                            required = false,
+                            defaultValue = "false")
+                    final boolean apply) {
+        String folder = this.session.requireOpenedRealm();
+        ShellStyle style = this.session.style();
+        PrintWriter writer = context.outputWriter();
+        FixFilter filter = new FixFilter(
+                severity == null ? Optional.empty() : Optional.of(FixFilter.severityOf(severity)),
+                ruleIds(context, rules));
+        FixPlan plan = this.fixRealm.plan(
+                folder, filter, text -> writer.println(style.paint(Tone.WARNING, style.warn() + " " + text)));
+        if (plan.fixes().isEmpty()) {
+            List<String> lines = new ArrayList<>();
+            lines.add(style.paint(Tone.MUTED, "Nothing to fix"));
+            lines.addAll(FixLines.byHand(style, plan.byHand()));
+            return String.join(System.lineSeparator(), lines);
+        }
+        ConsoleQuestions questions = new ConsoleQuestions(context.inputReader(), writer, style);
+        List<PlannedFix> chosen;
+        if (apply || !questions.canAnswer()) {
+            FixLines.plan(style, plan.fixes()).forEach(writer::println);
+            FixLines.byHand(style, plan.byHand()).forEach(writer::println);
+            writer.flush();
+            if (!apply) {
+                return style.paint(Tone.MUTED, "Nothing written: run again with --apply");
+            }
+            chosen = plan.fixes();
+        } else {
+            List<String> labels = FixLines.labels(plan.fixes());
+            List<Choice<PlannedFix>> choices = new ArrayList<>();
+            for (int i = 0; i < plan.fixes().size(); i++) {
+                choices.add(new Choice<>(plan.fixes().get(i), labels.get(i), ""));
+            }
+            chosen = questions.chooseMany("Fixes to apply", choices, plan.fixes());
+            FixLines.byHand(style, plan.byHand()).forEach(writer::println);
+            writer.flush();
+        }
+        if (chosen.isEmpty()) {
+            return style.paint(Tone.MUTED, "Nothing written");
+        }
+        FixResult result = this.fixRealm.apply(folder, chosen);
+        return String.join(System.lineSeparator(), FixLines.result(style, result));
+    }
+
+    /** The rules of every {@code --rule}, each one possibly holding several rules separated by commas. */
+    private static Set<String> ruleIds(final CommandContext context, final String[] rules) {
+        Stream<String> given = context.parsedInput().options().stream()
+                .filter(option -> RULE.equals(option.longName()))
+                .map(CommandOption::value);
+        Stream<String> bound = rules == null ? Stream.empty() : Arrays.stream(rules);
+        Set<String> ids = new LinkedHashSet<>();
+        Stream.concat(given, bound)
+                .filter(Objects::nonNull)
+                .flatMap(value -> Arrays.stream(value.split(",")))
+                .map(String::strip)
+                .filter(id -> !id.isEmpty())
+                .forEach(ids::add);
+        return ids;
     }
 
     private static boolean hasFailure(final List<Fix> fixes) {

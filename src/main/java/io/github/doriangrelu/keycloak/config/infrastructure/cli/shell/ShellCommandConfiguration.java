@@ -33,6 +33,7 @@ import io.github.doriangrelu.keycloak.config.application.definition.EditClient;
 import io.github.doriangrelu.keycloak.config.application.definition.EditGroup;
 import io.github.doriangrelu.keycloak.config.application.definition.EditRole;
 import io.github.doriangrelu.keycloak.config.application.definition.ExtractRealm;
+import io.github.doriangrelu.keycloak.config.application.definition.FixRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.FormatRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.ImportOpenedRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.ListVariables;
@@ -104,8 +105,11 @@ public class ShellCommandConfiguration {
 
     @Bean
     public RuleCommands ruleCommands(
-            final RuleBook ruleBook, final ShellSession shellSession, final CheckRealm checkRealm) {
-        return new RuleCommands(ruleBook, shellSession, checkRealm);
+            final RuleBook ruleBook,
+            final ShellSession shellSession,
+            final CheckRealm checkRealm,
+            final FixRealm fixRealm) {
+        return new RuleCommands(ruleBook, shellSession, checkRealm, fixRealm);
     }
 
     @Bean

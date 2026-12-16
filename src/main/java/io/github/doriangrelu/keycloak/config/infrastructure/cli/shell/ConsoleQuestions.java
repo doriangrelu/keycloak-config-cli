@@ -74,6 +74,11 @@ public final class ConsoleQuestions implements Questions {
         this.style = Objects.requireNonNull(style, "style");
     }
 
+    /** Whether someone answers the questions: not a script nor {@code shell.command}, whose reader answers nothing. */
+    public boolean canAnswer() {
+        return !(this.reader instanceof NoAnswerReader);
+    }
+
     @Override
     public String ask(final String question, final Optional<String> proposed) {
         String prompt = title(question) + proposed.map(this::shownDefault).orElse("") + ": ";
