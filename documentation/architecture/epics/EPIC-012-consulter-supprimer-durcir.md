@@ -1,6 +1,6 @@
 # EPIC-012 — Consulter, supprimer et durcir depuis le shell
 
-**Statut :** À faire
+**Statut :** En cours
 **ADR :** [ADR-015](../ADR-015-consulter-supprimer-durcir.md), [ADR-008](../ADR-008-shell-edition-des-definitions.md), [ADR-009](../ADR-009-regles-de-configuration.md), [ADR-011](../ADR-011-regles-de-durcissement.md)
 
 Compléter le shell pour qu'un développeur n'ait plus besoin d'ouvrir les fichiers d'un realm : voir le détail d'un client, d'un rôle, d'un groupe et des réglages du realm ; supprimer un élément avec tout ce qui le cite, sans casser l'import ni cesser de déclarer un type ; mettre un realm extrait ou écrit à la main au niveau des règles de durcissement, en une commande, avec confirmation.
@@ -56,7 +56,7 @@ L'US-012-01 pose l'index des citations, dont l'US-012-03 a besoin. L'US-012-02 e
 
 ### US-012-01 — Le détail d'un client, d'un rôle, d'un groupe
 
-**Statut :** À faire
+**Statut :** Terminée
 `client show <clientId>`, `role show <name> [--client]`, `group show <path>` : position, champs dans le vocabulaire du shell, « Other keys » avec leurs valeurs (listes d'objets résumées par leur nombre, `--full` pour les afficher), références entrantes, écarts aux règles de l'élément. Hors ligne, placeholders non rendus, secret en dur masqué (`(hidden)`). Pose l'**index des citations** du port `RealmDefinitions` (élément cité, élément qui cite, clé, fichier, ligne, retirable ou non), utilisé ici pour « Used by ». Un élément inconnu : code `2`. Documentation (`shell-commands.md`, shell basics), CHANGELOG, scénario du sample.
 
 ### US-012-02 — Les réglages du realm dans `realm show`
@@ -84,3 +84,28 @@ L'US-012-01 pose l'index des citations, dont l'US-012-03 a besoin. L'US-012-02 e
 - Supprimer un realm ; éditer une citation (composite, mapping) une par une.
 - Une vérification des règles bloquante pour la CI (prévue par l'ADR-009, à cadrer à part).
 - Pistes tirées des mineurs de l'EPIC-011, à cadrer si besoin : une règle `absent` sur les URL d'une API ou d'un service (une application avec serveur devenue API garde ses URL) que `rules fix` corrigerait ; `--admin-url -` écrit tel quel en script.
+
+## Réalisé
+
+### US-012-01
+
+Branche `feature/US-012-01-detail`, plan [2026-12-16-epic-012-detail-des-elements](../plans/2026-12-16-epic-012-detail-des-elements.md).
+
+- Domaine : modèle des citations (`domain/definition/citation/` : `Citation`, `Citing`, `CitingKind`, `Removal` — `Entry`, `Key`, `Value` —, `Mention`, `Citations`), valeurs écrites (`WrittenValue`, `WrittenKeys`), `TemplatedValue.mayEqual` (intersection de deux motifs à joker), `ApplicationType.label()`, `RuleEngine.unverifiable`.
+- Port `RealmDefinitions` : `citations(folder)` (index lu par `CitationKeys` : groupes, rôles composites, utilisateurs, `scopeMappings`, `clientScopeMappings`, `defaultGroups`, mappers de fournisseurs d'identité non retirables, mentions des `authorizationSettings`) et `writtenKeys(folder)` (même parcours que `elementKeys`).
+- Application : `ShowElement`, `ElementDetail`, `ShownValues` (masquage) ; shell : `client show`, `role show`, `group show` avec `--full`, `DetailLines`, `ValueLines`, `FindingLines` extrait de `realm open` sans changer sa sortie.
+- Documentation `shell-commands.md`, `shell-basics.md`, CHANGELOG ; sample `sample/shell/catalog/`, `show.kcc`, scénario `21-shell-show.sh`.
+- Décisions :
+  - un élément présent dans plusieurs fichiers est lu dans la première copie qui n'est pas un fichier d'environnement (l'ordre des noms met `20-clients.qua.yaml` avant `20-clients.yaml`) ;
+  - les écarts aux règles utilisent les rôles et clients de Keycloak comme à l'ouverture du realm (la cible en mode connecté) ; les valeurs de l'élément ne viennent que des fichiers ;
+  - colonnes alignées comme dans l'exemple de l'EPIC ; un même rendu des clés dans « Other keys » et « Used by » (segment hors `[A-Za-z0-9_]` entre guillemets) ;
+  - affichage : une clé dont le nom finit par `token` est masquée en plus de `SecretKeyNames` (AGENTS.md : jamais de jeton en sortie), `SecretKeyNames` et `realm extract` inchangés ; une valeur secrète n'est montrée que si elle est entièrement un placeholder ;
+  - le nom de l'objet qui cite pour un rôle de client est `<client>/<rôle>` ; les citations à la racine d'un fichier (`defaultGroups`, `clientScopeMappings."<c>"`) n'ont pas de ligne ; les composites du rôle par défaut sont lus comme ceux de tout rôle du realm.
+- Revue finale : prête avec corrections ; corrigés ensuite les jetons et les secrets partiellement variables affichés, l'indentation des non vérifiables, quatre trous de test de l'index.
+- Verify : 1527 tests unitaires, 707 tests d'intégration, seules les 2 erreurs MockServer connues sous Windows (`ImportFileReaderIT$HiddenFilesTrue`) ; scénario 21 du sample vert.
+
+Mineurs reportés :
+
+- `UniqueIdentifierRule` signale comme doublon un élément recopié dans un fichier d'environnement ; `client show` le montre désormais (antérieur à l'EPIC-012).
+- À vérifier : `realm diff` et `realm extract` ne traitent pas les clés en `token` comme des secrets (`ComparableViews`, `RealmExtraction`) ; sans conséquence s'ils n'affichent jamais leur valeur.
+- `writtenKeys` lu deux fois pour un rôle ou un groupe ; `WrittenValue` refuse un élément `null` (l'adaptateur les écarte).
