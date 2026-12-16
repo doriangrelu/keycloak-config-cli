@@ -41,6 +41,7 @@ public record TemplatedValue(String raw) {
     public record Variable(String name, Optional<String> defaultValue) {}
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([^{}]*)}}");
+    private static final int WILDCARD = -1;
     private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.-]*");
 
     public TemplatedValue {
@@ -98,6 +99,56 @@ public record TemplatedValue(String raw) {
         }
         matcher.appendTail(rendered);
         return rendered.toString();
+    }
+
+    /**
+     * Whether some text satisfies both values, each placeholder standing for any text, the empty one included: the
+     * two values are patterns with a wildcard, and this tells whether they overlap.
+     */
+    public boolean mayEqual(final TemplatedValue other) {
+        int[] left = tokens(this.raw);
+        int[] right = tokens(other.raw);
+        boolean[][] overlap = new boolean[left.length + 1][right.length + 1];
+        for (int i = left.length; i >= 0; i--) {
+            for (int j = right.length; j >= 0; j--) {
+                overlap[i][j] = overlaps(overlap, left, right, i, j);
+            }
+        }
+        return overlap[0][0];
+    }
+
+    private static boolean overlaps(
+            final boolean[][] overlap, final int[] left, final int[] right, final int i, final int j) {
+        if (i == left.length && j == right.length) {
+            return true;
+        }
+        boolean leftWildcard = i < left.length && left[i] == WILDCARD;
+        boolean rightWildcard = j < right.length && right[j] == WILDCARD;
+        boolean result = false;
+        if (leftWildcard) {
+            result = overlap[i + 1][j] || (j < right.length && overlap[i][j + 1]);
+        }
+        if (rightWildcard) {
+            result = result || overlap[i][j + 1] || (i < left.length && overlap[i + 1][j]);
+        }
+        if (!leftWildcard && !rightWildcard && i < left.length && j < right.length) {
+            result = left[i] == right[j] && overlap[i + 1][j + 1];
+        }
+        return result;
+    }
+
+    /** The characters of a value, each placeholder being one wildcard. */
+    private static int[] tokens(final String raw) {
+        List<Integer> tokens = new ArrayList<>();
+        Matcher matcher = PLACEHOLDER.matcher(raw);
+        int end = 0;
+        while (matcher.find()) {
+            raw.substring(end, matcher.start()).chars().forEach(tokens::add);
+            tokens.add(WILDCARD);
+            end = matcher.end();
+        }
+        raw.substring(end).chars().forEach(tokens::add);
+        return tokens.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private void checkNoBraces(final String text) {

@@ -77,4 +77,13 @@ class ApplicationTypeTest {
         assertThat(ApplicationType.ofOptionName("WEB-APPLICATION")).contains(ApplicationType.WEB_APPLICATION);
         assertThat(ApplicationType.ofOptionName("frontend")).isEmpty();
     }
+
+    @Test
+    void labelsAreInTheWordsOfADeveloper() {
+        assertThat(ApplicationType.SPA.label()).isEqualTo("Single-page app (SPA)");
+        assertThat(ApplicationType.WEB_APPLICATION.label()).isEqualTo("Web application");
+        assertThat(ApplicationType.SERVICE.label()).isEqualTo("Service");
+        assertThat(ApplicationType.API.label()).isEqualTo("API");
+        assertThat(ApplicationType.CUSTOM.label()).isEqualTo("Custom");
+    }
 }

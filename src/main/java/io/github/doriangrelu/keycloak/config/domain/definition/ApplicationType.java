@@ -52,6 +52,17 @@ public enum ApplicationType {
         return ClientFlows.read(flowText).map(ApplicationType::of).orElse(CUSTOM);
     }
 
+    /** The type in the words of a developer, such as {@code Single-page app (SPA)}. */
+    public String label() {
+        return switch (this) {
+            case SPA -> "Single-page app (SPA)";
+            case WEB_APPLICATION -> "Web application";
+            case SERVICE -> "Service";
+            case API -> "API";
+            case CUSTOM -> "Custom";
+        };
+    }
+
     /** The name of the type as an option or a key, such as {@code web-application}. */
     public String optionName() {
         return name().toLowerCase(Locale.ROOT).replace('_', '-');

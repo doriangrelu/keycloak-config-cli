@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class TemplatedValueTest {
@@ -85,5 +86,23 @@ class TemplatedValueTest {
         assertThat(value.rendered(Map.of("env", "prod"))).isEqualTo("prod-shop-$1");
         assertThat(value.rendered(Map.of("env", "a", "app", "b"))).isEqualTo("a-b-$1");
         assertThat(TemplatedValue.of("plain").rendered(Map.of())).isEqualTo("plain");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "{{env}}-admin,qua-admin,true",
+        "qua-admin,{{env}}-admin,true",
+        "{{env}}-admin,admin,false",
+        "{{env}}-admin,viewer,false",
+        "{{role}},viewer,true",
+        "{{a}}-x,y-{{b}},true",
+        "{{a}}-x,y-{{b}}z,false",
+        "a,a,true",
+        "a,b,false",
+        "{{a}},{{b}},true",
+        "{{a}}x,x,true"
+    })
+    void mayEqualTellsWhetherSomeTextSatisfiesBoth(final String left, final String right, final boolean expected) {
+        assertThat(new TemplatedValue(left).mayEqual(new TemplatedValue(right))).isEqualTo(expected);
     }
 }
