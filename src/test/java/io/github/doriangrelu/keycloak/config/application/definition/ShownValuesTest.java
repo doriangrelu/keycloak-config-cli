@@ -105,8 +105,41 @@ class ShownValuesTest {
     void everyValueUnderASecretKeyOfAnObjectIsMasked() {
         WrittenValue items = new WrittenValue.Items(List.of(Map.of("password", List.of("a", "{{b}}"), "n", 3)));
 
-        assertThat(ShownValues.masked(KeyPath.parse("credentials"), items))
+        assertThat(ShownValues.masked(KeyPath.parse("mappers"), items))
                 .isEqualTo(new WrittenValue.Items(
                         List.of(Map.of("password", List.of(ShownValues.HIDDEN, "{{b}}"), "n", 3))));
+    }
+
+    @Test
+    void aKeyEndingWithCredentialIsHidden() {
+        assertThat(ShownValues.masked(KeyPath.parse("config.bindCredential"), new WrittenValue.Text("x")))
+                .isEqualTo(new WrittenValue.Text(ShownValues.HIDDEN));
+        assertThat(ShownValues.masked(KeyPath.parse("config.bindCredential"), new WrittenValue.Text("{{bind}}")))
+                .isEqualTo(new WrittenValue.Text("{{bind}}"));
+    }
+
+    @Test
+    void everyTextUnderACredentialsKeyIsHidden() {
+        WrittenValue users = new WrittenValue.Items(List.of(Map.of(
+                "username",
+                "alice",
+                "credentials",
+                List.of(Map.of(
+                        "type", "password", "value", "x", "secretData", "{\"value\":\"h\"}", "other", "{{p}}")))));
+
+        assertThat(ShownValues.masked(KeyPath.parse("users"), users))
+                .isEqualTo(new WrittenValue.Items(List.of(Map.of(
+                        "username",
+                        "alice",
+                        "credentials",
+                        List.of(Map.of(
+                                "type",
+                                ShownValues.HIDDEN,
+                                "value",
+                                ShownValues.HIDDEN,
+                                "secretData",
+                                ShownValues.HIDDEN,
+                                "other",
+                                "{{p}}"))))));
     }
 }

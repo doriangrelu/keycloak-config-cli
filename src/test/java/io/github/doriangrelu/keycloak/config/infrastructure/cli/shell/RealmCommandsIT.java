@@ -286,4 +286,23 @@ class RealmCommandsIT {
                             .doesNotContain("items (--full");
                 });
     }
+
+    @Test
+    void fullShowHidesTheCredentialsOfUsersAndComponents() {
+        this.contexts
+                .withPropertyValues("shell.root=src/test/resources/definition/settings")
+                .run(context -> {
+                    ShellTestClient shell = new ShellTestClient(
+                            context.getBean(CommandParser.class), context.getBean(CommandRegistry.class));
+                    shell.sendCommand("realm open pending");
+                    String text = String.join(
+                            "\n", shell.sendCommand("realm show --full").lines());
+
+                    assertThat(text)
+                            .doesNotContain("hard-coded-user-password")
+                            .doesNotContain("hard-coded-bind-credential")
+                            .contains("value: (hidden)")
+                            .containsPattern("bindCredential:\\s+- \\(hidden\\)");
+                });
+    }
 }

@@ -104,7 +104,7 @@ Rule findings:
 ```
 
 - `Settings:` lists every top-level key of the files of the realm except `clients`, `roles` and `groups` (which have their own lists above). An object is flattened to its keys (`smtpServer.host`). A list of objects, such as `users` or `clientScopes`, is summarised as `N items (--full to show them)`; `--full` shows it whole. An empty list is shown as `[]`.
-- A secret written in a file is shown as `(hidden)`, found by the name of its key (`password`, `secret`...), also inside a list of objects with `--full`. A placeholder (`{{smtpPassword}}`) is not a secret and is shown as written.
+- A secret written in a file is shown as `(hidden)`, found by the name of its key (`password`, `secret`, `token`, `bindCredential`...), also inside a list of objects with `--full`. Every text under a `credentials` key (the credentials of a user) is hidden. A placeholder (`{{smtpPassword}}`) is not a secret and is shown as written.
 - A key written in several files with the same value is shown once. With different values (typically an [environment file](../advanced/environment-files.md) such as `00-realm.qua.yaml`), there is one line per value, followed by the files that carry it: `sslRequired  external  (00-realm.yaml)`, `sslRequired  none  (00-realm.qua.yaml)`.
 - `Rule findings:` lists the [rules](#rules) the settings of the realm do not meet, then `Not checked (placeholders): <rules>` for the rules that a placeholder prevents from checking. A section with nothing to show is left out.
 - A file that cannot be read is ignored: the realm can still be shown.
@@ -276,7 +276,7 @@ Rule findings:
 - `Rule findings:` lists the [rules](#rules) the client does not meet. A section with nothing to show is left out.
 - A client that does not exist is refused with exit code `2`.
 
-**Secrets.** A key whose last segment ends with secret, password, private key, API key or token (`secret`, `client.secret`, `password`, `registrationAccessToken`) shows its value only when it is entirely a placeholder such as `{{shopWebSecret}}` (`abc{{x}}` is hidden); a value written in the file is shown as `(hidden)`. This holds for the fields, for `Other keys:` and inside the lists shown by `--full`.
+**Secrets.** A key whose last segment ends with secret, password, private key, API key or token (`secret`, `client.secret`, `password`, `registrationAccessToken`), or ends with credential (`bindCredential`), and every text under a `credentials` key, show their value only when it is entirely a placeholder such as `{{shopWebSecret}}` (`abc{{x}}` is hidden); a value written in the file is shown as `(hidden)`. This holds for the fields, for `Other keys:` and inside the lists shown by `--full`.
 
 ### `client list`
 

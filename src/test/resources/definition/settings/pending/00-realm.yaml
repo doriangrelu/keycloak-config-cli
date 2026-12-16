@@ -1,2 +1,14 @@
 realm: pending
 sslRequired: "{{ssl}}"
+users:
+  - username: alice
+    credentials:
+      - type: password
+        value: hard-coded-user-password
+components:
+  org.keycloak.storage.UserStorageProvider:
+    - name: ldap
+      providerId: ldap
+      config:
+        bindCredential:
+          - hard-coded-bind-credential

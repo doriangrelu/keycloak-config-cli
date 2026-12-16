@@ -62,10 +62,16 @@ public final class ShownValues {
         return new TemplatedValue(raw).isFullyVariable() ? raw : HIDDEN;
     }
 
-    /** A secret by {@link SecretKeyNames#isSecretKey}, or a key whose name ends with token. */
+    /**
+     * A secret by {@link SecretKeyNames#isSecretKey}, a key whose name ends with token or credential
+     * ({@code bindCredential}), or a {@code credentials} list, whose values are all hidden.
+     */
     private static boolean tellsASecret(final String key) {
+        String name = key.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
         return SecretKeyNames.isSecretKey(key)
-                || key.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "").endsWith("token");
+                || name.endsWith("token")
+                || name.endsWith("credential")
+                || name.equals("credentials");
     }
 
     private static Object masked(final Object value, final boolean secret) {
