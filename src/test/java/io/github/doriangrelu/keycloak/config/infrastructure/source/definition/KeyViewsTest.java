@@ -303,4 +303,67 @@ class KeyViewsTest {
                 .isEqualTo(this.files.elementKeys("demo").keySet())
                 .hasSize(1);
     }
+
+    @Test
+    void theWrittenSettingsOfARealmAreItsTopLevelKeysAsWritten() throws IOException {
+        write("00-realm.yaml", REALM + """
+                        displayName: Demo
+                        smtpServer:
+                          password: secret
+                          user: noreply
+                        clientScopes:
+                          - name: profile
+                          - name: email
+                        defaultDefaultClientScopes: [profile, email]
+                        clients:
+                          - clientId: app
+                        roles:
+                          realm:
+                            - name: admin
+                        groups:
+                          - name: g
+                        """);
+
+        Map<String, WrittenKeys> written = this.files.realmWrittenKeys("demo");
+
+        assertThat(written).containsOnlyKeys("00-realm.yaml");
+        Map<KeyPath, WrittenValue> values = written.get("00-realm.yaml").values();
+        assertThat(values.get(key("displayName"))).isEqualTo(new WrittenValue.Text("Demo"));
+        assertThat(values.get(key("realm"))).isEqualTo(new WrittenValue.Text("{{env}}-mon-realm"));
+        assertThat(values.get(key("smtpServer.password"))).isEqualTo(new WrittenValue.Text("secret"));
+        assertThat(values.get(key("smtpServer.user"))).isEqualTo(new WrittenValue.Text("noreply"));
+        assertThat(values.get(key("clientScopes")))
+                .isEqualTo(new WrittenValue.Items(List.of(Map.of("name", "profile"), Map.of("name", "email"))));
+        assertThat(values.get(key("defaultDefaultClientScopes")))
+                .isEqualTo(new WrittenValue.Texts(List.of("profile", "email")));
+        assertThat(values.keySet().stream().map(KeyPath::toString))
+                .noneMatch(path -> path.startsWith("clients") || path.startsWith("roles") || path.startsWith("groups"));
+    }
+
+    @Test
+    void theWrittenSettingsAreByFileInTheOrderOfReading() throws IOException {
+        write("00-realm.yaml", REALM + "sslRequired: external\n");
+        write("00-realm.qua.yaml", REALM + "sslRequired: none\n");
+        write("20-clients.yaml", "clients:\n  - clientId: app\n");
+
+        Map<String, WrittenKeys> written = this.files.realmWrittenKeys("demo");
+
+        assertThat(written.keySet())
+                .containsExactlyElementsOf(RealmFiles.realmFiles(this.folder).stream()
+                        .map(f -> f.getFileName().toString())
+                        .filter(name -> name.startsWith("00-"))
+                        .toList());
+        assertThat(written.get("00-realm.yaml").values().get(key("sslRequired")))
+                .isEqualTo(new WrittenValue.Text("external"));
+        assertThat(written.get("00-realm.qua.yaml").values().get(key("sslRequired")))
+                .isEqualTo(new WrittenValue.Text("none"));
+    }
+
+    @Test
+    void anUnreadableFileHasNoWrittenSettings() throws IOException {
+        write("00-realm.yaml", REALM + "displayName: Demo\n");
+        write("30-roles.yaml", "roles: [unclosed\n");
+
+        assertThat(this.files.realmWrittenKeys("demo")).containsOnlyKeys("00-realm.yaml");
+    }
 }

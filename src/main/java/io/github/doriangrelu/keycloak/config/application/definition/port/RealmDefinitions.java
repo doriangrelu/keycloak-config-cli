@@ -116,6 +116,13 @@ public interface RealmDefinitions {
     Map<Origin, WrittenKeys> writtenKeys(String folder);
 
     /**
+     * The top-level keys written in each file of the realm, with their values as written, before rendering: by file
+     * name, in the order of reading, without {@code clients}, {@code roles} and {@code groups}. A file with no such key
+     * is absent, a file that cannot be read is left out.
+     */
+    Map<String, WrittenKeys> realmWrittenKeys(String folder);
+
+    /**
      * Every citation of the elements of a realm in its files, as written, before rendering: the files that cannot be
      * read are left out. In the order of the files, then of the objects in each file.
      */

@@ -43,6 +43,7 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     final List<Optional<DefaultRole>> createdDefaultRoles = new ArrayList<>();
     final Map<Origin, ElementKeys> elementKeys = new LinkedHashMap<>();
     final Map<Origin, WrittenKeys> writtenKeys = new LinkedHashMap<>();
+    final Map<String, WrittenKeys> realmWrittenKeys = new LinkedHashMap<>();
     ElementKeys realmKeys = ElementKeys.empty();
     Citations citations = Citations.none();
     /** The view of each element in the files. */
@@ -224,6 +225,11 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     @Override
     public Map<Origin, WrittenKeys> writtenKeys(final String folder) {
         return Map.copyOf(this.writtenKeys);
+    }
+
+    @Override
+    public Map<String, WrittenKeys> realmWrittenKeys(final String folder) {
+        return new LinkedHashMap<>(this.realmWrittenKeys);
     }
 
     @Override

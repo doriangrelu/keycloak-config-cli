@@ -572,6 +572,25 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     }
 
     @Override
+    public Map<String, WrittenKeys> realmWrittenKeys(final String folder) {
+        Map<String, WrittenKeys> keys = new LinkedHashMap<>();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
+            try {
+                WrittenKeys written = KeyViews.writtenRealm(
+                        DocumentTrees.parse(name, readFile(file)).root());
+                if (!written.values().isEmpty()) {
+                    keys.put(name, written);
+                }
+            } catch (UnreadableDocumentException e) {
+                // A file that cannot be read has no setting to show
+            }
+        }
+        return keys;
+    }
+
+    @Override
     public Citations citations(final String folder) {
         Path directory = directoryOf(folder);
         Map<String, TreeObject> documents = new LinkedHashMap<>();

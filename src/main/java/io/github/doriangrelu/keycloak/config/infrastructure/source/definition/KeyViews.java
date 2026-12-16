@@ -262,6 +262,14 @@ final class KeyViews {
         return new WrittenKeys(values);
     }
 
+    /**
+     * The top-level keys of a realm file with their values as written, without the elements ({@code clients},
+     * {@code roles}, {@code groups}): what {@code realm show} lists as settings.
+     */
+    static WrittenKeys writtenRealm(final TreeObject document) {
+        return written(document, Set.of(ElementType.CLIENT.key(), ElementType.ROLE.key(), ElementType.GROUP.key()));
+    }
+
     /** The items of a list of objects: a null item is no object, it is left out. */
     private static List<Object> items(final Object plain) {
         List<Object> items = new ArrayList<>();
