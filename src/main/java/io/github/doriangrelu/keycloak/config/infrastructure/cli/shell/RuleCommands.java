@@ -20,23 +20,33 @@
 
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
+import io.github.doriangrelu.keycloak.config.application.definition.CheckRealm;
+import io.github.doriangrelu.keycloak.config.application.definition.ElementExamination;
+import io.github.doriangrelu.keycloak.config.application.definition.RealmExamination;
 import io.github.doriangrelu.keycloak.config.application.definition.RuleBook;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Fix;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.Outcome;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.Rule;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.RuleSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.StringJoiner;
 import org.springframework.shell.core.command.annotation.Command;
 
-/** The rules in force (ADR-009): they do not depend on an opened realm. */
+/** The rules in force (ADR-009), and what they say about the opened realm (ADR-015). */
 public class RuleCommands {
 
     private final RuleBook ruleBook;
     private final ShellSession session;
+    private final CheckRealm checkRealm;
 
-    public RuleCommands(final RuleBook ruleBook, final ShellSession session) {
+    public RuleCommands(final RuleBook ruleBook, final ShellSession session, final CheckRealm checkRealm) {
         this.ruleBook = Objects.requireNonNull(ruleBook, "ruleBook");
         this.session = Objects.requireNonNull(session, "session");
+        this.checkRealm = Objects.requireNonNull(checkRealm, "checkRealm");
     }
 
     @Command(
@@ -59,5 +69,85 @@ public class RuleCommands {
         }
         DisabledRules.lines(style, rules.disablements()).forEach(lines::add);
         return lines.toString();
+    }
+
+    /**
+     * Reads the files only, even of a read-only realm, and writes nothing: the findings, even required ones, do not make
+     * the command fail.
+     */
+    @Command(
+            name = {"rules", "check"},
+            group = "Rules",
+            description = "Show every rule finding of the opened realm, each one fixable or by hand")
+    public String check() {
+        String folder = this.session.requireOpenedRealm();
+        ShellStyle style = this.session.style();
+        List<String> lines = new ArrayList<>();
+        RealmExamination examination =
+                this.checkRealm.check(folder, text -> lines.add(style.paint(Tone.WARNING, style.warn() + " " + text)));
+        lines.addAll(DisabledRules.lines(style, examination.disabled()));
+        if (examination.failures() > 0) {
+            lines.add(style.paint(Tone.TITLE, "Rule findings:"));
+            if (hasFailure(examination.realm())) {
+                lines.add("  " + style.paint(Tone.NAME, "realm"));
+                failures(style, examination.realm(), lines);
+            }
+            for (ElementExamination element : examination.elements()) {
+                if (hasFailure(element.fixes())) {
+                    lines.add(FindingLines.element(style, element.origin(), element.identifier()));
+                    failures(style, element.fixes(), lines);
+                }
+            }
+        }
+        unchecked(style, examination, lines);
+        if (examination.failures() == 0) {
+            lines.add(style.paint(Tone.MUTED, "No rule finding"));
+        } else {
+            int fixable = examination.fixable();
+            lines.add("%d %s: %d fixable, %d by hand"
+                    .formatted(
+                            examination.failures(),
+                            examination.failures() == 1 ? "finding" : "findings",
+                            fixable,
+                            examination.failures() - fixable));
+        }
+        return String.join(System.lineSeparator(), lines);
+    }
+
+    private static boolean hasFailure(final List<Fix> fixes) {
+        return fixes.stream().anyMatch(fix -> fix.finding().outcome() == Outcome.FAILED);
+    }
+
+    /** The failures, required before advice as the examination gives them, each marked fixable or by hand. */
+    private static void failures(final ShellStyle style, final List<Fix> fixes, final List<String> lines) {
+        fixes.stream()
+                .filter(fix -> fix.finding().outcome() == Outcome.FAILED)
+                .forEach(fix -> lines.add(FindingLines.finding(
+                        style, fix.finding(), Optional.of(fix.fixable() ? "fixable" : "by hand"))));
+    }
+
+    /** {@code Not checked (placeholders):}, a line per rule a placeholder keeps from checking; nothing when none. */
+    private static void unchecked(
+            final ShellStyle style, final RealmExamination examination, final List<String> lines) {
+        List<String> unchecked = new ArrayList<>();
+        unverifiable(examination.realm())
+                .forEach(ruleId -> unchecked.add("  realm" + style.paint(Tone.MUTED, "  " + ruleId)));
+        for (ElementExamination element : examination.elements()) {
+            String where = "  %s:%d %s"
+                    .formatted(element.origin().file(), element.origin().line(), element.identifier());
+            unverifiable(element.fixes())
+                    .forEach(ruleId -> unchecked.add(where + style.paint(Tone.MUTED, "  " + ruleId)));
+        }
+        if (!unchecked.isEmpty()) {
+            lines.add(style.paint(Tone.TITLE, "Not checked (placeholders):"));
+            lines.addAll(unchecked);
+        }
+    }
+
+    private static List<String> unverifiable(final List<Fix> fixes) {
+        return fixes.stream()
+                .filter(fix -> fix.finding().outcome() == Outcome.UNVERIFIABLE)
+                .map(fix -> fix.finding().ruleId())
+                .toList();
     }
 }

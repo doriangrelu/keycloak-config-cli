@@ -20,6 +20,7 @@
 
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
+import io.github.doriangrelu.keycloak.config.application.definition.CheckRealm;
 import io.github.doriangrelu.keycloak.config.application.definition.ConnectTarget;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateClient;
 import io.github.doriangrelu.keycloak.config.application.definition.CreateGroup;
@@ -102,8 +103,9 @@ public class ShellCommandConfiguration {
     }
 
     @Bean
-    public RuleCommands ruleCommands(final RuleBook ruleBook, final ShellSession shellSession) {
-        return new RuleCommands(ruleBook, shellSession);
+    public RuleCommands ruleCommands(
+            final RuleBook ruleBook, final ShellSession shellSession, final CheckRealm checkRealm) {
+        return new RuleCommands(ruleBook, shellSession, checkRealm);
     }
 
     @Bean

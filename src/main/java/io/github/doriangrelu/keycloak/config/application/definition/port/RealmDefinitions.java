@@ -105,7 +105,10 @@ public interface RealmDefinitions {
      */
     ElementKeys preview(String folder, ElementDefinition definition, Optional<Origin> existing, ElementKeys added);
 
-    /** The keys of each element read, by origin: the same origins as {@link #load}. */
+    /**
+     * The keys of each element read, by origin: the same origins as {@link #load}. The entries come in the order of
+     * the files, then by position in each file.
+     */
     Map<Origin, ElementKeys> elementKeys(String folder);
 
     /**

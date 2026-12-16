@@ -26,7 +26,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.util.Locale;
 import java.util.Optional;
 
-/** The lines of the rule findings, shared by the commands that show them: {@code realm open}, the {@code show}. */
+/** The lines of the rule findings, shared by the commands that show them: {@code realm open}, the {@code show}, {@code rules check}. */
 final class FindingLines {
 
     private FindingLines() {}
@@ -38,19 +38,19 @@ final class FindingLines {
     }
 
     /**
-     * A finding, {@code    [<severity>] <rule>: <message>}, red when required.
+     * A finding, {@code    [<severity>] <rule>: <message>}, red when required, yellow for advice; with a mark,
+     * {@code    [<severity>] <rule> (<mark>): <message>}, the mark in grey.
      *
-     * @param mark what follows the message in parentheses, empty for nothing
+     * @param mark what follows the rule in parentheses, such as {@code fixable}; empty for nothing
      */
     static String finding(final ShellStyle style, final Finding finding, final Optional<String> mark) {
         Tone tone = finding.severity() == Severity.REQUIRED ? Tone.ERROR : Tone.WARNING;
-        return style.paint(
-                tone,
-                "    [%s] %s: %s%s"
-                        .formatted(
-                                finding.severity().name().toLowerCase(Locale.ROOT),
-                                finding.ruleId(),
-                                finding.message(),
-                                mark.map(text -> " (" + text + ")").orElse("")));
+        String rule = "    [%s] %s".formatted(finding.severity().name().toLowerCase(Locale.ROOT), finding.ruleId());
+        if (mark.isEmpty()) {
+            return style.paint(tone, rule + ": " + finding.message());
+        }
+        return style.paint(tone, rule)
+                + style.paint(Tone.MUTED, " (" + mark.get() + ")")
+                + style.paint(tone, ": " + finding.message());
     }
 }
