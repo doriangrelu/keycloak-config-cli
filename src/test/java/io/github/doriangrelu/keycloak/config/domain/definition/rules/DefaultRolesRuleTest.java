@@ -108,4 +108,31 @@ class DefaultRolesRuleTest {
         assertThat(hardened.realmComposites()).isEmpty();
         assertThat(hardened.clientComposites()).isEqualTo(Map.of("account", List.of("view-profile", "manage-account")));
     }
+
+    @Test
+    void theFixRemovesOfflineAccessAndUmaAuthorization() {
+        ElementKeys role =
+                role("default-roles-shop", "editor", "offline_access", "reader", "uma_authorization", "admin");
+
+        assertThat(this.rule.fixes(role))
+                .containsExactly(KeyChange.set(
+                        KeyPath.parse("composites.realm"),
+                        Optional.of(listed("editor", "offline_access", "reader", "uma_authorization", "admin")),
+                        listed("editor", "reader", "admin")));
+    }
+
+    @Test
+    void aTemplatedCompositeIsKept() {
+        assertThat(this.rule.fixes(role("default-roles-shop", "{{role}}", "offline_access")))
+                .containsExactly(KeyChange.set(
+                        KeyPath.parse("composites.realm"),
+                        Optional.of(listed("{{role}}", "offline_access")),
+                        listed("{{role}}")));
+    }
+
+    @Test
+    void aRoleWithoutTheTwoRolesHasNoFix() {
+        assertThat(this.rule.fixes(role("default-roles-shop", "editor"))).isEmpty();
+        assertThat(this.rule.fixes(keys("name", scalar("default-roles-shop")))).isEmpty();
+    }
 }

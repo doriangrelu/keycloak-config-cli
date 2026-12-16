@@ -118,4 +118,9 @@ class DefinedRolesRuleTest {
     void group_without_roles_passes() {
         assertThat(check(ElementKeys.empty())).isEqualTo(Outcome.PASSED);
     }
+
+    @Test
+    void anUndefinedRoleIsFixedByHand() {
+        assertThat(this.rule.fixes(keys("realmRoles", listed("nope")))).isEmpty();
+    }
 }

@@ -21,7 +21,10 @@
 package io.github.doriangrelu.keycloak.config.domain.definition.rules;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.ApplicationType;
+import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -87,6 +90,65 @@ public record DeclarativeRule(
             }
         }
         return result;
+    }
+
+    /**
+     * The fix deduced from the checks, each failed one in order, on the element already changed by the previous ones:
+     * a missing key takes the default of the rule when that makes the check pass, {@code equals} sets its value,
+     * {@code absent} removes the key, {@code not-one-of} removes the forbidden values of a list. Any other failed check
+     * leaves the whole rule to be fixed by hand: the fix is empty. A default never replaces a written value, and a
+     * value with a placeholder is not judged, so it is never fixed. A key changed twice keeps its first value before
+     * and its last value after.
+     */
+    @Override
+    public List<KeyChange> fixes(final ElementKeys keys) {
+        Map<KeyPath, KeyChange> changes = new LinkedHashMap<>();
+        ElementKeys working = keys;
+        for (Check check : this.checks) {
+            if (check.evaluate(working) != Outcome.FAILED) {
+                continue;
+            }
+            Optional<KeyChange> change = fixOf(check, working);
+            if (change.isEmpty()) {
+                return List.of();
+            }
+            working = working.changed(List.of(change.get()));
+            changes.merge(
+                    check.key(),
+                    change.get(),
+                    (first, last) -> new KeyChange(first.key(), first.before(), last.after()));
+        }
+        return List.copyOf(changes.values());
+    }
+
+    private Optional<KeyChange> fixOf(final Check check, final ElementKeys keys) {
+        KeyPath key = check.key();
+        Optional<KeyValue> written = keys.get(key);
+        Optional<KeyValue> proposed = this.defaults.get(key);
+        if (written.isEmpty()
+                && proposed.isPresent()
+                && check.evaluate(keys.with(new ElementKeys(Map.of(key, proposed.get())))) == Outcome.PASSED) {
+            return Optional.of(KeyChange.set(key, written, proposed.get()));
+        }
+        return switch (check.operator()) {
+            case EQUALS ->
+                Optional.of(KeyChange.set(
+                        key,
+                        written,
+                        new KeyValue.Scalar(new TemplatedValue(check.operands().get(0)))));
+            case ABSENT -> written.map(value -> KeyChange.remove(key, value));
+            case NOT_ONE_OF -> {
+                if (written.orElse(null) instanceof KeyValue.Listed listed) {
+                    List<TemplatedValue> kept = listed.values().stream()
+                            .filter(value ->
+                                    value.isTemplated() || !check.operands().contains(value.raw()))
+                            .toList();
+                    yield Optional.of(KeyChange.set(key, written, new KeyValue.Listed(kept)));
+                }
+                yield Optional.empty();
+            }
+            default -> Optional.empty();
+        };
     }
 
     /** The application type of a client view, deduced as the editing model does (see {@link ApplicationType#deduce}). */

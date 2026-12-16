@@ -128,4 +128,10 @@ class UniqueIdentifierRuleTest {
         assertThat(rule.check(keys("path", scalar("/a")), context(realm, new Origin("groups.yaml", 7))))
                 .isEqualTo(Outcome.PASSED);
     }
+
+    @Test
+    void aDuplicatedIdentifierIsFixedByHand() {
+        assertThat(new UniqueIdentifierRule(RuleElement.CLIENT).fixes(keys("clientId", scalar("app"))))
+                .isEmpty();
+    }
 }

@@ -22,6 +22,7 @@ package io.github.doriangrelu.keycloak.config.domain.definition.rules;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -89,5 +90,20 @@ public final class DefaultRolesRule implements Rule {
             }
         }
         return unverifiable ? Outcome.UNVERIFIABLE : Outcome.PASSED;
+    }
+
+    /** Removes {@code offline_access} and {@code uma_authorization} from the realm composites; the others are kept, in order. */
+    @Override
+    public List<KeyChange> fixes(final ElementKeys keys) {
+        if (!(keys.get(REALM_COMPOSITES).orElse(null) instanceof KeyValue.Listed listed)) {
+            return List.of();
+        }
+        List<TemplatedValue> kept = listed.values().stream()
+                .filter(composite -> composite.isTemplated() || !FORBIDDEN.contains(composite.raw()))
+                .toList();
+        if (kept.size() == listed.values().size()) {
+            return List.of();
+        }
+        return List.of(KeyChange.set(REALM_COMPOSITES, Optional.of(listed), new KeyValue.Listed(kept)));
     }
 }

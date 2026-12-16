@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.domain.definition.rules;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -48,5 +49,15 @@ public record ElementKeys(Map<KeyPath, KeyValue> values) {
         Map<KeyPath, KeyValue> merged = new LinkedHashMap<>(this.values);
         merged.putAll(added.values);
         return new ElementKeys(merged);
+    }
+
+    /** The keys of this element once the changes are applied, in order; the other keys are kept. */
+    public ElementKeys changed(final List<KeyChange> changes) {
+        Map<KeyPath, KeyValue> changed = new LinkedHashMap<>(this.values);
+        for (KeyChange change : changes) {
+            change.after()
+                    .ifPresentOrElse(value -> changed.put(change.key(), value), () -> changed.remove(change.key()));
+        }
+        return new ElementKeys(changed);
     }
 }

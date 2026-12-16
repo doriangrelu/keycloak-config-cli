@@ -254,4 +254,174 @@ class DeclarativeRuleTest {
                 .isInstanceOf(InvalidRulesException.class)
                 .hasMessageContaining("client.nomessage");
     }
+
+    private static KeyValue listed(final String... texts) {
+        return new KeyValue.Listed(
+                List.of(texts).stream().map(TemplatedValue::of).toList());
+    }
+
+    private static DeclarativeRule rule(final ElementKeys defaults, final Check... checks) {
+        return new DeclarativeRule(
+                "realm.test",
+                RuleElement.REALM,
+                Optional.empty(),
+                List.of(),
+                defaults,
+                List.of(checks),
+                Severity.ADVICE,
+                "m");
+    }
+
+    private static final KeyPath POLICY = KeyPath.parse("passwordPolicy");
+
+    private static final DeclarativeRule PASSWORD_POLICY = rule(
+            new ElementKeys(Map.of(POLICY, scalar("length(12) and digits(1)"))),
+            new Check(POLICY, Operator.MATCHES, List.of(".*\\blength\\((1[2-9]|[2-9][0-9])\\).*")),
+            new Check(POLICY, Operator.MATCHES, List.of(".*\\bdigits\\([1-9][0-9]*\\).*")));
+
+    private static final KeyPath SCOPES = KeyPath.parse("defaultDefaultClientScopes");
+
+    private static final DeclarativeRule DEFAULT_SCOPES = rule(
+            new ElementKeys(Map.of(SCOPES, listed("profile", "email"))),
+            new Check(SCOPES, Operator.PRESENT, List.of()),
+            new Check(SCOPES, Operator.NOT_ONE_OF, List.of("offline_access", "web-origins")));
+
+    @Test
+    void aMissingKeyTakesTheDefaultThatPasses() {
+        assertThat(PKCE.fixes(spa(Map.of())))
+                .containsExactly(KeyChange.set(PKCE_KEY, Optional.empty(), scalar("S256")));
+        assertThat(PASSWORD_POLICY.fixes(ElementKeys.empty()))
+                .containsExactly(KeyChange.set(POLICY, Optional.empty(), scalar("length(12) and digits(1)")));
+    }
+
+    @Test
+    void aDefaultNeverReplacesAWrittenValue() {
+        assertThat(PASSWORD_POLICY.fixes(new ElementKeys(Map.of(POLICY, scalar("length(8)")))))
+                .isEmpty();
+    }
+
+    @Test
+    void aDefaultThatDoesNotPassIsNotTaken() {
+        DeclarativeRule rule = rule(
+                new ElementKeys(Map.of(POLICY, scalar("length(8)"))),
+                new Check(POLICY, Operator.MATCHES, List.of(".*length\\(12\\).*")));
+
+        assertThat(rule.fixes(ElementKeys.empty())).isEmpty();
+    }
+
+    @Test
+    void equalsSetsTheValue() {
+        KeyPath implicit = KeyPath.parse("implicitFlowEnabled");
+        DeclarativeRule rule = rule(ElementKeys.empty(), new Check(implicit, Operator.EQUALS, List.of("false")));
+
+        assertThat(rule.fixes(new ElementKeys(Map.of(implicit, scalar("true")))))
+                .containsExactly(KeyChange.set(implicit, Optional.of(scalar("true")), scalar("false")));
+        assertThat(rule.fixes(ElementKeys.empty()))
+                .containsExactly(KeyChange.set(implicit, Optional.empty(), scalar("false")));
+    }
+
+    @Test
+    void aTemplatedValueIsNotFixed() {
+        KeyPath implicit = KeyPath.parse("implicitFlowEnabled");
+        DeclarativeRule rule = rule(ElementKeys.empty(), new Check(implicit, Operator.EQUALS, List.of("false")));
+
+        assertThat(rule.fixes(new ElementKeys(Map.of(implicit, scalar("{{implicit}}")))))
+                .isEmpty();
+    }
+
+    @Test
+    void absentRemovesTheKey() {
+        KeyPath secret = KeyPath.parse("secret");
+        DeclarativeRule rule = rule(ElementKeys.empty(), new Check(secret, Operator.ABSENT, List.of()));
+
+        assertThat(rule.fixes(new ElementKeys(Map.of(secret, scalar("s3cr3t")))))
+                .containsExactly(KeyChange.remove(secret, scalar("s3cr3t")));
+    }
+
+    @Test
+    void notOneOfRemovesTheForbiddenValuesOfAList() {
+        KeyValue written = listed("profile", "offline_access", "web-origins", "custom");
+
+        assertThat(DEFAULT_SCOPES.fixes(new ElementKeys(Map.of(SCOPES, written))))
+                .containsExactly(KeyChange.set(SCOPES, Optional.of(written), listed("profile", "custom")));
+    }
+
+    @Test
+    void notOneOfKeepsATemplatedValue() {
+        KeyValue written = listed("offline_access", "{{scope}}");
+
+        assertThat(DEFAULT_SCOPES.fixes(new ElementKeys(Map.of(SCOPES, written))))
+                .containsExactly(KeyChange.set(SCOPES, Optional.of(written), listed("{{scope}}")));
+    }
+
+    @Test
+    void notOneOfOnAScalarHasNoFix() {
+        assertThat(DEFAULT_SCOPES.fixes(new ElementKeys(Map.of(SCOPES, scalar("offline_access")))))
+                .isEmpty();
+    }
+
+    @Test
+    void matchesNoneMatchesOneOfAndPresentWithoutDefaultHaveNoFix() {
+        KeyPath key = KeyPath.parse("k");
+        ElementKeys written = new ElementKeys(Map.of(key, scalar("bad")));
+
+        assertThat(rule(ElementKeys.empty(), new Check(key, Operator.MATCHES, List.of("good")))
+                        .fixes(written))
+                .isEmpty();
+        assertThat(rule(ElementKeys.empty(), new Check(key, Operator.NONE_MATCHES, List.of("bad")))
+                        .fixes(written))
+                .isEmpty();
+        assertThat(rule(ElementKeys.empty(), new Check(key, Operator.ONE_OF, List.of("good", "fine")))
+                        .fixes(written))
+                .isEmpty();
+        assertThat(rule(ElementKeys.empty(), new Check(key, Operator.AT_MOST, List.of("3")))
+                        .fixes(new ElementKeys(Map.of(key, scalar("5")))))
+                .isEmpty();
+        assertThat(rule(ElementKeys.empty(), new Check(key, Operator.AT_LEAST, List.of("8")))
+                        .fixes(new ElementKeys(Map.of(key, scalar("5")))))
+                .isEmpty();
+        assertThat(rule(ElementKeys.empty(), new Check(key, Operator.PRESENT, List.of()))
+                        .fixes(ElementKeys.empty()))
+                .isEmpty();
+        assertThat(NO_WILDCARD.fixes(new ElementKeys(Map.of(KeyPath.parse("redirectUris"), listed("*")))))
+                .isEmpty();
+    }
+
+    @Test
+    void oneCheckWithoutFixLeavesTheWholeRuleByHand() {
+        KeyPath implicit = KeyPath.parse("implicitFlowEnabled");
+        KeyPath uris = KeyPath.parse("redirectUris");
+        DeclarativeRule rule = rule(
+                ElementKeys.empty(),
+                new Check(implicit, Operator.EQUALS, List.of("false")),
+                new Check(uris, Operator.NONE_MATCHES, List.of("^\\*$")));
+
+        assertThat(rule.fixes(new ElementKeys(Map.of(implicit, scalar("true"), uris, listed("*")))))
+                .isEmpty();
+    }
+
+    @Test
+    void aPresentCheckIsFixedByTheDefault() {
+        assertThat(DEFAULT_SCOPES.fixes(ElementKeys.empty()))
+                .containsExactly(KeyChange.set(SCOPES, Optional.empty(), listed("profile", "email")));
+    }
+
+    @Test
+    void aKeyChangedTwiceKeepsItsFirstBeforeAndItsLastAfter() {
+        KeyPath key = KeyPath.parse("k");
+        DeclarativeRule rule = rule(
+                ElementKeys.empty(),
+                new Check(key, Operator.EQUALS, List.of("x")),
+                new Check(key, Operator.ABSENT, List.of()));
+
+        assertThat(rule.fixes(new ElementKeys(Map.of(key, scalar("y")))))
+                .containsExactly(new KeyChange(key, Optional.of(scalar("y")), Optional.empty()));
+    }
+
+    @Test
+    void aPassingRuleHasNoFix() {
+        assertThat(PKCE.fixes(spa(Map.of(PKCE_KEY, scalar("S256"))))).isEmpty();
+        assertThat(DEFAULT_SCOPES.fixes(new ElementKeys(Map.of(SCOPES, listed("profile")))))
+                .isEmpty();
+    }
 }
