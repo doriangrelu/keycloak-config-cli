@@ -219,6 +219,39 @@ class RulesCheckIT {
     }
 
     @Test
+    void requiredFindingsComeBeforeAdviceUnderOneElement() {
+        contexts().run(context -> {
+            file("00-realm.yaml", "realm: demo\nenabled: true\n");
+
+            Outcome outcome = script(context, "realm open demo", "rules check");
+
+            String output = outcome.output();
+            String checked = output.substring(output.lastIndexOf("Rule findings:\n"));
+            assertThat(checked.lastIndexOf("[required]")).isLessThan(checked.indexOf("[advice]"));
+        });
+    }
+
+    @Test
+    void aRealmWithOnlyPlaceholderFindingsEndsWithNoRuleFinding() {
+        contexts().run(context -> {
+            script(context, "realm create --folder demo --realm demo --format yaml");
+            Path realm = this.root.resolve("demo").resolve("00-realm.yaml");
+            Files.writeString(
+                    realm,
+                    Files.readString(realm, StandardCharsets.UTF_8) + "sslRequired: \"{{ssl}}\"\n",
+                    StandardCharsets.UTF_8);
+
+            Outcome outcome = script(context, "realm open demo", "rules check");
+
+            String output = outcome.output();
+            String checked = output.substring(output.lastIndexOf("Not checked (placeholders):\n"));
+            assertThat(output).as(output).endsWith("No rule finding\n");
+            assertThat(checked).startsWith("Not checked (placeholders):\n  realm  realm.ssl-required\n");
+            assertThat(checked).doesNotContain("Rule findings:");
+        });
+    }
+
+    @Test
     void withoutAnOpenedRealmTheCommandFails() {
         contexts().run(context -> {
             Outcome outcome = script(context, "rules check");
