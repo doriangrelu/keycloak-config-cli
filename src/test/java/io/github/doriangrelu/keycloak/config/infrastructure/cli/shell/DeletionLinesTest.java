@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citation;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citing;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.CitingKind;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Mention;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
@@ -55,6 +56,15 @@ class DeletionLinesTest {
     }
 
     private static DeletionPlan plan(final List<Citation> citations, final Optional<String> kept) {
+        return refused(citations, List.of(), List.of(), List.of(), kept);
+    }
+
+    private static DeletionPlan refused(
+            final List<Citation> citations,
+            final List<Citation> manual,
+            final List<Citation> uncertain,
+            final List<Mention> mentions,
+            final Optional<String> kept) {
         Origin client = new Origin("20-clients.yaml", 9);
         return new DeletionPlan(
                 ElementRef.client("shop-web"),
@@ -65,9 +75,9 @@ class DeletionLinesTest {
                                 new Origin("30-roles.yaml", 20),
                                 Optional.empty())),
                 citations,
-                List.of(),
-                List.of(),
-                List.of(),
+                manual,
+                uncertain,
+                mentions,
                 kept);
     }
 
@@ -91,8 +101,8 @@ class DeletionLinesTest {
                         row("roles of shop-web (2): manager, viewer", 57, "30-roles.yaml:20"),
                         row("shop-admin  composites.client.\"shop-web\": manager, viewer", 57, "30-roles.yaml:12"),
                         row("/team  clientRoles.\"shop-web\": manager", 57, "40-groups.yaml:4"),
-                        "The clients stay declared (clients: []): at the next import, Keycloak keeps no client"
-                                + " missing from the files.");
+                        "⚠ The clients stay declared (clients: []): at the next import, Keycloak keeps no"
+                                + " client missing from the files.");
     }
 
     @Test
@@ -110,5 +120,57 @@ class DeletionLinesTest {
 
         assertThat(DeletionLines.of(ShellStyle.plain(), plan))
                 .endsWith(row("shop-web  clientScopeMappings.\"shop-web\"", 40, "50-links.yaml"));
+    }
+
+    @Test
+    void aKeyRemovedWholeShowsNoValue() {
+        Citing team = new Citing(CitingKind.GROUP, "/team", new Origin("40-groups.yaml", 4));
+        KeyPath key = new KeyPath(List.of("clientRoles", "shop-web"));
+        DeletionPlan plan = plan(
+                List.of(new Citation(
+                        ElementRef.client("shop-web"),
+                        team,
+                        key,
+                        "[]",
+                        Optional.of(new Removal.Key("40-groups.yaml", Optional.of(team.origin()), key)))),
+                Optional.empty());
+
+        assertThat(DeletionLines.of(ShellStyle.plain(), plan))
+                .endsWith(row("/team  clientRoles.\"shop-web\"", 38, "40-groups.yaml:4"));
+    }
+
+    @Test
+    void aRefusalListsTheCitationsToHandleByHandLikeThePlan() {
+        Citing mapper = new Citing(CitingKind.IDENTITY_PROVIDER_MAPPER, "to-manager", new Origin("50-links.yaml", 7));
+        Citing bob = new Citing(CitingKind.USER, "bob", new Origin("50-links.yaml", 3));
+        Citing api = new Citing(CitingKind.CLIENT, "shop-api", new Origin("20-clients.yaml", 31));
+        KeyPath role = new KeyPath(List.of("config", "role"));
+        KeyPath placeholder = new KeyPath(List.of("clientRoles", "{{app}}"));
+        KeyPath policies = new KeyPath(List.of("authorizationSettings", "policies"));
+        DeletionPlan plan = refused(
+                List.of(),
+                List.of(new Citation(
+                        ElementRef.clientRole("shop-web", "manager"),
+                        mapper,
+                        role,
+                        "shop-web.manager",
+                        Optional.empty())),
+                List.of(new Citation(
+                        ElementRef.clientRole("shop-web", "manager"),
+                        bob,
+                        placeholder,
+                        "manager",
+                        Optional.of(new Removal.Value(
+                                "50-links.yaml", Optional.of(bob.origin()), placeholder, "manager")))),
+                List.of(new Mention(api, policies, "shop-web/manager")),
+                Optional.empty());
+
+        assertThat(DeletionLines.refused(ShellStyle.plain(), plan))
+                .containsExactly(
+                        "Client 'shop-web' cannot be deleted: handle these citations by hand first",
+                        row("to-manager  config.role: shop-web.manager", 53, "50-links.yaml:7"),
+                        row("bob  clientRoles.\"{{app}}\": manager", 53, "50-links.yaml:3")
+                                + " (placeholder: may cite it)",
+                        row("shop-api  authorizationSettings.policies  mentions it", 53, "20-clients.yaml:31"));
     }
 }

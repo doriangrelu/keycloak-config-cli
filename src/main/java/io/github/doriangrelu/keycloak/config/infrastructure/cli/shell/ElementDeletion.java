@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.cli.shell;
 
 import io.github.doriangrelu.keycloak.config.application.definition.DeleteElement;
+import io.github.doriangrelu.keycloak.config.application.definition.DeletionRefusedException;
 import io.github.doriangrelu.keycloak.config.domain.definition.DeletionPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import java.io.PrintWriter;
@@ -62,8 +63,15 @@ final class ElementDeletion {
         String folder = this.session.requireOpenedRealm();
         ShellStyle style = this.session.style();
         PrintWriter writer = context.outputWriter();
-        DeletionPlan plan = this.deleteElement.plan(
-                folder, element, text -> writer.println(style.paint(Tone.WARNING, style.warn() + " " + text)));
+        DeletionPlan plan;
+        try {
+            plan = this.deleteElement.plan(
+                    folder, element, text -> writer.println(style.paint(Tone.WARNING, style.warn() + " " + text)));
+        } catch (DeletionRefusedException e) {
+            // a message, as every failure: plain, the shell paints it
+            throw new RefusedDeletionException(
+                    String.join("\n", DeletionLines.refused(ShellStyle.plain(), e.plan())), e);
+        }
         DeletionLines.of(style, plan).forEach(writer::println);
         ConsoleQuestions questions = new ConsoleQuestions(context.inputReader(), writer, style);
         this.declarationWarning.afterDeletion(questions, folder, plan).ifPresent(writer::println);

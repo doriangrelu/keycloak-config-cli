@@ -24,18 +24,21 @@ import io.github.doriangrelu.keycloak.config.domain.definition.DeletionPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citation;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citing;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
  * The plan of a deletion (ADR-015): {@code Will be deleted:}, then the element and what goes with it, then the
  * citations removed, the values an object writes under one key joined; the positions are aligned on the longest text.
- * Then the message of a type that stays declared.
+ * Then the message of a type that stays declared. A refused deletion lists the citations to handle by hand the same
+ * way.
  */
 final class DeletionLines {
 
@@ -45,47 +48,93 @@ final class DeletionLines {
 
     private DeletionLines() {}
 
-    /** A line: what is removed, painted and plain (for the width), and where it is written. */
-    private record Row(String text, String painted, Origin where) {}
+    /** A line: its text, painted and plain (for the width), where it is written, then what follows the position. */
+    private record Row(String text, String painted, Origin where, String suffix) {}
 
     /** The citations of one object under one key. */
     private record Holder(Citing citing, KeyPath key) {}
 
+    /** The values an object writes under a key, and whether the whole key is removed. */
+    private static final class Values {
+        private final Set<String> written = new LinkedHashSet<>();
+        private boolean wholeKey;
+    }
+
     static List<String> of(final ShellStyle style, final DeletionPlan plan) {
         List<Row> rows = new ArrayList<>();
-        plan.deleted().forEach(deleted -> rows.add(new Row(deleted.label(), deleted.label(), deleted.origin())));
-        Map<Holder, Set<String>> values = new LinkedHashMap<>();
-        for (Citation citation : plan.citations()) {
-            values.computeIfAbsent(new Holder(citation.citing(), citation.key()), holder -> new LinkedHashSet<>())
-                    .add(citation.written());
-        }
-        values.forEach((holder, written) -> rows.add(citation(style, holder, written)));
-        int width = rows.stream().mapToInt(row -> row.text().length()).max().orElse(0);
+        plan.deleted().forEach(deleted -> rows.add(new Row(deleted.label(), deleted.label(), deleted.origin(), "")));
+        rows.addAll(citations(style, plan.citations(), ""));
         List<String> lines = new ArrayList<>();
         lines.add(style.paint(Tone.TITLE, "Will be deleted:"));
-        rows.forEach(row -> lines.add(INDENT
-                + row.painted()
-                + " ".repeat(width - row.text().length())
-                + GAP
-                + style.paint(Tone.MUTED, where(row.where()))));
-        plan.keptDeclaration().ifPresent(lines::add);
+        lines.addAll(aligned(style, rows));
+        plan.keptDeclaration().ifPresent(kept -> lines.add(style.paint(Tone.WARNING, style.warn() + " " + kept)));
         return lines;
     }
 
     /**
-     * {@code <name>  <key>: <values>}; the values are left out when they are only the last segment of the key, such as
+     * A refused deletion: the citations that cannot be removed, those whose placeholder may cite the element, then the
+     * free texts that mention it.
+     */
+    static List<String> refused(final ShellStyle style, final DeletionPlan plan) {
+        List<Row> rows = new ArrayList<>(citations(style, plan.manual(), ""));
+        rows.addAll(citations(style, plan.uncertain(), style.paint(Tone.WARNING, " (placeholder: may cite it)")));
+        plan.mentions().forEach(mention -> {
+            String text = DetailLines.key(mention.key()) + GAP + "mentions it";
+            rows.add(row(style, mention.citing(), text));
+        });
+        List<String> lines = new ArrayList<>();
+        lines.add(plan.element().label() + " cannot be deleted: handle these citations by hand first");
+        lines.addAll(aligned(style, rows));
+        return lines;
+    }
+
+    private static List<String> aligned(final ShellStyle style, final List<Row> rows) {
+        int width = rows.stream().mapToInt(row -> row.text().length()).max().orElse(0);
+        return rows.stream()
+                .map(row -> INDENT
+                        + row.painted()
+                        + " ".repeat(width - row.text().length())
+                        + GAP
+                        + style.paint(Tone.MUTED, where(row.where()))
+                        + row.suffix())
+                .toList();
+    }
+
+    /**
+     * {@code <name>  <key>: <values>}, one line per object and key; a key removed whole is shown alone, such as
      * {@code clientScopeMappings."shop-web"}.
      */
-    private static Row citation(final ShellStyle style, final Holder holder, final Set<String> written) {
-        String key = DetailLines.key(holder.key());
-        if (!(written.size() == 1 && written.contains(holder.key().segments().getLast()))) {
-            key += ": " + String.join(", ", written);
+    private static List<Row> citations(final ShellStyle style, final List<Citation> citations, final String suffix) {
+        Map<Holder, Values> holders = new LinkedHashMap<>();
+        for (Citation citation : citations) {
+            Values values =
+                    holders.computeIfAbsent(new Holder(citation.citing(), citation.key()), holder -> new Values());
+            values.written.add(citation.written());
+            values.wholeKey |= wholeKey(citation);
         }
-        String name = holder.citing().name();
-        return new Row(
-                name + GAP + key,
-                style.paint(Tone.NAME, name) + GAP + key,
-                holder.citing().origin());
+        List<Row> rows = new ArrayList<>();
+        holders.forEach((holder, values) -> {
+            String key = DetailLines.key(holder.key());
+            if (!values.wholeKey) {
+                key += ": " + String.join(", ", values.written);
+            }
+            Row row = row(style, holder.citing(), key);
+            rows.add(new Row(row.text(), row.painted(), row.where(), suffix));
+        });
+        return rows;
+    }
+
+    /** Whether the citation goes with its whole key, rather than one of its values or its object. */
+    private static boolean wholeKey(final Citation citation) {
+        Optional<Removal> removal = citation.removal();
+        return removal.isPresent()
+                && removal.get() instanceof Removal.Key key
+                && key.key().equals(citation.key());
+    }
+
+    private static Row row(final ShellStyle style, final Citing citing, final String text) {
+        String name = citing.name();
+        return new Row(name + GAP + text, style.paint(Tone.NAME, name) + GAP + text, citing.origin(), "");
     }
 
     /** {@code <file>:<line>}, or the file alone for its root (line 0). */

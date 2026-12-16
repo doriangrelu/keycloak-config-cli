@@ -207,12 +207,10 @@ class ElementDeleteIT {
             Outcome outcome = script(context, "client delete shop-web --apply");
 
             assertThat(outcome.exitCode()).isEqualTo(2);
-            assertThat(outcome.output())
-                    .contains("Client 'shop-web' cannot be deleted: handle these citations by hand first")
-                    .contains("identity provider mapper to-manager")
-                    .doesNotContain("Delete these elements?")
-                    .doesNotContain("Will be deleted:")
-                    .doesNotContain("✔");
+            assertThat(outcome.output().lines().toList())
+                    .containsExactly(
+                            "Client 'shop-web' cannot be deleted: handle these citations by hand first",
+                            "  to-manager  config.role: shop-web.manager  50-links.yaml:7");
             assertThat(files()).isEqualTo(before);
         });
     }
