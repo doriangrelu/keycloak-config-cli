@@ -84,7 +84,7 @@ Trois commandes : `client delete <clientId>`, `role delete <name> [--client <cli
 | `equals: v` | poser `v` |
 | `absent` | retirer la clé |
 | `not-one-of` sur une liste | retirer de la liste les valeurs interdites |
-| Tout autre cas (`matches`, `none-matches`, `one-of` sans valeur par défaut, `not-one-of` sur une valeur simple, `present`) | aucune : `by hand` |
+| Tout autre cas sur une clé écrite ou sans valeur par défaut qui passe (`matches`, `none-matches`, `one-of`, `at-most`, `at-least`, `not-one-of` sur une valeur simple, `present`) | aucune : `by hand` |
 
 - *Choix de conception :* une valeur par défaut ne remplace jamais une valeur écrite, comme à la création (ADR-009). Une `passwordPolicy` écrite mais trop faible reste `by hand` (ses autres clauses seraient perdues) ; une liste `defaultDefaultClientScopes` écrite perd seulement ses valeurs interdites (`not-one-of`), les scopes propres au realm restent.
 - Une règle Java fournit sa propre correction, ou aucune. `realm.default-roles.no-offline-access` retire `offline_access` et `uma_authorization` des composites du rôle par défaut ; les règles de cohérence (identifiant unique, rôles définis) n'en ont pas.
