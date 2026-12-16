@@ -177,7 +177,7 @@ class KeyViewsTest {
     @Test
     void anUnreadableFileHasNoElement() throws IOException {
         write("20-clients.yaml", REALM + "clients:\n  - clientId: app\n");
-        write("30-roles.yaml", "roles: [unclosed\n");
+        write("30-roles.yaml", REALM + "roles: [unclosed\n");
 
         Map<Origin, ElementKeys> views = this.files.elementKeys("demo");
 
@@ -362,7 +362,7 @@ class KeyViewsTest {
     @Test
     void anUnreadableFileHasNoWrittenSettings() throws IOException {
         write("00-realm.yaml", REALM + "displayName: Demo\n");
-        write("30-roles.yaml", "roles: [unclosed\n");
+        write("30-roles.yaml", REALM + "roles: [unclosed\n");
 
         assertThat(this.files.realmWrittenKeys("demo")).containsOnlyKeys("00-realm.yaml");
     }
