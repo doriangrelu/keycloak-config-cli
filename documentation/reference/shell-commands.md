@@ -531,7 +531,7 @@ Writes the fixes of the rule findings of the opened realm. It needs an opened re
 | `--rule <id>` | Only this rule; repeat the option or separate the identifiers with commas. An identifier that is not a rule in force: exit code `2` |
 | `--apply` | Write every fix without asking |
 
-The filters apply to the fixes and to the findings left by hand. A fix is a line `<identifier>  <key>: <before> -> <after>  (<rule>)`: `(absent)` is a key that is not written yet, `(removed)` a key that goes away, a list is shown `[a, b]`, an object `(object)`, and a secret value `(hidden)`. `  type: custom -> spa` ends the line of a client whose type changes, and `  in 20-clients.yaml, 20-clients.qua.yaml` the line of a fix written in several files.
+The filters apply to the fixes and to the findings left by hand. A fix is a line `<identifier>  <key>: <before> -> <after>  (<rule>)`: `(absent)` is a key that is not written yet, `(removed)` a key that goes away, a list is shown `[a, b]`, an object `(object)`, and a secret value `(hidden)`. `  type: custom -> spa` ends the line of a client whose type changes, and `  in 20-clients.yaml, 20-clients.qua.yaml` the line of a fix written in several files, or of a fix of one copy when another copy of the element has a different fix.
 
 ```text
 > rules fix --apply

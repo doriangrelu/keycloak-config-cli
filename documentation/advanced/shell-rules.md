@@ -169,7 +169,7 @@ To fix by hand:
 Where the keys go:
 
 - **The realm.** A key is written in every file that holds it at the top level, environment files included, so that no file keeps the old value. A key that no non-environment file holds goes in the realm file, the first file (by name, environment files left aside) that writes `realm:`. A key inside an object goes in the file that holds the object. When a file holding the key writes another value than the one shown, or a placeholder, nothing is written for that finding: it is listed under `To fix by hand:`.
-- **A client, role or group written in several files** (the same identifier in `20-clients.yaml` and `20-clients.qua.yaml`) is examined in each copy. A fix identical in all of them is one line that writes each copy (`  in 20-clients.yaml, 20-clients.qua.yaml`); different fixes stay separate lines.
+- **A client, role or group written in several files** (the same identifier in `20-clients.yaml` and `20-clients.qua.yaml`) is examined in each copy. A fix identical in all of them is one line that writes each copy (`  in 20-clients.yaml, 20-clients.qua.yaml`); different fixes stay separate lines, each ending with its file (`  in 20-clients.qua.yaml`).
 - **A change of type.** A client that matches no type (`custom`) is fixed into a front-end application (`type: custom -> spa`) by turning the implicit flow off. The defaults of the new type are not added in the same pass: a second `rules fix` proposes PKCE. In the same way, `realm.brute-force.failure-factor` appears at the second pass, once the protection is on.
 - **What stays by hand.** The findings with no deduced fix (a `*` redirect URI, a password policy written as `length(8)`) are listed under `To fix by hand:` and left alone.
 

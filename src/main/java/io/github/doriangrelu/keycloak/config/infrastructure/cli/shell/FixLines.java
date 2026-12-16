@@ -32,6 +32,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.rules.Severity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -39,7 +40,8 @@ import java.util.stream.Collectors;
 /**
  * The lines of {@code rules fix} (ADR-015): a fix {@code <identifier>  <key>: <before> -> <after>  (<rule>)}, the
  * identifiers aligned, then {@code  type: <before> -> <after>} when the fix changes the application type of a client
- * and {@code  in <file>, <file>} when it writes more than one file; the findings to fix by hand; the result. A secret
+ * and {@code  in <file>, <file>} when it writes more than one file, or when another line of the same identifier writes
+ * other files (the different fixes of two copies); the findings to fix by hand; the result. A secret
  * written as it is never shows: {@link ShownValues}.
  */
 final class FixLines {
@@ -55,14 +57,18 @@ final class FixLines {
         List<String> lines = new ArrayList<>();
         lines.add(style.paint(Tone.TITLE, "Fixes:"));
         int width = width(fixes.stream().map(PlannedFix::identifier).toList());
-        fixes.forEach(fix -> lines.add("  " + line(style, fix, width)));
+        Set<String> inFiles = identifiersInDifferentFiles(fixes);
+        fixes.forEach(fix -> lines.add("  " + line(style, fix, width, inFiles)));
         return lines;
     }
 
     /** The lines of the fixes without colours, as the choices of the list to check show them. */
     static List<String> labels(final List<PlannedFix> fixes) {
         int width = width(fixes.stream().map(PlannedFix::identifier).toList());
-        return fixes.stream().map(fix -> line(ShellStyle.plain(), fix, width)).toList();
+        Set<String> inFiles = identifiersInDifferentFiles(fixes);
+        return fixes.stream()
+                .map(fix -> line(ShellStyle.plain(), fix, width, inFiles))
+                .toList();
     }
 
     /** {@code To fix by hand:}, then {@code   <identifier>  [<severity>] <rule>: <message>}; nothing when none. */
@@ -99,7 +105,20 @@ final class FixLines {
                 style.paint(Tone.MUTED, remaining));
     }
 
-    private static String line(final ShellStyle style, final PlannedFix fix, final int width) {
+    /** The identifiers of lines that write different files, such as the different fixes of two copies. */
+    private static Set<String> identifiersInDifferentFiles(final List<PlannedFix> fixes) {
+        return fixes.stream()
+                .collect(Collectors.groupingBy(
+                        PlannedFix::identifier, Collectors.mapping(PlannedFix::files, Collectors.toSet())))
+                .entrySet()
+                .stream()
+                .filter(entry -> entry.getValue().size() > 1)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+    }
+
+    private static String line(
+            final ShellStyle style, final PlannedFix fix, final int width, final Set<String> inFiles) {
         String changes = fix.changes().stream().map(FixLines::change).collect(Collectors.joining(", "));
         StringBuilder after = new StringBuilder("  (" + fix.ruleId() + ")");
         fix.typeChange()
@@ -107,7 +126,7 @@ final class FixLines {
                         .append(type.before().optionName())
                         .append(" -> ")
                         .append(type.after().optionName()));
-        if (fix.files().size() > 1) {
+        if (fix.files().size() > 1 || inFiles.contains(fix.identifier())) {
             after.append("  in ").append(String.join(", ", fix.files()));
         }
         return style.paint(Tone.NAME, pad(fix.identifier(), width)) + "  " + changes

@@ -136,6 +136,41 @@ class FixLinesTest {
     }
 
     @Test
+    void twoLinesOfOneIdentifierInDifferentFilesEachSayTheirFile() {
+        PlannedFix common = fix(
+                "app",
+                "client.no-implicit",
+                List.of(change("implicitFlowEnabled", scalar("true"), scalar("false"))),
+                Optional.empty(),
+                "20-clients.yaml");
+        PlannedFix qua = fix(
+                "app",
+                "client.no-implicit",
+                List.of(change("implicitFlowEnabled", scalar("yes"), scalar("false"))),
+                Optional.empty(),
+                "20-clients.qua.yaml");
+        PlannedFix web = fix(
+                "web",
+                "client.no-implicit",
+                List.of(change("implicitFlowEnabled", scalar("true"), scalar("false"))),
+                Optional.empty(),
+                "20-clients.yaml");
+        PlannedFix sameFile = fix(
+                "web",
+                "client.no-direct-grant",
+                List.of(change("directAccessGrantsEnabled", scalar("true"), scalar("false"))),
+                Optional.empty(),
+                "20-clients.yaml");
+
+        assertThat(FixLines.labels(List.of(common, qua, web, sameFile)))
+                .containsExactly(
+                        "app  implicitFlowEnabled: true -> false  (client.no-implicit)  in 20-clients.yaml",
+                        "app  implicitFlowEnabled: yes -> false  (client.no-implicit)  in 20-clients.qua.yaml",
+                        "web  implicitFlowEnabled: true -> false  (client.no-implicit)",
+                        "web  directAccessGrantsEnabled: true -> false  (client.no-direct-grant)");
+    }
+
+    @Test
     void theIdentifiersAreAligned() {
         PlannedFix realm = fix(
                 "realm",
