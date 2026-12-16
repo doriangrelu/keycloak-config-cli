@@ -30,6 +30,7 @@ infrastructure  ──▶  application  ──▶  domain
 | [ADR-012](documentation/architecture/ADR-012-fichiers-par-environnement.md) | Fichiers propres à un environnement : suffixe `.<env>.json`, environnement porté par une variable Mustache désignée, fichiers écartés affichés | Accepté |
 | [ADR-013](documentation/architecture/ADR-013-ergonomie-du-shell.md) | Ergonomie du shell : dossiers de realm reconnus seuls, sélection aux flèches (JLine) avec repli numéroté, couleurs et messages, URL des clients tirées de variables | Accepté |
 | [ADR-014](documentation/architecture/ADR-014-sous-dossiers-de-realm.md) | Sous-dossiers d'un dossier de realm : lus à toute profondeur, fichier désigné par son chemin relatif, un seul realm par dossier (remplace le refus du dossier mixte) | Accepté |
+| [ADR-015](documentation/architecture/ADR-015-consulter-supprimer-durcir.md) | Consulter, supprimer et durcir depuis le shell : détail d'un élément et réglages du realm, suppression en cascade sur plan confirmé, corrections déduites des règles (`rules check`, `rules fix`), index des références fourni par le port | Accepté |
 
 ## Décisions du 17/11/2026
 
@@ -85,6 +86,16 @@ infrastructure  ──▶  application  ──▶  domain
 | Dossier mixte | Refus retiré ; tous les fichiers d'un dossier de realm déclarent la même valeur de `realm` avant rendu, contrôlé à l'ouverture | ADR-014 |
 | Écriture et réorganisation | Nouvel élément dans le premier fichier qui déclare son type, sinon fichier standard à la racine ; `realm reorganize` ramène tout à la racine, sauf les fichiers d'environnement laissés à leur place | ADR-014 |
 | Import en ligne de commande | Inchangé : motif `<dossier>/**/*` documenté, utilisé par l'archétype | ADR-014 |
+
+## Décisions du 16/12/2026
+
+| Question | Décision | Où |
+|---|---|---|
+| Détail d'un élément | Vocabulaire du shell, puis les clés non modélisées avec leurs valeurs, les références entrantes et les écarts aux règles ; `realm show` gagne les réglages du realm (option A) | ADR-015 |
+| Suppression d'un élément cité ailleurs | En cascade, sur un plan confirmé (`--apply` en script) ; refus quand une citation ne se retire pas proprement ; dernier élément d'un type : liste vide gardée (option A) | ADR-015 |
+| Correction d'un écart aux règles | Déduite de la règle (valeur par défaut, `equals`, `absent`, `not-one-of` sur une liste), sans changer le formalisme (option A) | ADR-015 |
+| Corrections appliquées par `rules fix` | Liste à cocher, tout coché par défaut (option B) | ADR-015 |
+| Construction | Index des citations fourni par le port `RealmDefinitions`, plans calculés dans l'application (option 1) | ADR-015 |
 
 ## Changements incompatibles de la 7.0.0
 
