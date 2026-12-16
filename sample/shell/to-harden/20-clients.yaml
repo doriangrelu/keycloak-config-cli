@@ -1,0 +1,10 @@
+realm: to-harden
+clients:
+  - clientId: legacy-portal
+    publicClient: true
+    standardFlowEnabled: true
+    implicitFlowEnabled: true
+    redirectUris:
+      - "*"
+    webOrigins:
+      - "+"

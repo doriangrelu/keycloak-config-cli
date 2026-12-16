@@ -1,0 +1,5 @@
+# Applies the fixes of the rule findings of the realm 'to-harden', twice: the second pass proposes what the first one made possible
+realm open to-harden
+rules fix --apply
+rules fix --apply
+rules check

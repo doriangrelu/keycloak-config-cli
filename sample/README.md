@@ -37,7 +37,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 
 | Script | What it checks |
 |--------|----------------|
-| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade`, `diffed`, `fromenv`, `hardened`, `qua-store` and `prod-store` realms of a previous run, empties `shell/work` |
+| `00-up.sh` | Starts Keycloak, builds the CLI image, deletes the `sample`, `shelled`, `reorganized`, `connected`, `handmade`, `diffed`, `fromenv`, `hardened`, `to-harden`, `qua-store` and `prod-store` realms of a previous run, empties `shell/work` |
 | `01-dry-run-new-realm.sh` | A dry run on a missing realm plans everything as creations, exits with `10` and writes nothing |
 | `02-import.sh` | The first import creates clients, roles, a group and a user; template variables are rendered, default values included |
 | `03-idempotent.sh` | Importing the same files again: the dry run reports no change (`0`) |
@@ -58,6 +58,7 @@ Start Keycloak once, then run the scenarios in order: each one starts from the s
 | `18-import-environment-files.sh` | The same folder (`realms/environment-files`) is imported with `import.environment.variable=env`: in `qua`, the realm `qua-store` gets the client of `20-clients.qua.yaml` and the misspelled `20-clients.qa.yaml` is shown as skipped; in `prod`, the realm `prod-store` gets only the common client and both environment files are shown as skipped; without a value for `env` the import exits with `2` and names `KCC_VAR_env`; the connected shell's `realm dry-run --var env=prod` shows the skipped file and no change |
 | `19-shell-realm-folders.sh` | The shell sees realm folders only: with a root that holds `bin/` (no realm file) and `shop/`, `realm list` shows `shop` alone; a root that is itself the folder of one realm (`shell/single-realm`, copied with `kcc-targets.yaml`) is opened at start (`Opened the realm folder 'single'`), `realm dry-run` plans the realm `single` (exit code `10`) without reading `kcc-targets.yaml` as a realm file, and `realm create` is refused with `2` and says to start the shell on the parent folder |
 | `20-shell-realm-sub-folders.sh` | A realm folder owns its sub-folders (`shell/sub-folders`: `clients/`, `roles/`): `realm dry-run` reads the files of the sub-folders (the client of `clients/20-web.yaml` and the role of `roles/30-roles.yaml` are in the plan, exit code `10`); in `prod`, the file `clients/09-test.qua.yaml` is shown as skipped by its path and its client is not in the plan; a copy of the folder with a file of another realm in `other/` is refused with `2` and the message `declare different realms` |
+| `23-shell-rules-fix.sh` | `rules fix` on the realm written by hand `shell/to-harden` (a `custom` client with the implicit flow and a `*` redirect URI): without `--apply` the plan is shown and nothing is written; `rules fix --apply` writes the fixes (`type: custom -> spa`); a second `rules fix --apply` adds what the first one made possible (PKCE, failure factor); `rules check` then lists the two redirect URI findings, left by hand; `realm import --apply` gives Keycloak `bruteForceProtected: true` and `implicitFlowEnabled: false`; the script `shell/rules-fix.kcc` writes the same files in one session |
 | `99-down.sh` | Stops Keycloak and removes its data |
 
 ## Run the CLI by Hand

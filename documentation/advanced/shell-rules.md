@@ -147,6 +147,36 @@ One check without a correction makes the whole rule `(by hand)`. `realm.default-
 
 The findings are listed `[required]` before `[advice]`, `realm` first, then each element with its file and line.
 
+### Fixing a realm
+
+`rules fix` writes the corrections that `rules check` marks `(fixable)`. It shows them, asks which ones to write (all checked), writes them into the files, evaluates the rules again and says what is still to fix:
+
+```text
+> realm open to-harden
+> rules fix --apply
+Fixes:
+  realm          bruteForceProtected: (absent) -> true  (realm.brute-force)
+  legacy-portal  implicitFlowEnabled: true -> false  (client.implicit-flow.off)  type: custom -> spa
+  ...
+To fix by hand:
+  legacy-portal  [required] client.redirect-uris.no-wildcard: A redirect URI '*' lets any site receive the tokens. List the application's URIs.
+✔ 9 fixes written to 00-realm.yaml, 20-clients.yaml
+  Still to fix: 4 (rules check for the details)
+```
+
+`--severity` and `--rule` restrict the fixes, and `--apply` writes without asking; in a script nothing is written without it. The options are in [`rules fix`](../reference/shell-commands.md#rules-fix).
+
+Where the keys go:
+
+- **The realm.** A key is written in every file that holds it at the top level, environment files included, so that no file keeps the old value. A key that no non-environment file holds goes in the realm file, the first file (by name, environment files left aside) that writes `realm:`. A key inside an object goes in the file that holds the object.
+- **A client, role or group written in several files** (the same identifier in `20-clients.yaml` and `20-clients.qua.yaml`) is examined in each copy. A fix identical in all of them is one line that writes each copy (`  in 20-clients.yaml, 20-clients.qua.yaml`); different fixes stay separate lines.
+- **A change of type.** A client that matches no type (`custom`) is fixed into a front-end application (`type: custom -> spa`) by turning the implicit flow off. The defaults of the new type are not added in the same pass: a second `rules fix` proposes PKCE. In the same way, `realm.brute-force.failure-factor` appears at the second pass, once the protection is on.
+- **What stays by hand.** The findings with no deduced fix (a `*` redirect URI, a password policy written as `length(8)`) are listed under `To fix by hand:` and left alone.
+
+Each file is read, changed in memory and written once; comments and the other keys are kept. A read-only realm, a file that is not in the layout of the shell (`realm format` is proposed) or a file changed since the plan makes the command exit with code `2`, nothing written.
+
+One limit: the realm is judged on the merged view of its files, where the first value read wins. An environment file can therefore hide a non-compliant value of the common file: fix the keys you see, then read the files of each environment.
+
 ### A hardened realm, end to end
 
 `realm create` writes the values of the rules above into the files, and `client create --type=spa` does the same for a client. The scenario [`17-shell-hardened-realm.sh`](../../sample/scripts/17-shell-hardened-realm.sh) of the sample runs this against a real Keycloak, with the script [`hardened.kcc`](../../sample/shell/hardened.kcc):
@@ -174,7 +204,7 @@ Rule findings:
     [advice] realm.events: Record login and admin events, to investigate an incident.
 ```
 
-`rules check` lists the same findings and marks which ones the shell can correct, see [Checking a realm](#checking-a-realm).
+`rules check` lists the same findings and marks which ones the shell can correct, see [Checking a realm](#checking-a-realm), and `rules fix` writes the corrections, see [Fixing a realm](#fixing-a-realm). The scenario [`23-shell-rules-fix.sh`](../../sample/scripts/23-shell-rules-fix.sh) runs it on a realm written by hand (`sample/shell/to-harden`) against a real Keycloak.
 
 ## The format of a rules file
 

@@ -521,6 +521,44 @@ Rule findings:
 
 An element of a client, role or group is shown as `  <file>:<line> <identifier>`, once per copy when it is written in a common file and in an environment file. The last line counts the findings (`1 finding: ...` for one); `No rule finding` replaces the list when there is none.
 
+### `rules fix`
+
+Writes the fixes of the rule findings of the opened realm. It needs an opened realm (exit code `2` without one). It computes the fixes of the `(fixable)` findings of [`rules check`](#rules-check), shows them, asks which ones to write, writes them into the files, evaluates the rules again and says what is still to fix. See [Fixing a realm](../advanced/shell-rules.md#fixing-a-realm).
+
+| Option | Meaning |
+|---|---|
+| `--severity required\|advice` | Only the findings of this severity (any other value: exit code `2`) |
+| `--rule <id>` | Only this rule; repeat the option or separate the identifiers with commas. An identifier that is not a rule in force: exit code `2` |
+| `--apply` | Write every fix without asking |
+
+The filters apply to the fixes and to the findings left by hand. A fix is a line `<identifier>  <key>: <before> -> <after>  (<rule>)`: `(absent)` is a key that is not written yet, `(removed)` a key that goes away, a list is shown `[a, b]`, an object `(object)`, and a secret value `(hidden)`. `  type: custom -> spa` ends the line of a client whose type changes, and `  in 20-clients.yaml, 20-clients.qua.yaml` the line of a fix written in several files.
+
+```text
+> rules fix --apply
+Fixes:
+  realm          bruteForceProtected: (absent) -> true  (realm.brute-force)
+  realm          revokeRefreshToken: (absent) -> true  (realm.refresh-token-rotation)
+  legacy-portal  implicitFlowEnabled: true -> false  (client.implicit-flow.off)  type: custom -> spa
+  legacy-portal  fullScopeAllowed: (absent) -> false  (client.full-scope.off)
+To fix by hand:
+  legacy-portal  [required] client.redirect-uris.no-wildcard: A redirect URI '*' lets any site receive the tokens. List the application's URIs.
+✔ 4 fixes written to 00-realm.yaml, 20-clients.yaml
+  Still to fix: 2 (rules check for the details)
+```
+
+Without `--apply`, a terminal session asks `Fixes to apply`, a checklist with every fix checked: Space unchecks one, Enter writes the ones left checked (outside a terminal the choices are numbered). When no fix is left checked, the command says `Nothing written`; when there is nothing to fix, `Nothing to fix`, followed by the findings left by hand. After the write, `Still to fix: <n>` counts every finding that remains (the filters are ignored), or `  Nothing left to fix`.
+
+In a [script](../getting-started/shell-basics.md#script-mode) nothing is asked: without `--apply` the plan is shown, then `Nothing written: run again with --apply` (exit code `0`); with `--apply` the fixes are written.
+
+A fix that changes the type of an application writes only what it says: the defaults of the new type are not added in the same pass, a second `rules fix` proposes them. The same goes for a rule that applies only once another is fixed (`realm.brute-force.failure-factor` after `realm.brute-force`).
+
+| Refusal (nothing written) | Exit code |
+|---|---|
+| Unknown rule, unknown severity, no opened realm | `2` |
+| The realm is read-only | `2` |
+| A file to write is not in the layout of the shell (`realm format` is proposed) | `2` |
+| A file changed since the plan was computed | `2` |
+
 ## Connecting to Keycloak
 
 These commands link the shell to a Keycloak server declared in `kcc-targets.yaml`. They need no opened realm. See [Connecting to Keycloak](../advanced/shell-connected-mode.md#targets) for the file and the environment variables.

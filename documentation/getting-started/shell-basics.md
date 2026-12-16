@@ -62,7 +62,7 @@ realms/
 | add, change, list, show clients | `client create`, `client edit <clientId>`, `client list`, `client show <clientId>` |
 | the same for roles and groups | `role create/edit <name>/list/show <name>`, `group create/edit <path>/list/show <path>` |
 | list the placeholders to give at import | `variables list` |
-| see the rules in force, and every finding of the realm | `rules list`, `rules check` |
+| see the rules in force, every finding of the realm, and fix them | `rules list`, `rules check`, `rules fix` |
 | rewrite the files once in the layout of the shell | `realm format` |
 | move the elements to the standard files | `realm reorganize` (a raw export goes through `realm format` first) |
 
