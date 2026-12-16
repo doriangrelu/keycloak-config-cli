@@ -35,7 +35,7 @@ Règles d'affichage :
 
 - **Hors ligne** : le détail lit les fichiers seulement, même connecté. L'état sur la cible reste le rôle de la comparaison (ADR-010).
 - **Placeholders** jamais rendus : la valeur est montrée telle qu'écrite.
-- **Secrets** : une clé de secret (`SecretKeyNames` : fin en `secret`, `password`, `privatekey`, `apikey`) n'affiche sa valeur que si c'est un placeholder ; une valeur en dur est remplacée par `(hidden)`. Cela vaut pour les champs comme pour « Other keys ».
+- **Secrets** : une clé de secret (`SecretKeyNames` : fin en `secret`, `password`, `privatekey`, `apikey`) n'affiche sa valeur que si c'est un placeholder ; une valeur en dur est remplacée par `(hidden)`. Cela vaut pour les champs comme pour « Other keys ». À l'affichage seulement, sont aussi masquées une clé dont le nom finit par `token` ou par `credential` (`bindCredential` d'une fédération LDAP) et toute valeur sous une clé `credentials` (mots de passe des utilisateurs) ; `SecretKeyNames`, l'import et `realm extract` ne changent pas.
 
 **Le realm** (choix de l'utilisateur, option A) : `realm show` garde sa liste des clients, rôles et groupes et gagne une section **« Settings »** : les clés de premier niveau du realm, de tous ses fichiers, hors listes d'éléments, avec leurs valeurs (les listes d'objets — `clientScopes`, `authenticationFlows`… — résumées par leur nombre, `--full` pour les afficher), puis les écarts aux règles du realm. Les secrets suivent la même règle (`smtpServer.password`).
 
