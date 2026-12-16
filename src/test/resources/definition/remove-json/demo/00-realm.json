@@ -1,0 +1,8 @@
+{
+  "realm": "demo",
+  "enabled": true,
+  "defaultGroups": [
+    "/staff",
+    "/guests"
+  ]
+}

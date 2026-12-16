@@ -1,0 +1,35 @@
+{
+  "realm": "demo",
+  "roles": {
+    "realm": [
+      {
+        "name": "viewer"
+      },
+      {
+        "name": "admin",
+        "composites": {
+          "realm": [
+            "viewer"
+          ],
+          "client": {
+            "shop-web": [
+              "manager"
+            ]
+          }
+        }
+      }
+    ],
+    "client": {
+      "shop-web": [
+        {
+          "name": "manager"
+        }
+      ],
+      "shop-api": [
+        {
+          "name": "reader"
+        }
+      ]
+    }
+  }
+}

@@ -33,6 +33,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPla
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
@@ -197,6 +198,15 @@ public interface RealmDefinitions {
     List<String> reorganize(String folder, ReorganizationPlan plan);
 
     /**
+     * Removes elements, keys and values from the files of a realm (ADR-015), each file rewritten from its tree, its
+     * comments and layout kept. A list stays, even empty, except the list of a client under {@code clientRoles} or
+     * {@code composites.client}, removed with its key. What a removal designates and is no longer written is skipped.
+     *
+     * @return the files written, each once, sorted by name; a file left unchanged is not written
+     */
+    List<String> remove(String folder, List<Removal> removals);
+
+    /**
      * The files of a realm folder, read as the import reads {@code import.files.locations=<folder>} (same order, hidden
      * files ignored), with their placeholders rendered: the {@code values} first, then the default values of the
      * placeholders. Nothing is written.
@@ -239,6 +249,19 @@ public interface RealmDefinitions {
     List<ImportFile> importFilesWith(
             String folder,
             ElementDefinition element,
+            Map<String, String> values,
+            Optional<EnvironmentSelection> selection);
+
+    /**
+     * The files the import of a realm folder would read after {@link #remove}: same order, rendering, environment
+     * selection and errors as {@link #importFilesWith}. Computed in memory: nothing is written.
+     *
+     * @param values the explicit value of each variable; a value never appears in an error message
+     * @param selection the environment to import; empty when every file is imported
+     */
+    List<ImportFile> importFilesWithout(
+            String folder,
+            List<Removal> removals,
             Map<String, String> values,
             Optional<EnvironmentSelection> selection);
 }

@@ -32,6 +32,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
+import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import java.io.IOException;
 import java.util.IdentityHashMap;
@@ -321,6 +322,20 @@ final class JsonDocumentTree implements DocumentTree {
         @Override
         public void remove(final String key) {
             this.node.remove(key);
+        }
+
+        @Override
+        public boolean removeObject(final String listKey, final Origin at) {
+            if (!(this.node.get(listKey) instanceof ArrayNode array)) {
+                return false;
+            }
+            for (int i = 0; i < array.size(); i++) {
+                if (array.get(i) instanceof ObjectNode item && new JsonObject(item, this.lines).isAt(at)) {
+                    array.remove(i);
+                    return true;
+                }
+            }
+            return false;
         }
 
         @Override

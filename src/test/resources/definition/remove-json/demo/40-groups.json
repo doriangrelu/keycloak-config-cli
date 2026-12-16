@@ -1,0 +1,31 @@
+{
+  "realm": "demo",
+  "groups": [
+    {
+      "name": "staff",
+      "realmRoles": [
+        "viewer",
+        "viewer"
+      ],
+      "clientRoles": {
+        "shop-web": [
+          "manager"
+        ],
+        "shop-api": [
+          "reader"
+        ]
+      },
+      "subGroups": [
+        {
+          "name": "leads",
+          "realmRoles": [
+            "viewer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "guests"
+    }
+  ]
+}

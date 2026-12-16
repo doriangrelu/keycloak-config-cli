@@ -1,0 +1,7 @@
+realm: demo
+users:
+  - username: alice
+    realmRoles:
+      - viewer
+  - username: service-account-shop-api
+    serviceAccountClientId: shop-api

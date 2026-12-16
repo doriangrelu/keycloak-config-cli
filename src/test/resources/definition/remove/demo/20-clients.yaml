@@ -1,0 +1,8 @@
+realm: demo
+clients:
+  - # The shop front end
+    clientId: shop-web
+    enabled: true
+  - # The shop back end
+    clientId: shop-api
+    serviceAccountsEnabled: true

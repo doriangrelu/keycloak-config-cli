@@ -48,6 +48,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citation;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Mention;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
@@ -75,6 +76,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
@@ -99,7 +102,7 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             final String folder, final Map<String, String> values, final Optional<EnvironmentSelection> selection) {
         Objects.requireNonNull(values, "values");
         Objects.requireNonNull(selection, "selection");
-        return renderedFiles(folder, values, selection, Optional.empty());
+        return renderedFiles(folder, values, selection, List.of());
     }
 
     @Override
@@ -119,8 +122,51 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
                 folder,
                 values,
                 selection,
-                Optional.of(
-                        new Written(directory.resolve(edit.name()), edit.tree().render())));
+                List.of(new Written(directory.resolve(edit.name()), edit.tree().render())));
+    }
+
+    @Override
+    public List<ImportFile> importFilesWithout(
+            final String folder,
+            final List<Removal> removals,
+            final Map<String, String> values,
+            final Optional<EnvironmentSelection> selection) {
+        Objects.requireNonNull(removals, "removals");
+        Objects.requireNonNull(values, "values");
+        Objects.requireNonNull(selection, "selection");
+        Path directory = directoryOf(folder);
+        requireFolder(folder, directory);
+        // The same removals as remove, kept in memory
+        List<Written> written = new ArrayList<>();
+        withoutRemoved(directory, removals)
+                .forEach((name, content) -> written.add(new Written(directory.resolve(name), content)));
+        return renderedFiles(folder, values, selection, written);
+    }
+
+    @Override
+    public List<String> remove(final String folder, final List<Removal> removals) {
+        Objects.requireNonNull(removals, "removals");
+        Path directory = directoryOf(folder);
+        requireFolder(folder, directory);
+        // Every file is computed before anything is written
+        Map<String, String> contents = withoutRemoved(directory, removals);
+        contents.forEach((name, content) -> writeFile(directory.resolve(name), content));
+        return List.copyOf(contents.keySet());
+    }
+
+    /** The files a removal changes, by name, sorted: each rewritten once from its tree, all its removals applied. */
+    private static Map<String, String> withoutRemoved(final Path directory, final List<Removal> removals) {
+        Map<String, String> contents = new TreeMap<>();
+        for (String name : new TreeSet<>(removals.stream().map(Removals::fileOf).toList())) {
+            String original = readFile(directory.resolve(name));
+            DocumentTree tree = DocumentTrees.parse(name, original);
+            Removals.apply(tree.root(), name, removals);
+            String content = tree.render();
+            if (!content.equals(original)) {
+                contents.put(name, content);
+            }
+        }
+        return contents;
     }
 
     /** A file as {@link #save} would write it. */
@@ -133,14 +179,14 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
     }
 
     /**
-     * The files the import reads for the folder, rendered; {@code written} replaces the file of the same name, or is
-     * added in the import order when the folder has no such file.
+     * The files the import reads for the folder, rendered; each file {@code written} replaces the file of the same
+     * name, or is added in the import order when the folder has no such file.
      */
     private List<ImportFile> renderedFiles(
             final String folder,
             final Map<String, String> values,
             final Optional<EnvironmentSelection> selection,
-            final Optional<Written> written) {
+            final List<Written> written) {
         Path directory = directoryOf(folder);
         requireFolder(folder, directory);
         List<Path> realmFiles = RealmFiles.realmFiles(directory);
@@ -163,23 +209,25 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
                 new ImportFileReader(locations, Optional.empty()).readQuietly(fileLocations, selection));
         // Compared by path in the realm folder: files of two sub-folders may share a simple name
         Path absolute = directory.toAbsolutePath();
-        String name = RealmFiles.relativeName(absolute, written.get().file().toAbsolutePath());
-        boolean replaced = false;
-        for (int i = 0; i < files.size(); i++) {
-            ImportFile file = files.get(i);
-            if (fileName(absolute, file).equals(name)) {
-                files.set(i, new ImportFile(location, file.name(), written.get().content()));
-                replaced = true;
+        for (Written each : written) {
+            String name = RealmFiles.relativeName(absolute, each.file().toAbsolutePath());
+            boolean replaced = false;
+            for (int i = 0; i < files.size(); i++) {
+                ImportFile file = files.get(i);
+                if (fileName(absolute, file).equals(name)) {
+                    files.set(i, new ImportFile(location, file.name(), each.content()));
+                    replaced = true;
+                }
             }
-        }
-        if (!replaced && selection.map(chosen -> chosen.retains(name)).orElse(true)) {
-            String added = written.get().file().toFile().toURI().toString();
-            // The files are in the import order: the new one goes where that order puts it
-            int rank = 0;
-            while (rank < files.size() && sortKey(files.get(rank)).compareTo(added) <= 0) {
-                rank++;
+            if (!replaced && selection.map(chosen -> chosen.retains(name)).orElse(true)) {
+                String added = each.file().toFile().toURI().toString();
+                // The files are in the import order: the new one goes where that order puts it
+                int rank = 0;
+                while (rank < files.size() && sortKey(files.get(rank)).compareTo(added) <= 0) {
+                    rank++;
+                }
+                files.add(rank, new ImportFile(location, added, each.content()));
             }
-            files.add(rank, new ImportFile(location, added, written.get().content()));
         }
         return files.stream()
                 .map(file -> new ImportFile(location, file.name(), templates.render(file.name(), file.content())))

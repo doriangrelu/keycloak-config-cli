@@ -105,6 +105,13 @@ public interface TreeObject {
 
     void remove(String key);
 
+    /**
+     * Removes the object written at a position from the list under a key; the list stays, even empty.
+     *
+     * @return whether an object was removed
+     */
+    boolean removeObject(String listKey, Origin at);
+
     /** The object of a key, created empty when absent. */
     TreeObject objectOrCreate(String key);
 

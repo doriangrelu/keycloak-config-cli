@@ -1,0 +1,13 @@
+{
+  "realm": "demo",
+  "clients": [
+    {
+      "clientId": "shop-web",
+      "enabled": true
+    },
+    {
+      "clientId": "shop-api",
+      "serviceAccountsEnabled": true
+    }
+  ]
+}

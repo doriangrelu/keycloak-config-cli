@@ -1,0 +1,17 @@
+realm: demo
+roles:
+  realm:
+    - name: viewer
+    - name: admin
+      composites:
+        realm:
+          - viewer
+        client:
+          shop-web:
+            - manager
+  client:
+    # The roles of the front end
+    shop-web:
+      - name: manager
+    shop-api:
+      - name: reader

@@ -12,6 +12,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPla
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
+import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
@@ -59,6 +60,12 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     Map<String, String> sourcesWith;
 
     final List<ReorganizationPlan> reorganized = new ArrayList<>();
+    /** The removals received by each call of {@code remove}. */
+    final List<List<Removal>> removed = new ArrayList<>();
+    /** The files {@code remove} reports written. */
+    List<String> removedFiles = List.of();
+    /** The removals received by each call of {@code importFilesWithout}. */
+    final List<List<Removal>> importedWithout = new ArrayList<>();
 
     FakeRealmDefinitions(final RealmDefinition realm) {
         this.realm = realm;
@@ -251,5 +258,23 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     public List<String> reorganize(final String folder, final ReorganizationPlan plan) {
         this.reorganized.add(plan);
         return this.written;
+    }
+
+    @Override
+    public List<String> remove(final String folder, final List<Removal> removals) {
+        this.removed.add(List.copyOf(removals));
+        return this.removedFiles;
+    }
+
+    @Override
+    public List<ImportFile> importFilesWithout(
+            final String folder,
+            final List<Removal> removals,
+            final Map<String, String> values,
+            final Optional<EnvironmentSelection> selection) {
+        this.importedWithout.add(List.copyOf(removals));
+        this.importedWith = Map.copyOf(values);
+        this.selections.add(selection);
+        return List.copyOf(this.importFiles);
     }
 }

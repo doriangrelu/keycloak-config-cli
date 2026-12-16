@@ -21,6 +21,7 @@
 package io.github.doriangrelu.keycloak.config.infrastructure.source.definition;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
+import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -340,6 +341,17 @@ final class YamlDocumentTree implements DocumentTree {
                     .getValue()
                     .removeIf(tuple -> tuple.getKeyNode() instanceof ScalarNode scalar
                             && scalar.getValue().equals(key));
+        }
+
+        @Override
+        public boolean removeObject(final String listKey, final Origin at) {
+            // The comments above the object go with it, those of its neighbours stay
+            return value(listKey)
+                    .filter(SequenceNode.class::isInstance)
+                    .map(list -> ((SequenceNode) list)
+                            .getValue()
+                            .removeIf(item -> item instanceof MappingNode mapping && new YamlObject(mapping).isAt(at)))
+                    .orElse(false);
         }
 
         @Override

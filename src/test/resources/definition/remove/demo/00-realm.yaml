@@ -1,0 +1,6 @@
+realm: demo
+enabled: true
+# Every new user joins these groups
+defaultGroups:
+  - /staff
+  - /guests
