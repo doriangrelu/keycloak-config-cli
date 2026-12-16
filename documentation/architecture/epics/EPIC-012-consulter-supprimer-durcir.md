@@ -66,7 +66,7 @@ L'US-012-01 pose l'index des citations, dont l'US-012-03 a besoin. L'US-012-02 e
 
 ### US-012-03 — Supprimer un client, un rôle, un groupe
 
-**Statut :** À faire
+**Statut :** Terminée
 `client delete`, `role delete [--client]`, `group delete` : plan de tout ce qui est retiré (l'élément, les rôles d'un client, les sous-groupes d'un groupe, le compte de service, chaque citation retirable), par fichier et ligne, puis `Delete these elements?` (non par défaut) ; `--apply` en script, sinon rien n'est écrit, code `0`. Refus, code `2`, avec la liste des citations à traiter à la main : mapper de fournisseur d'identité, `authorizationSettings`, valeur à placeholder compatible avec le nom ; élément créé par Keycloak ; realm en lecture seule ; fichier non formaté. Une clé de type n'est jamais retirée ; dernier élément d'un type (sur tout le realm) : liste vide gardée et annoncée. Connecté : ce que le prochain import supprimera sur la cible (dry-run de la première déclaration). Fichiers d'environnement : retrait dans chacun. Écritures de retrait du port. Documentation (`shell-commands.md`, « The first declaration of a type », `managed-resources.md`), CHANGELOG, scénario du sample qui supprime puis lance un dry-run.
 
 ### US-012-04 — Toutes les violations du realm : `rules check`
@@ -109,3 +109,25 @@ Mineurs reportés :
 - `UniqueIdentifierRule` signale comme doublon un élément recopié dans un fichier d'environnement ; `client show` le montre désormais (antérieur à l'EPIC-012).
 - À vérifier : `realm diff` et `realm extract` ne traitent pas les clés en `token` comme des secrets (`ComparableViews`, `RealmExtraction`) ; sans conséquence s'ils n'affichent jamais leur valeur.
 - `writtenKeys` lu deux fois pour un rôle ou un groupe ; `WrittenValue` refuse un élément `null` (l'adaptateur les écarte).
+
+### US-012-03
+
+Branche `feature/US-012-03-delete` (empilée sur l'US-012-01), plan [2026-12-16-epic-012-suppression](../plans/2026-12-16-epic-012-suppression.md).
+
+- Port `RealmDefinitions` : `remove(folder, removals)` (calcule tous les fichiers avant d'en écrire un, ne réécrit pas un fichier inchangé, rend les fichiers écrits), `importFilesWithout(...)` (les fichiers d'import en mémoire après les retraits) ; `Removals`, `TreeObject.removeObject`.
+- Domaine `DeletionPlan` ; application `DeleteElement` (cascade, refus, élément créé par Keycloak, dernier élément d'un type jugé sur tout le realm), `DeclarationDeletions.afterDeletion` (dry-run de ce que le prochain import supprime, raisons partagées avec la première déclaration).
+- Shell : `client delete`, `role delete [--client]`, `group delete`, `ElementDeletion` (le déroulé commun), `DeletionLines` (plan et refus alignés comme `show`).
+- Documentation `shell-commands.md`, `shell-basics.md`, `managed-resources.md`, CHANGELOG ; sample `delete.kcc`, scénario `22-shell-delete.sh` (connecté : suppression puis dry-run, code `10`).
+- Décisions :
+  - l'index des citations cite aussi le client pour chaque liste vide sous sa clé (`roles.client."<c>": []`, `clientRoles."<c>": []`, `composites.client."<c>": []`) : un client supprimé ne laisse aucune clé qui le nomme ; ces citations apparaissent dans « Used by » de `client show` ;
+  - supprimer le dernier rôle d'un client garde `roles.client."<c>": []` (la clé de type n'est jamais retirée) ; seule la suppression du client la retire ;
+  - un refus est affiché comme le plan (`<Élément> cannot be deleted: handle these citations by hand first`) ; le message « stay declared » est un avertissement `⚠` ; `1 file written` au singulier ;
+  - avant d'écrire, le plan est recalculé et comparé en entier au plan montré : s'il diffère (fichier modifié pendant la question), refus code `2`, rien n'est écrit.
+- Revue finale : prête avec corrections ; corrigés ensuite le plan périmé, la place du paragraphe dans `managed-resources.md`, le cas « 0 fichier écrit ».
+- Verify : 1602 tests unitaires, 717 tests d'intégration, seules les 2 erreurs MockServer connues sous Windows ; `run-all.sh` complet vert (262 vérifications).
+
+Mineurs reportés :
+
+- Les écritures de plusieurs fichiers ne sont pas atomiques (même schéma que `realm reorganize`) : un échec d'écriture au milieu laisse les premiers fichiers écrits.
+- Un parent vidé reste écrit (`clientRoles: {}`, `roles.client: {}`) ; la citation racine `roles.client."<c>": []` est libellée « role <c> » dans « Used by ».
+- `DeletionRefusedException.message()` garde l'ancien format, que le shell n'utilise plus ; le commentaire d'un élément unique de liste YAML est perdu au retrait d'une valeur ; `requireFolder` appelé deux fois.
