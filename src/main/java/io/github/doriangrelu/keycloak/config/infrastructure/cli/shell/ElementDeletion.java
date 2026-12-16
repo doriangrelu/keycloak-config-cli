@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import java.io.PrintWriter;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.springframework.shell.core.command.CommandContext;
 
 /**
@@ -63,15 +64,8 @@ final class ElementDeletion {
         String folder = this.session.requireOpenedRealm();
         ShellStyle style = this.session.style();
         PrintWriter writer = context.outputWriter();
-        DeletionPlan plan;
-        try {
-            plan = this.deleteElement.plan(
-                    folder, element, text -> writer.println(style.paint(Tone.WARNING, style.warn() + " " + text)));
-        } catch (DeletionRefusedException e) {
-            // a message, as every failure: plain, the shell paints it
-            throw new RefusedDeletionException(
-                    String.join("\n", DeletionLines.refused(ShellStyle.plain(), e.plan())), e);
-        }
+        DeletionPlan plan = laidOut(() -> this.deleteElement.plan(
+                folder, element, text -> writer.println(style.paint(Tone.WARNING, style.warn() + " " + text))));
         DeletionLines.of(style, plan).forEach(writer::println);
         ConsoleQuestions questions = new ConsoleQuestions(context.inputReader(), writer, style);
         this.declarationWarning.afterDeletion(questions, folder, plan).ifPresent(writer::println);
@@ -79,10 +73,25 @@ final class ElementDeletion {
         if (!apply && !questions.confirm("Delete these elements?", false)) {
             return style.paint(Tone.MUTED, "Nothing written: run again with --apply");
         }
-        List<String> written = this.deleteElement.apply(folder, plan);
+        // the files are read again: a citation to handle by hand added since the plan refuses it as well
+        List<String> written = laidOut(() -> this.deleteElement.apply(folder, plan));
+        if (written.isEmpty()) {
+            return style.paint(Tone.MUTED, "Nothing written: the files already match");
+        }
         String count = written.size() == 1 ? "1 file written" : written.size() + " files written";
         return style.paint(Tone.SUCCESS, style.ok() + " " + before)
                 + style.paint(Tone.NAME, name)
                 + style.paint(Tone.SUCCESS, after + " deleted: " + count);
+    }
+
+    /** Runs a step of the deletion, a refusal laid out like the plan. */
+    private static <T> T laidOut(final Supplier<T> step) {
+        try {
+            return step.get();
+        } catch (DeletionRefusedException e) {
+            // a message, as every failure: plain, the shell paints it
+            throw new RefusedDeletionException(
+                    String.join("\n", DeletionLines.refused(ShellStyle.plain(), e.plan())), e);
+        }
     }
 }

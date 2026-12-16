@@ -21,6 +21,8 @@ Deletions never apply to:
 3. Resources matched by a `protectedResources` rule of the import files
 4. The realm itself
 
+Deleting the last client, group or role from the shell with `client delete`, `role delete` or `group delete` keeps the type declared as an empty list (`clients: []`): the import still cleans the type, and deletes on Keycloak every element of it that the files do not declare.
+
 ## Removed Properties
 
 The per-type managed mode properties under `import` (`managed.group`, `managed.client`, ...) and their `IMPORT_MANAGED_*` environment variables no longer exist. Unknown `import.*` properties are rejected, so a configuration that still sets one fails at startup. Remove them from your configuration.
@@ -56,7 +58,5 @@ The per-type managed mode properties under `import` (`managed.group`, `managed.c
 When a user federation component is deleted and recreated:
 - All users created by that federation are deleted
 - Associated data (offline tokens, etc.) is also deleted
-
-Deleting the last client, group or role from the shell with `client delete`, `role delete` or `group delete` keeps the type declared as an empty list (`clients: []`): the import still cleans the type, and deletes on Keycloak every element of it that the files do not declare.
 
 Keep user federations declared in your files, or protect them with a `protectedResources` rule, and check the deletions with a [dry run](../advanced/ci-and-dry-run.md) before applying.

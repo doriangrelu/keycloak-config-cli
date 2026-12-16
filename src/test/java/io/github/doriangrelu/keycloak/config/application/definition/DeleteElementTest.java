@@ -507,6 +507,20 @@ class DeleteElementTest {
                         ALICE_IN_AB.removal().orElseThrow());
     }
 
+    @Test
+    void filesChangedSinceThePlanRefuseItsWriting() {
+        DeletionPlan plan = plan(ElementRef.group("/a"));
+        // edited elsewhere before the answer: alice no longer joins /a/b
+        this.definitions.citations = new Citations(
+                ALL.stream().filter(citation -> !citation.equals(ALICE_IN_AB)).toList(), List.of());
+
+        assertThatThrownBy(() -> deleteElement().apply("demo", plan))
+                .isInstanceOf(RealmFilesChangedException.class)
+                .hasMessage("The files of realm 'demo' changed since the plan was shown: nothing written, run the"
+                        + " command again.");
+        assertThat(this.definitions.removed).isEmpty();
+    }
+
     private static Citation emptyKey(
             final String clientId, final CitingKind kind, final String name, final Origin origin, final String key) {
         KeyPath path = KeyPath.parse(key);

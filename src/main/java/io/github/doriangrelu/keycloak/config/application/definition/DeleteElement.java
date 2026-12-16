@@ -117,10 +117,17 @@ public final class DeleteElement {
      *
      * @return the files written, sorted by name
      * @throws DeletionRefusedException when the plan is refused
+     * @throws RealmFilesChangedException when the files no longer give the same plan: a removal names its object by
+     *     its position, which an edit made since the plan may give to another object
      */
     public List<String> apply(final String folder, final DeletionPlan plan) {
         if (plan.refused()) {
             throw new DeletionRefusedException(plan);
+        }
+        // the warnings were told with the plan
+        DeletionPlan current = plan(folder, plan.element(), warning -> {});
+        if (!current.removals().equals(plan.removals()) || !current.files().equals(plan.files())) {
+            throw new RealmFilesChangedException(folder);
         }
         return this.definitions.remove(folder, plan.removals());
     }

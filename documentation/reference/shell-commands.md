@@ -285,6 +285,8 @@ Client 'shop-web' cannot be deleted: handle these citations by hand first
 
 A client is refused when it is cited by an identity provider mapper, by the `authorizationSettings` of another client, or through a placeholder that may designate it (`clientRoles."{{app}}"`, listed with `(placeholder: may cite it)`); when Keycloak creates it (`... is created by Keycloak: the shell does not delete it`); when the realm is read-only; or when a file to write is not formatted (run [`realm format`](#realm-format) first). A client that does not exist is refused with exit code `2`.
 
+The files are read again before writing: when they changed since the plan was shown, such as an edit made elsewhere before the answer, nothing is written and the command ends with exit code `2`: `The files of realm 'shop' changed since the plan was shown: nothing written, run the command again.`
+
 ## Roles
 
 ### `role create`
