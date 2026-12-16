@@ -6,6 +6,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
+import io.github.doriangrelu.keycloak.config.domain.definition.KeyTarget;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
@@ -16,6 +17,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyChange;
 import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -270,6 +272,40 @@ final class FakeRealmDefinitions implements RealmDefinitions {
     public List<String> remove(final String folder, final List<Removal> removals) {
         this.removed.add(List.copyOf(removals));
         return this.removedFiles;
+    }
+
+    /** The changes received by each call of {@code changeKeys}. */
+    final List<Map<KeyTarget, List<KeyChange>>> changed = new ArrayList<>();
+    /** The files {@code changeKeys} reports written; when null, the files of the targets, sorted. */
+    List<String> changedFiles;
+    /** The top-level keys of each file, by name. */
+    final Map<String, ElementKeys> realmKeysByFile = new LinkedHashMap<>();
+    /** The file that holds the keys of the realm not written yet. */
+    Optional<String> realmFile = Optional.empty();
+
+    @Override
+    public List<String> changeKeys(final String folder, final Map<KeyTarget, List<KeyChange>> changes) {
+        Map<KeyTarget, List<KeyChange>> copy = new LinkedHashMap<>();
+        changes.forEach((target, keys) -> copy.put(target, List.copyOf(keys)));
+        this.changed.add(copy);
+        if (this.changedFiles != null) {
+            return this.changedFiles;
+        }
+        return changes.keySet().stream()
+                .map(KeyTarget::file)
+                .distinct()
+                .sorted()
+                .toList();
+    }
+
+    @Override
+    public Map<String, ElementKeys> realmKeysByFile(final String folder) {
+        return new LinkedHashMap<>(this.realmKeysByFile);
+    }
+
+    @Override
+    public Optional<String> realmFile(final String folder) {
+        return this.realmFile;
     }
 
     @Override

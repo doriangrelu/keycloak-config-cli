@@ -28,6 +28,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.WrittenValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyChange;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
 import java.util.ArrayList;
@@ -333,6 +334,50 @@ final class KeyViews {
                 case KeyValue.Shapeless ignored -> {}
             }
         });
+    }
+
+    /**
+     * The object of an element written at a position: a client, a realm role, a client role, a group or a sub-group,
+     * found anywhere in the document.
+     */
+    static Optional<TreeObject> objectAt(final TreeObject document, final Origin origin) {
+        return Removals.find(document, origin);
+    }
+
+    /**
+     * Sets or removes a key of an object. Setting replaces the value written and creates the missing parent objects;
+     * removing removes the key alone, its parent stays, even empty. A key whose parent is not an object is left out, as
+     * is a key to remove that is not written. A value without shape is never written.
+     */
+    static void change(final TreeObject holder, final KeyChange change) {
+        boolean setting = change.after().isPresent();
+        if (setting && change.after().get() instanceof KeyValue.Shapeless) {
+            return;
+        }
+        TreeObject parent = holder;
+        List<String> segments = change.key().segments();
+        for (String segment : segments.subList(0, segments.size() - 1)) {
+            TreeObject.Shape shape = parent.shape(segment);
+            if (shape == TreeObject.Shape.OBJECT) {
+                parent = parent.object(segment).orElseThrow();
+            } else if (shape == TreeObject.Shape.NONE && setting) {
+                parent = parent.objectOrCreate(segment);
+            } else {
+                return;
+            }
+        }
+        String last = segments.getLast();
+        if (!setting) {
+            if (parent.has(last)) {
+                parent.remove(last);
+            }
+            return;
+        }
+        switch (change.after().get()) {
+            case KeyValue.Scalar scalar -> parent.setScalar(last, scalar.value().raw());
+            case KeyValue.Listed listed -> parent.setTexts(last, listed.values());
+            case KeyValue.Shapeless ignored -> {}
+        }
     }
 
     private static void groups(final ElementVisitor visitor, final List<TreeObject> groups, final String parentPath) {

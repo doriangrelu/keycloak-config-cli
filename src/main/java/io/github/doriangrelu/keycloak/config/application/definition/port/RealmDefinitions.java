@@ -27,6 +27,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.DefaultRole;
 import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
+import io.github.doriangrelu.keycloak.config.domain.definition.KeyTarget;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
@@ -37,6 +38,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyChange;
 import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
 import java.util.List;
 import java.util.Map;
@@ -215,6 +217,30 @@ public interface RealmDefinitions {
      * @return the files written, each once, sorted by name; a file left unchanged is not written
      */
     List<String> remove(String folder, List<Removal> removals);
+
+    /**
+     * Writes and removes keys of elements or of the realm in the files of a realm, each file read, changed in memory,
+     * then written once, its comments and other keys kept. Setting a key replaces its written value and creates its
+     * parent objects; removing a key removes it alone (its parent stays, even empty); a list emptied stays, empty. A key
+     * whose parent is not an object is left out. Every file is computed before anything is written.
+     *
+     * @param changes the changes of each target, applied in order
+     * @return the files written, each once, sorted by name; a file left unchanged is not written
+     * @throws IllegalStateException when no element is written at the origin of a target: nothing is written
+     */
+    List<String> changeKeys(String folder, Map<KeyTarget, List<KeyChange>> changes);
+
+    /**
+     * The top-level keys of each file of a realm, flattened as {@link #realmKeys} flattens them, by file name, in the
+     * order of reading; a file that cannot be read is left out.
+     */
+    Map<String, ElementKeys> realmKeysByFile(String folder);
+
+    /**
+     * The file that holds the keys of the realm not written yet: the first one, by name, that is no file of an
+     * environment and declares {@code realm} at its first level.
+     */
+    Optional<String> realmFile(String folder);
 
     /**
      * The files of a realm folder, read as the import reads {@code import.files.locations=<folder>} (same order, hidden

@@ -102,7 +102,8 @@ final class Removals {
         return holder.isEmpty() ? Optional.of(root) : find(root, holder.get());
     }
 
-    private static Optional<TreeObject> find(final TreeObject object, final Origin at) {
+    /** The object written at a position, anywhere under {@code object}. */
+    static Optional<TreeObject> find(final TreeObject object, final Origin at) {
         for (String key : object.keys()) {
             List<TreeObject> children = switch (object.shape(key)) {
                 case OBJECT -> object.object(key).stream().toList();

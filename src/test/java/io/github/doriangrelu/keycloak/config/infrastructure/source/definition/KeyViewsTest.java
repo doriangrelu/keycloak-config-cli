@@ -366,4 +366,56 @@ class KeyViewsTest {
 
         assertThat(this.files.realmWrittenKeys("demo")).containsOnlyKeys("00-realm.yaml");
     }
+
+    @Test
+    void aRoleOfAClientAndASubGroupAreFoundByTheirOrigin() {
+        TreeObject document = DocumentTrees.parse(
+                        "30-roles.yaml",
+                        REALM + "clients:\n  - clientId: shop\n"
+                                + "roles:\n  realm:\n    - name: user\n  client:\n    shop:\n"
+                                + "      - name: admin\n      - name: viewer\n"
+                                + "groups:\n  - name: staff\n    subGroups:\n      - name: admins\n")
+                .root();
+        TreeObject viewer = document.object("roles")
+                .orElseThrow()
+                .object("client")
+                .orElseThrow()
+                .objects("shop")
+                .get(1);
+        TreeObject admins =
+                document.objects("groups").getFirst().objects("subGroups").getFirst();
+        TreeObject user =
+                document.object("roles").orElseThrow().objects("realm").getFirst();
+        TreeObject shop = document.objects("clients").getFirst();
+
+        assertThat(KeyViews.objectAt(document, origin(viewer)).flatMap(found -> found.text("name")))
+                .hasValue("viewer");
+        assertThat(KeyViews.objectAt(document, origin(admins)).flatMap(found -> found.text("name")))
+                .hasValue("admins");
+        assertThat(KeyViews.objectAt(document, origin(user)).flatMap(found -> found.text("name")))
+                .hasValue("user");
+        assertThat(KeyViews.objectAt(document, origin(shop)).flatMap(found -> found.text("clientId")))
+                .hasValue("shop");
+        assertThat(KeyViews.objectAt(document, new Origin("30-roles.yaml", 99, 1)))
+                .isEmpty();
+    }
+
+    private static Origin origin(final TreeObject object) {
+        return new Origin("30-roles.yaml", object.line(), object.column());
+    }
+
+    @Test
+    void realmKeysByFileGivesTheKeysOfEachFile() throws IOException {
+        write("00-realm.yaml", REALM + "eventsEnabled: false\nsmtpServer:\n  host: mail\n");
+        write("20-clients.yaml", REALM + "clients:\n  - clientId: app\n");
+        write("30-roles.yaml", REALM + "roles: [unclosed\n");
+
+        Map<String, ElementKeys> keys = this.files.realmKeysByFile("demo");
+
+        assertThat(keys).containsOnlyKeys("00-realm.yaml", "20-clients.yaml");
+        assertThat(keys.get("00-realm.yaml").values())
+                .containsOnlyKeys(key("realm"), key("eventsEnabled"), key("smtpServer"), key("smtpServer.host"))
+                .containsEntry(key("eventsEnabled"), scalar("false"));
+        assertThat(keys.get("20-clients.yaml").values()).containsOnlyKeys(key("realm"));
+    }
 }

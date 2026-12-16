@@ -37,6 +37,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.DefinitionFormat;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.GroupDefinition;
+import io.github.doriangrelu.keycloak.config.domain.definition.KeyTarget;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
@@ -52,6 +53,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.citation.Removal;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyChange;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
 import io.github.doriangrelu.keycloak.config.domain.environment.EnvironmentSelection;
@@ -152,6 +154,88 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
         Map<String, String> contents = withoutRemoved(directory, removals);
         contents.forEach((name, content) -> writeFile(directory.resolve(name), content));
         return List.copyOf(contents.keySet());
+    }
+
+    @Override
+    public List<String> changeKeys(final String folder, final Map<KeyTarget, List<KeyChange>> changes) {
+        Objects.requireNonNull(changes, "changes");
+        Path directory = directoryOf(folder);
+        requireFolder(folder, directory);
+        // Every file is computed before anything is written
+        Map<String, String> contents = withChangedKeys(directory, changes);
+        contents.forEach((name, content) -> writeFile(directory.resolve(name), content));
+        return List.copyOf(contents.keySet());
+    }
+
+    /** The files the changes change, by name, sorted: each rewritten once from its tree, all its changes applied. */
+    private static Map<String, String> withChangedKeys(
+            final Path directory, final Map<KeyTarget, List<KeyChange>> changes) {
+        Map<String, String> contents = new TreeMap<>();
+        for (String name :
+                new TreeSet<>(changes.keySet().stream().map(KeyTarget::file).toList())) {
+            String original = readFile(directory.resolve(name));
+            DocumentTree tree = DocumentTrees.parse(name, original);
+            TreeObject root = tree.root();
+            changes.forEach((target, keys) -> {
+                if (!target.file().equals(name)) {
+                    return;
+                }
+                TreeObject holder = switch (target) {
+                    case KeyTarget.Realm ignored -> root;
+                    case KeyTarget.Element element ->
+                        KeyViews.objectAt(root, element.origin())
+                                .orElseThrow(() -> new IllegalStateException("No element is written in " + name
+                                        + " at line " + element.origin().line() + ", column "
+                                        + element.origin().column()));
+                };
+                keys.forEach(change -> KeyViews.change(holder, change));
+            });
+            String content = tree.render();
+            if (!content.equals(original)) {
+                contents.put(name, content);
+            }
+        }
+        return contents;
+    }
+
+    @Override
+    public Map<String, ElementKeys> realmKeysByFile(final String folder) {
+        Map<String, ElementKeys> keys = new LinkedHashMap<>();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
+            try {
+                keys.put(
+                        name,
+                        new ElementKeys(KeyViews.realm(
+                                DocumentTrees.parse(name, readFile(file)).root())));
+            } catch (UnreadableDocumentException e) {
+                // A file that cannot be read has no key to show
+            }
+        }
+        return keys;
+    }
+
+    @Override
+    public Optional<String> realmFile(final String folder) {
+        Path directory = directoryOf(folder);
+        List<String> names = new ArrayList<>(definitionFiles(directory).stream()
+                .map(file -> RealmFiles.relativeName(directory, file))
+                .filter(name -> EnvironmentSelection.environmentOf(name).isEmpty())
+                .toList());
+        names.sort(null);
+        for (String name : names) {
+            try {
+                if (DocumentTrees.parse(name, readFile(directory.resolve(name)))
+                        .root()
+                        .has("realm")) {
+                    return Optional.of(name);
+                }
+            } catch (UnreadableDocumentException e) {
+                // A file the shell cannot read holds nothing it can write to
+            }
+        }
+        return Optional.empty();
     }
 
     /** The files a removal changes, by name, sorted: each rewritten once from its tree, all its removals applied. */
