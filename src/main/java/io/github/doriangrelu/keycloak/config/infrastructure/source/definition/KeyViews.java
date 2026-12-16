@@ -25,6 +25,8 @@ import io.github.doriangrelu.keycloak.config.domain.definition.ElementType;
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.StandardLayout;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.WrittenValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
@@ -185,25 +187,110 @@ final class KeyViews {
         return keys;
     }
 
+    /** What {@link #visit} calls for each element of a file. */
+    private interface ElementVisitor {
+
+        void client(TreeObject client);
+
+        void role(TreeObject role, Optional<String> clientId);
+
+        void group(TreeObject group, String path);
+    }
+
     /** The view of each element of a file, at the position the file is read at. */
     static Map<Origin, ElementKeys> elements(final String file, final TreeObject document) {
         Map<Origin, ElementKeys> elements = new LinkedHashMap<>();
+        visit(document, new ElementVisitor() {
+            @Override
+            public void client(final TreeObject client) {
+                elements.put(origin(file, client), KeyViews.client(client));
+            }
+
+            @Override
+            public void role(final TreeObject role, final Optional<String> clientId) {
+                elements.put(origin(file, role), KeyViews.role(role, clientId));
+            }
+
+            @Override
+            public void group(final TreeObject group, final String path) {
+                elements.put(origin(file, group), KeyViews.group(group, path));
+            }
+        });
+        return elements;
+    }
+
+    /**
+     * The keys written in each element of a file, with their values as written, at the same positions as
+     * {@link #elements}.
+     */
+    static Map<Origin, WrittenKeys> writtenElements(final String file, final TreeObject document) {
+        Map<Origin, WrittenKeys> elements = new LinkedHashMap<>();
+        visit(document, new ElementVisitor() {
+            @Override
+            public void client(final TreeObject client) {
+                elements.put(origin(file, client), written(client, Set.of()));
+            }
+
+            @Override
+            public void role(final TreeObject role, final Optional<String> clientId) {
+                elements.put(origin(file, role), written(role, Set.of()));
+            }
+
+            @Override
+            public void group(final TreeObject group, final String path) {
+                elements.put(origin(file, group), written(group, Set.of("subGroups")));
+            }
+        });
+        return elements;
+    }
+
+    /**
+     * The leaves of an object with their values as written: an object is flattened without an entry of its own, a list
+     * of objects is kept whole, a null scalar is not a key. Nothing is added to what is written, and the keys of
+     * {@code skipped} are left out.
+     */
+    static WrittenKeys written(final TreeObject object, final Set<String> skipped) {
+        Map<KeyPath, WrittenValue> values = new LinkedHashMap<>();
+        flatten(object, skipped).forEach((path, flat) -> {
+            switch (flat) {
+                case Flat.Text text -> values.put(path, new WrittenValue.Text(text.value()));
+                case Flat.Texts texts -> values.put(path, new WrittenValue.Texts(texts.values()));
+                case Flat.Whole whole -> values.put(path, new WrittenValue.Items(items(whole.plain())));
+                case Flat.Node ignored -> {}
+            }
+        });
+        return new WrittenKeys(values);
+    }
+
+    /** The items of a list of objects: a null item is no object, it is left out. */
+    private static List<Object> items(final Object plain) {
+        List<Object> items = new ArrayList<>();
+        if (plain instanceof List<?> list) {
+            for (Object item : list) {
+                if (item != null) {
+                    items.add(item);
+                }
+            }
+        }
+        return items;
+    }
+
+    private static void visit(final TreeObject document, final ElementVisitor visitor) {
         for (TreeObject client : document.objects(ElementType.CLIENT.key())) {
-            elements.put(origin(file, client), client(client));
+            visitor.client(client);
         }
         document.object(ElementType.ROLE.key()).ifPresent(roles -> {
             for (TreeObject role : roles.objects("realm")) {
-                elements.put(origin(file, role), role(role, Optional.empty()));
+                visitor.role(role, Optional.empty());
             }
             roles.object("client")
                     .ifPresent(clients -> clients.objectLists().forEach((clientId, list) -> {
                         for (TreeObject role : list) {
-                            elements.put(origin(file, role), role(role, Optional.of(clientId)));
+                            visitor.role(role, Optional.of(clientId));
                         }
                     }));
         });
-        groups(file, document.objects(ElementType.GROUP.key()), "", elements);
-        return elements;
+        groups(visitor, document.objects(ElementType.GROUP.key()), "");
     }
 
     /**
@@ -240,15 +327,11 @@ final class KeyViews {
         });
     }
 
-    private static void groups(
-            final String file,
-            final List<TreeObject> groups,
-            final String parentPath,
-            final Map<Origin, ElementKeys> elements) {
+    private static void groups(final ElementVisitor visitor, final List<TreeObject> groups, final String parentPath) {
         for (TreeObject group : groups) {
             String path = parentPath + "/" + group.text("name").orElse("");
-            elements.put(origin(file, group), group(group, path));
-            groups(file, group.objects("subGroups"), path, elements);
+            visitor.group(group, path);
+            groups(visitor, group.objects("subGroups"), path);
         }
     }
 

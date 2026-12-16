@@ -31,6 +31,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.RealmDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.ReorganizationPlan;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ComparableKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.diff.ElementRef;
@@ -105,6 +106,13 @@ public interface RealmDefinitions {
 
     /** The keys of each element read, by origin: the same origins as {@link #load}. */
     Map<Origin, ElementKeys> elementKeys(String folder);
+
+    /**
+     * The keys written in each element, with their values as written, before rendering: the same origins as
+     * {@link #elementKeys}. Only the leaves: an object is flattened, a list of objects is kept whole; no key is added
+     * (no default flow for a client, no {@code subGroups} for a group).
+     */
+    Map<Origin, WrittenKeys> writtenKeys(String folder);
 
     /**
      * Every citation of the elements of a realm in its files, as written, before rendering: the files that cannot be

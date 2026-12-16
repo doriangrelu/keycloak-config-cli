@@ -24,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.doriangrelu.keycloak.config.domain.definition.Origin;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
+import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
+import io.github.doriangrelu.keycloak.config.domain.definition.WrittenValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.ElementKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyPath;
 import io.github.doriangrelu.keycloak.config.domain.definition.rules.KeyValue;
@@ -204,5 +206,101 @@ class KeyViewsTest {
         assertThat(realm.groups()).isNotEmpty();
         assertThat(realm.roles()).allSatisfy(defined -> assertThat(views).containsKey(defined.origin()));
         assertThat(realm.groups()).allSatisfy(defined -> assertThat(views).containsKey(defined.origin()));
+    }
+
+    private WrittenKeys onlyWritten() {
+        return this.files.writtenKeys("demo").values().iterator().next();
+    }
+
+    @Test
+    void theWrittenKeysOfAClientAreItsLeavesAsWritten() throws IOException {
+        write("20-clients.yaml", REALM + """
+                        clients:
+                          - clientId: "{{env}}-web"
+                            redirectUris: ["https://a.example.org/*", "{{base}}/*"]
+                            attributes:
+                              pkce.code.challenge.method: S256
+                            protocolMappers:
+                              - name: first
+                                config:
+                                  claim: one
+                              - name: second
+                            description: null
+                        """);
+
+        WrittenKeys written = onlyWritten();
+
+        assertThat(written.values().get(key("clientId"))).isEqualTo(new WrittenValue.Text("{{env}}-web"));
+        assertThat(written.values().get(key("redirectUris")))
+                .isEqualTo(new WrittenValue.Texts(List.of("https://a.example.org/*", "{{base}}/*")));
+        assertThat(written.values().get(new KeyPath(List.of("attributes", "pkce.code.challenge.method"))))
+                .isEqualTo(new WrittenValue.Text("S256"));
+        assertThat(written.values().get(key("protocolMappers")))
+                .isEqualTo(new WrittenValue.Items(
+                        List.of(Map.of("name", "first", "config", Map.of("claim", "one")), Map.of("name", "second"))));
+        assertThat(written.values()).doesNotContainKeys(key("attributes"), key("publicClient"), key("description"));
+    }
+
+    @Test
+    void theWrittenKeysOfAGroupLeaveTheSubGroupsOut() throws IOException {
+        write("40-groups.yaml", REALM + """
+                        groups:
+                          - name: a
+                            attributes:
+                              team: [x]
+                            subGroups:
+                              - name: b
+                        """);
+
+        Map<Origin, WrittenKeys> written = this.files.writtenKeys("demo");
+
+        assertThat(written).hasSize(2);
+        WrittenKeys parent = written.values().iterator().next();
+        assertThat(parent.values().keySet().stream().map(KeyPath::toString)).containsExactly("name", "attributes.team");
+    }
+
+    @Test
+    void theWrittenKeysAreAtTheOriginsOfTheElementKeysAndOfTheRolesToo() throws IOException {
+        write("30-roles.yaml", REALM + """
+                        roles:
+                          realm:
+                            - name: admin
+                          client:
+                            web:
+                              - name: reader
+                        """);
+
+        assertThat(this.files.writtenKeys("demo").keySet())
+                .isEqualTo(this.files.elementKeys("demo").keySet())
+                .hasSize(2);
+    }
+
+    @Test
+    void aNullInAListDoesNotBreakTheWrittenKeys() throws IOException {
+        write("20-clients.yaml", REALM + """
+                        clients:
+                          - clientId: app
+                            redirectUris: [a, null]
+                            protocolMappers:
+                              - name: m
+                                config:
+                                  claim: null
+                              - null
+                        """);
+
+        WrittenKeys written = onlyWritten();
+
+        assertThat(written.values().get(key("redirectUris"))).isEqualTo(new WrittenValue.Texts(List.of("a")));
+        WrittenValue.Items items = (WrittenValue.Items) written.values().get(key("protocolMappers"));
+        assertThat(items.items()).hasSize(1);
+    }
+
+    @Test
+    void theWrittenKeysOfAJsonFileUseTheSameOrigins() throws IOException {
+        write("20-clients.json", "{\"realm\": \"r\",\n \"clients\": [\n  {\"clientId\": \"app\"}\n ]}");
+
+        assertThat(this.files.writtenKeys("demo").keySet())
+                .isEqualTo(this.files.elementKeys("demo").keySet())
+                .hasSize(1);
     }
 }

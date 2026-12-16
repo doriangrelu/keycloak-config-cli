@@ -44,6 +44,7 @@ import io.github.doriangrelu.keycloak.config.domain.definition.RoleDefinition;
 import io.github.doriangrelu.keycloak.config.domain.definition.StandardLayout;
 import io.github.doriangrelu.keycloak.config.domain.definition.TemplatedValue;
 import io.github.doriangrelu.keycloak.config.domain.definition.UnreadableFile;
+import io.github.doriangrelu.keycloak.config.domain.definition.WrittenKeys;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citation;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Citations;
 import io.github.doriangrelu.keycloak.config.domain.definition.citation.Mention;
@@ -498,6 +499,22 @@ public final class RealmDefinitionFiles implements RealmDefinitions {
             String name = RealmFiles.relativeName(directory, file);
             try {
                 keys.putAll(KeyViews.elements(
+                        name, DocumentTrees.parse(name, readFile(file)).root()));
+            } catch (UnreadableDocumentException e) {
+                // A file that cannot be read has no element to show
+            }
+        }
+        return keys;
+    }
+
+    @Override
+    public Map<Origin, WrittenKeys> writtenKeys(final String folder) {
+        Map<Origin, WrittenKeys> keys = new LinkedHashMap<>();
+        Path directory = directoryOf(folder);
+        for (Path file : definitionFiles(directory)) {
+            String name = RealmFiles.relativeName(directory, file);
+            try {
+                keys.putAll(KeyViews.writtenElements(
                         name, DocumentTrees.parse(name, readFile(file)).root()));
             } catch (UnreadableDocumentException e) {
                 // A file that cannot be read has no element to show
