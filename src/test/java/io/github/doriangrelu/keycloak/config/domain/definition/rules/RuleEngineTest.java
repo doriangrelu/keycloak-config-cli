@@ -337,4 +337,132 @@ class RuleEngineTest {
         assertThat(engine.isActive("r", "legacy")).isFalse();
         assertThat(engine.isActive("r", "other")).isTrue();
     }
+
+    private static DeclarativeRule mustBeTrue(final String id, final Severity severity) {
+        return new DeclarativeRule(
+                id,
+                RuleElement.CLIENT,
+                Optional.empty(),
+                List.of(),
+                ElementKeys.empty(),
+                List.of(new Check(KeyPath.parse("flag"), Operator.EQUALS, List.of("true"))),
+                severity,
+                "Flag on.");
+    }
+
+    private static ElementKeys flag(final String value) {
+        return new ElementKeys(Map.of(CLIENT_ID, scalar("app"), KeyPath.parse("flag"), scalar(value)));
+    }
+
+    /** A rule whose proposed fix does not make it pass. */
+    private static final class StubbornRule implements Rule {
+        @Override
+        public String id() {
+            return "stubborn";
+        }
+
+        @Override
+        public RuleElement element() {
+            return RuleElement.CLIENT;
+        }
+
+        @Override
+        public Severity severity() {
+            return Severity.REQUIRED;
+        }
+
+        @Override
+        public String message() {
+            return "Stubborn.";
+        }
+
+        @Override
+        public boolean appliesTo(final ElementKeys keys) {
+            return true;
+        }
+
+        @Override
+        public Outcome check(final ElementKeys keys, final RealmContext context) {
+            return keys.get(KeyPath.parse("flag")).equals(Optional.of(scalar("true")))
+                    ? Outcome.PASSED
+                    : Outcome.FAILED;
+        }
+
+        @Override
+        public List<KeyChange> fixes(final ElementKeys keys) {
+            return List.of(
+                    KeyChange.set(KeyPath.parse("flag"), keys.get(KeyPath.parse("flag")), scalar("still-wrong")));
+        }
+    }
+
+    @Test
+    void examineGivesTheFixOfAFailedRule() {
+        List<Fix> fixes =
+                engine(mustBeTrue("r", Severity.REQUIRED)).examine(RuleElement.CLIENT, flag("false"), CONTEXT);
+
+        assertThat(fixes).hasSize(1);
+        assertThat(fixes.get(0).fixable()).isTrue();
+        assertThat(fixes.get(0).finding().ruleId()).isEqualTo("r");
+        assertThat(fixes.get(0).changes())
+                .containsExactly(KeyChange.set(KeyPath.parse("flag"), Optional.of(scalar("false")), scalar("true")));
+    }
+
+    @Test
+    void aFixThatDoesNotMakeTheRulePassIsDropped() {
+        List<Fix> fixes = engine(new StubbornRule()).examine(RuleElement.CLIENT, flag("false"), CONTEXT);
+
+        assertThat(fixes).hasSize(1);
+        assertThat(fixes.get(0).changes()).isEmpty();
+        assertThat(fixes.get(0).fixable()).isFalse();
+    }
+
+    @Test
+    void aDisabledRuleGivesNeitherFindingNorFix() {
+        OrganisationRules everyone =
+                new OrganisationRules(List.of(), List.of(new Disablement("r", Set.of(), "Managed elsewhere.")));
+        OrganisationRules forApp =
+                new OrganisationRules(List.of(), List.of(new Disablement("r", Set.of("app"), "Legacy.")));
+
+        for (OrganisationRules organisation : List.of(everyone, forApp)) {
+            RuleEngine engine =
+                    new RuleEngine(RuleSet.of(List.of(mustBeTrue("r", Severity.REQUIRED)), List.of(), organisation));
+
+            assertThat(engine.examine(RuleElement.CLIENT, flag("false"), CONTEXT))
+                    .isEmpty();
+        }
+    }
+
+    @Test
+    void unverifiableRulesComeLastWithoutFix() {
+        RuleEngine engine = engine(noWildcard("placeholder", Severity.REQUIRED), mustBeTrue("flag", Severity.ADVICE));
+        ElementKeys keys = new ElementKeys(Map.of(
+                CLIENT_ID,
+                scalar("app"),
+                URIS,
+                new KeyValue.Listed(List.of(TemplatedValue.of("{{uri}}"))),
+                KeyPath.parse("flag"),
+                scalar("false")));
+
+        List<Fix> fixes = engine.examine(RuleElement.CLIENT, keys, CONTEXT);
+
+        assertThat(fixes).extracting(fix -> fix.finding().ruleId()).containsExactly("flag", "placeholder");
+        assertThat(fixes.get(1).finding().outcome()).isEqualTo(Outcome.UNVERIFIABLE);
+        assertThat(fixes.get(1).changes()).isEmpty();
+        assertThat(fixes.get(1).fixable()).isFalse();
+    }
+
+    @Test
+    void requiredComesBeforeAdvice() {
+        RuleEngine engine = engine(mustBeTrue("advice", Severity.ADVICE), mustBeTrue("required", Severity.REQUIRED));
+
+        assertThat(engine.examine(RuleElement.CLIENT, flag("false"), CONTEXT))
+                .extracting(fix -> fix.finding().ruleId())
+                .containsExactly("required", "advice");
+    }
+
+    @Test
+    void aPassingRuleIsNotListed() {
+        assertThat(engine(mustBeTrue("r", Severity.REQUIRED)).examine(RuleElement.CLIENT, flag("true"), CONTEXT))
+                .isEmpty();
+    }
 }

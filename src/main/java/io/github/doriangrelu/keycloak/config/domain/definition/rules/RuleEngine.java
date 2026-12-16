@@ -134,6 +134,37 @@ public final class RuleEngine {
         return List.copyOf(unverifiable);
     }
 
+    /**
+     * The non-conformities of an element as it is, each with its fix: the required failures, then the advice, then the
+     * rules a placeholder keeps from checking (without fix); in the order of the rule set. A fix is kept only if the
+     * element so changed passes the rule; otherwise the finding is by hand (no change).
+     */
+    public List<Fix> examine(final RuleElement element, final ElementKeys keys, final RealmContext context) {
+        List<Fix> required = new ArrayList<>();
+        List<Fix> advice = new ArrayList<>();
+        for (Rule rule : active(element, identifierOf(element, keys))) {
+            if (rule.appliesTo(keys) && rule.check(keys, context) == Outcome.FAILED) {
+                Finding finding = new Finding(rule.id(), rule.severity(), rule.message(), Outcome.FAILED);
+                (rule.severity() == Severity.REQUIRED ? required : advice)
+                        .add(new Fix(finding, verifiedFixes(rule, keys, context)));
+            }
+        }
+        List<Fix> fixes = new ArrayList<>(required);
+        fixes.addAll(advice);
+        for (Finding finding : unverifiable(element, keys, context)) {
+            fixes.add(new Fix(finding, List.of()));
+        }
+        return List.copyOf(fixes);
+    }
+
+    private static List<KeyChange> verifiedFixes(final Rule rule, final ElementKeys keys, final RealmContext context) {
+        List<KeyChange> changes = rule.fixes(keys);
+        if (changes.isEmpty() || rule.check(keys.changed(changes), context) != Outcome.PASSED) {
+            return List.of();
+        }
+        return changes;
+    }
+
     private static boolean failedBefore(
             final Rule rule, final Optional<ElementKeys> before, final RealmContext context) {
         return before.isPresent()
